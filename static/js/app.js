@@ -465,6 +465,12 @@ if (isPerformanceMode) {
   document.documentElement.classList.add('perf-mode');
 }
 
+// High-Speed Chart.js Global Rendering Optimization (250ms snappy animation or 0ms in Turbo Mode)
+if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.animation) {
+  Chart.defaults.animation.duration = isPerformanceMode ? 0 : 250;
+  Chart.defaults.responsive = true;
+}
+
 // Geocoding throttle & cache
 const geocodeCache = new Map();
 let lastGeocodeTime = 0;
@@ -1600,7 +1606,7 @@ let _activeRecommendPromise = null;
 
 function prefetchDashboardData(lat, lon) {
   clearTimeout(_prefetchDebounceTimer);
-  _prefetchDebounceTimer = setTimeout(() => {
+  const runPrefetch = () => {
     const latNum = parseFloat(lat) || farmContext.lat;
     const lonNum = parseFloat(lon) || farmContext.lon;
 
@@ -1613,7 +1619,10 @@ function prefetchDashboardData(lat, lon) {
     ]).then(() => {
       prewarmRecommendations();
     });
-  }, 120);
+  };
+
+  // Immediate parallel execution without debouncing delay
+  runPrefetch();
 }
 
 async function prewarmRecommendations() {
@@ -2634,8 +2643,8 @@ function bindLocationStepListeners() {
       }
     };
 
-    // Safety fallback: guarantees completion after 3000ms even if background tab freezes frames
-    setTimeout(finalizeDive, 3000);
+    // High-speed safety fallback: guarantees completion in 1400ms
+    setTimeout(finalizeDive, 1400);
 
     if (earthGlobeInstance) {
       earthGlobeInstance.zoomToLocation(

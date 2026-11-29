@@ -43,11 +43,16 @@ CROP_YOLO_NAME_MAP = {
     "chilli": "chilli"
 }
 
+_CACHED_ECO_DF = None
+_CACHED_PRICE_DF = None
+
 def load_economics_and_prices():
-    """Loads crop economics and prices datasets."""
-    eco_df = pd.read_csv("data/crop_economics.csv")
-    price_df = pd.read_csv("data/prices.csv")
-    return eco_df, price_df
+    """Loads crop economics and prices datasets with in-memory caching for zero-latency retrieval."""
+    global _CACHED_ECO_DF, _CACHED_PRICE_DF
+    if _CACHED_ECO_DF is None or _CACHED_PRICE_DF is None:
+        _CACHED_ECO_DF = pd.read_csv("data/crop_economics.csv")
+        _CACHED_PRICE_DF = pd.read_csv("data/prices.csv")
+    return _CACHED_ECO_DF.copy(), _CACHED_PRICE_DF.copy()
 
 def compute_farmer_recommendations(
     land_acres: float = 3.0,

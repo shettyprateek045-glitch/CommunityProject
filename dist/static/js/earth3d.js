@@ -728,7 +728,7 @@ export class Earth3DGlobe {
     this.isZooming = true;
     this.zoomProgress = 0;
     this.zoomStartTime = performance.now();
-    this.zoomDuration = 2500; // Snappy 2.5s multi-stage dive
+    this.zoomDuration = 1200; // Ultra-fast 1.2s hypersonic descent into farm plot
     if (typeof onComplete === 'function') {
       this.onZoomProgressCallback = onProgressOrComplete;
       this.onZoomCompleteCallback = onComplete;
