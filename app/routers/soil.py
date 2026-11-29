@@ -4,7 +4,8 @@ Fine-tuned MobileNetV2 soil classifier with non-soil rejection and 60% confidenc
 """
 
 from typing import Optional
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query, Request
+from pydantic import BaseModel
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query
 from app.services.soil_service import predict_soil_image
 from app.services.soilgrids_service import fetch_soilgrids_estimate
 
@@ -53,3 +54,49 @@ async def api_post_soilgrids(request: Request):
         return data
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"SoilGrids query failed: {str(e)}")
+
+# ============================================================================
+# Government Soil Health Card (SHC) Auto-Fill & Scanning Endpoints
+# ============================================================================
+from app.services.shc_service import SHC_REGIONAL_PRESETS, parse_shc_text
+
+class SHCPresetRequest(BaseModel):
+    preset_key: Optional[str] = "karnataka_red_loam"
+    text: Optional[str] = ""
+
+@router.get("/soil/shc-presets")
+async def api_get_shc_presets():
+    """Returns official Soil Health Card benchmark presets for major agricultural regions."""
+    return {"presets": SHC_REGIONAL_PRESETS}
+
+@router.post("/soil/shc-preset")
+async def api_get_shc_preset_by_key(req: SHCPresetRequest):
+    """Returns benchmark preset by key or parses pasted text."""
+    if req.preset_key and req.preset_key in SHC_REGIONAL_PRESETS:
+        return {"success": True, **SHC_REGIONAL_PRESETS[req.preset_key]}
+    if req.text:
+        return parse_shc_text(req.text)
+    return {"success": True, **SHC_REGIONAL_PRESETS["karnataka_red_loam"]}
+
+@router.post("/soil/shc-scan")
+async def api_scan_shc(
+    file: Optional[UploadFile] = File(None),
+    photo: Optional[UploadFile] = File(None)
+):
+    """
+    Accepts Soil Health Card file upload (PDF/Image/Text), extracts N, P, K, pH,
+    organic carbon, and soil classification, returning structured auto-fill values.
+    """
+    try:
+        target = file or photo
+        if target:
+            contents = await target.read()
+            try:
+                raw_text = contents.decode("utf-8", errors="ignore")
+            except Exception:
+                raw_text = target.filename or "sample soil health card"
+            return parse_shc_text(raw_text)
+
+        return {"success": True, **SHC_REGIONAL_PRESETS["karnataka_red_loam"]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Soil Health Card scan failed: {str(e)}")

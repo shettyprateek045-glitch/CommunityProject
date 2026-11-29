@@ -405,3 +405,30 @@ async def api_prices_compare_30d(req: Compare30dRequest):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"30-day price comparison error: {str(e)}")
+
+# ============================================================================
+# Nearest APMC Mandis, Cold Storage & MSP Procurement Centers
+# ============================================================================
+from app.services.facility_service import get_nearby_facilities
+
+@router.get("/facilities/nearby")
+async def api_get_nearby_facilities(lat: float = Query(...), lon: float = Query(...), limit: int = Query(6)):
+    """Finds nearest APMC Mandis, Cold Storages, and Procurement Centers sorted by distance."""
+    try:
+        facilities = get_nearby_facilities(lat, lon, limit=limit)
+        return {"status": "success", "count": len(facilities), "facilities": facilities}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Facilities query failed: {str(e)}")
+
+@router.post("/facilities/nearby")
+async def api_post_nearby_facilities(request: Request):
+    """Finds nearest facilities via POST payload."""
+    try:
+        body = await request.json()
+        lat = float(body.get("lat", 12.9716))
+        lon = float(body.get("lon", body.get("lng", 77.5946)))
+        limit = int(body.get("limit", 6))
+        facilities = get_nearby_facilities(lat, lon, limit=limit)
+        return {"status": "success", "count": len(facilities), "facilities": facilities}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Facilities query failed: {str(e)}")

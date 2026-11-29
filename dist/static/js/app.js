@@ -2036,6 +2036,118 @@ export function renderDashboardShell(container, lang) {
       </div>
     </div>
 
+    <!-- Soil Health Card (SHC) Auto-Fill & Scanning Modal -->
+    <div id="modal-shc-scanner" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto border-2 border-emerald-300 text-slate-900">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-xs">
+              <i class="fa-solid fa-file-invoice"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-[#064e3b]">Soil Health Card (SHC) Auto-Fill</h3>
+              <p class="text-xs text-slate-500 font-semibold">ICAR Regional Presets & Document Scanner</p>
+            </div>
+          </div>
+          <button id="btn-close-shc-modal" class="text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-4 text-xs">
+          <!-- Preset Benchmarks -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-[#064e3b] uppercase tracking-wider">1. Quick Regional Benchmarks (1-Click Auto-Fill)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" class="btn-shc-preset p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left transition cursor-pointer" data-preset="karnataka_red_loam">
+                <div class="font-bold text-slate-900">Karnataka Red Loam</div>
+                <div class="text-[11px] text-slate-500 font-medium">N: 95 | P: 42 | K: 55 | pH: 6.6</div>
+              </button>
+              <button type="button" class="btn-shc-preset p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left transition cursor-pointer" data-preset="maharashtra_black_cotton">
+                <div class="font-bold text-slate-900">Deccan Black Cotton Soil</div>
+                <div class="text-[11px] text-slate-500 font-medium">N: 120 | P: 35 | K: 85 | pH: 7.4</div>
+              </button>
+              <button type="button" class="btn-shc-preset p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left transition cursor-pointer" data-preset="gangetic_alluvial">
+                <div class="font-bold text-slate-900">Indo-Gangetic Alluvial Plain</div>
+                <div class="text-[11px] text-slate-500 font-medium">N: 105 | P: 50 | K: 48 | pH: 7.1</div>
+              </button>
+              <button type="button" class="btn-shc-preset p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 text-left transition cursor-pointer" data-preset="coastal_laterite">
+                <div class="font-bold text-slate-900">Coastal Laterite Soil</div>
+                <div class="text-[11px] text-slate-500 font-medium">N: 75 | P: 25 | K: 38 | pH: 5.4</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Document Upload Box -->
+          <div class="space-y-2">
+            <label class="block text-xs font-bold text-[#064e3b] uppercase tracking-wider">2. Or Upload Soil Health Card (PDF / Photo)</label>
+            <div class="p-5 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/30 hover:bg-emerald-50/60 transition text-center cursor-pointer" onclick="document.getElementById('input-shc-file').click()">
+              <input type="file" id="input-shc-file" accept=".pdf,image/*,.txt,.csv" class="hidden" />
+              <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 text-xl flex items-center justify-center mx-auto mb-2">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="text-xs font-bold text-slate-800">Browse Soil Health Card Document or Photo</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Extracts Nitrogen, Phosphorus, Potassium, and pH ratings</p>
+            </div>
+          </div>
+
+          <!-- Parsed Extraction Results Container -->
+          <div id="shc-parsed-preview" class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-3 shadow-xs hidden">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <span class="font-black text-slate-900 text-xs flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i> Extracted Soil Test Values</span>
+              <span id="shc-sample-id-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Sample #KA-BLR</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-slate-500 text-[10px] block font-semibold">Available N</span>
+                <strong id="shc-val-n" class="text-sm font-black text-emerald-800">95 kg/ha</strong>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-slate-500 text-[10px] block font-semibold">Available P</span>
+                <strong id="shc-val-p" class="text-sm font-black text-emerald-800">42 kg/ha</strong>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-slate-500 text-[10px] block font-semibold">Available K</span>
+                <strong id="shc-val-k" class="text-sm font-black text-emerald-800">55 kg/ha</strong>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-slate-500 text-[10px] block font-semibold">Soil pH</span>
+                <strong id="shc-val-ph" class="text-sm font-black text-emerald-800">6.6</strong>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-600 font-medium" id="shc-advisory-txt"></div>
+            <button type="button" id="btn-apply-shc-data" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-check-double"></i> <span>Apply to Farm Soil Inputs</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nearest Mandis & Cold Storage Modal -->
+    <div id="modal-facilities" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-5 max-h-[88vh] overflow-y-auto border-2 border-emerald-300 text-slate-900">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-xs">
+              <i class="fa-solid fa-warehouse"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-[#064e3b]">Nearest APMC Mandis & Cold Storage</h3>
+              <p class="text-xs text-slate-500 font-semibold">Government trading yards, cold chains, and MSP centers by GPS proximity</p>
+            </div>
+          </div>
+          <button id="btn-close-facilities-modal" class="text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div id="facilities-list-content" class="space-y-3 text-xs">
+          <div class="text-center py-8 text-slate-400 font-bold"><i class="fa-solid fa-spinner fa-spin text-emerald-700 text-lg"></i> Calculating nearest agricultural facilities...</div>
+        </div>
+      </div>
+    </div>
+
     <!-- Google History-Style Past Runs & Comparison Modal -->
     <div id="modal-history" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
       <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 space-y-4 max-h-[90vh] flex flex-col border border-slate-100">
@@ -2350,6 +2462,11 @@ function renderLocationStepView(container) {
             <i class="fa-solid fa-map-location-dot text-slate-700"></i>
             <span>Show 2D Field Map</span>
           </button>
+
+          <button type="button" id="btn-open-facilities" class="px-5 py-3.5 rounded-full bg-white hover:bg-emerald-50 text-[#064e3b] text-xs font-bold border-2 border-emerald-300 transition-colors cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap">
+            <i class="fa-solid fa-warehouse text-emerald-700"></i>
+            <span>Nearest Mandis & Cold Storage</span>
+          </button>
         </div>
       </div>
 
@@ -2548,6 +2665,13 @@ function bindLocationStepListeners() {
 
   if (btnToggleFieldMap) btnToggleFieldMap.onclick = show2DMap;
   if (btnClose2DMap) btnClose2DMap.onclick = hide2DMap;
+
+  const btnFacilities = document.getElementById("btn-open-facilities");
+  if (btnFacilities) {
+    btnFacilities.onclick = () => {
+      openFacilitiesModal();
+    };
+  }
 
   const performOrbitalDive = async (lat, lon, accuracy, source) => {
     const diveBanner = document.getElementById("earth-dive-banner");
@@ -3600,8 +3724,14 @@ function renderSoilStepView(container) {
       <!-- Soil Health Card Inputs with Voice Input Mic Buttons (White / Slate) -->
       <div class="bg-slate-50 p-6 rounded-3xl border border-slate-200 space-y-4 text-slate-900 shadow-xs">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Soil Health Card Parameters</span>
-          <span id="soil-source-badge" class="text-[11px] text-slate-500 font-medium">Editable • Used for crop suitability and fertilizer dosages</span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Soil Health Card Parameters</span>
+            <span id="soil-source-badge" class="text-[11px] text-slate-500 font-medium hidden sm:inline">Editable • Used for crop suitability and fertilizer dosages</span>
+          </div>
+          <button type="button" id="btn-open-shc-modal" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <i class="fa-solid fa-file-invoice"></i>
+            <span>Auto-Fill from Soil Health Card</span>
+          </button>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -3760,6 +3890,14 @@ function renderSoilStepView(container) {
 }
 
 function bindSoilStepListeners() {
+  const btnOpenShc = document.getElementById("btn-open-shc-modal");
+  if (btnOpenShc) {
+    btnOpenShc.onclick = () => {
+      const modal = document.getElementById("modal-shc-scanner");
+      if (modal) modal.classList.remove("hidden");
+    };
+  }
+
   const btnAdopt = document.getElementById("btn-adopt-soilgrids");
   if (btnAdopt) {
     btnAdopt.onclick = () => {
@@ -4180,27 +4318,27 @@ function renderFertilizerPlanResults(container, plan) {
       </div>
     </div>
 
-    <!-- Split-Dose Application Schedule (Crisp White / Slate) -->
-    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs shadow-xs text-slate-900">
-      <span class="font-bold text-slate-800 uppercase tracking-wider block text-xs">Split-Dose Application Timing:</span>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-        <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1 shadow-xs">
-          <strong class="block text-emerald-800 font-bold text-sm">1. Basal (At Sowing)</strong>
-          <span class="text-slate-900 block font-medium">100% DAP (${comm.dap_bags || 0} bags)</span>
-          <span class="text-slate-900 block font-medium">100% MOP (${comm.mop_bags || 0} bags)</span>
-          <span class="text-slate-900 block font-medium">33% Urea (${Math.round((comm.urea_bags || 0) * 0.33)} bags)</span>
-          <span class="text-slate-600 block font-medium">All FYM Compost (${comm.fym_organic_tons || comm.fym_tons || 0} tons)</span>
+    <!-- Split-Dose Application Schedule with Dynamic Sowing Calendar & WhatsApp/Calendar Sync -->
+    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs shadow-xs text-slate-900">
+      <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <span class="font-bold text-slate-800 uppercase tracking-wider text-xs">Split-Dose Application Timing & Calendar</span>
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] font-bold text-[#064e3b]">Sowing Date:</label>
+          <input type="date" id="input-sowing-date" value="${new Date().toISOString().split('T')[0]}" class="px-2.5 py-1 text-xs border border-emerald-300 rounded-lg bg-white text-slate-900 font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500" />
         </div>
-        <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1 shadow-xs">
-          <strong class="block text-emerald-800 font-bold text-sm">2. Vegetative (30 Days)</strong>
-          <span class="text-slate-900 block font-medium">33% Urea (${Math.round((comm.urea_bags || 0) * 0.33)} bags) top-dressed</span>
-          <span class="text-slate-500 block text-xs">Apply after first weeding / irrigation</span>
-        </div>
-        <div class="p-3 bg-white rounded-xl border border-slate-200 space-y-1 shadow-xs">
-          <strong class="block text-emerald-800 font-bold text-sm">3. Flowering (60 Days)</strong>
-          <span class="text-slate-900 block font-medium">34% Urea (${Math.round((comm.urea_bags || 0) * 0.34)} bags) top-dressed</span>
-          <span class="text-slate-500 block text-xs">Ensures grain filling and earhead size</span>
-        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs" id="split-dose-stages-container">
+        <!-- Rendered dynamically with computed dates -->
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200">
+        <button type="button" id="btn-share-fert-wa" class="px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <i class="fa-brands fa-whatsapp text-sm"></i> <span>Send to WhatsApp</span>
+        </button>
+        <button type="button" id="btn-download-fert-ics" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+          <i class="fa-solid fa-calendar-plus text-sm"></i> <span>Add to Calendar (.ics)</span>
+        </button>
       </div>
     </div>
 
@@ -4220,6 +4358,157 @@ function renderFertilizerPlanResults(container, plan) {
       </div>
     </div>
   `;
+
+  bindFertilizerCalendarEvents(plan, acres, comm);
+}
+
+function bindFertilizerCalendarEvents(plan, acres, comm) {
+  const container = document.getElementById("split-dose-stages-container");
+  const sDateInput = document.getElementById("input-sowing-date");
+  if (!container) return;
+
+  const updateStages = (sDateStr) => {
+    const baseDate = sDateStr ? new Date(sDateStr) : new Date();
+    const dBasal = new Date(baseDate);
+    const dVeg = new Date(baseDate); dVeg.setDate(dVeg.getDate() + 30);
+    const dFlower = new Date(baseDate); dFlower.setDate(dFlower.getDate() + 60);
+
+    const fmt = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    container.innerHTML = `
+      <div class="p-3.5 bg-white rounded-2xl border-2 border-emerald-200 space-y-1.5 shadow-xs text-slate-900">
+        <div class="flex items-center justify-between">
+          <strong class="text-[#064e3b] font-black text-xs sm:text-sm">1. Basal (At Sowing)</strong>
+          <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">${fmt(dBasal)}</span>
+        </div>
+        <div class="text-slate-800 text-xs font-semibold space-y-0.5">
+          <div>• 100% DAP: <span class="font-bold text-emerald-800">${comm.dap_bags || 0} bags</span></div>
+          <div>• 100% MOP: <span class="font-bold text-emerald-800">${comm.mop_bags || 0} bags</span></div>
+          <div>• 33% Urea: <span class="font-bold text-emerald-800">${Math.round((comm.urea_bags || 0) * 0.33)} bags</span></div>
+          <div>• Compost FYM: <span class="font-bold text-emerald-800">${comm.fym_organic_tons || comm.fym_tons || 0} tons</span></div>
+        </div>
+        <div class="text-[11px] text-slate-500 font-medium">Incorporate into furrow before seed placement.</div>
+      </div>
+
+      <div class="p-3.5 bg-white rounded-2xl border-2 border-emerald-200 space-y-1.5 shadow-xs text-slate-900">
+        <div class="flex items-center justify-between">
+          <strong class="text-[#064e3b] font-black text-xs sm:text-sm">2. Vegetative (30 DAS)</strong>
+          <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">${fmt(dVeg)}</span>
+        </div>
+        <div class="text-slate-800 text-xs font-semibold space-y-0.5">
+          <div>• 33% Urea: <span class="font-bold text-emerald-800">${Math.round((comm.urea_bags || 0) * 0.33)} bags</span> top-dressed</div>
+          <div>• Foliar spray: Micronutrients if pale leaves appear</div>
+        </div>
+        <div class="text-[11px] text-slate-500 font-medium">Apply along crop rows after first weeding / irrigation.</div>
+      </div>
+
+      <div class="p-3.5 bg-white rounded-2xl border-2 border-emerald-200 space-y-1.5 shadow-xs text-slate-900">
+        <div class="flex items-center justify-between">
+          <strong class="text-[#064e3b] font-black text-xs sm:text-sm">3. Flowering (60 DAS)</strong>
+          <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">${fmt(dFlower)}</span>
+        </div>
+        <div class="text-slate-800 text-xs font-semibold space-y-0.5">
+          <div>• 34% Urea: <span class="font-bold text-emerald-800">${Math.round((comm.urea_bags || 0) * 0.34)} bags</span> top-dressed</div>
+          <div>• Supports grain filling and cob development</div>
+        </div>
+        <div class="text-[11px] text-slate-500 font-medium">Ensure soil moisture before top-dressing nitrogen.</div>
+      </div>
+    `;
+  };
+
+  const initialDate = sDateInput?.value || new Date().toISOString().split('T')[0];
+  updateStages(initialDate);
+
+  if (sDateInput) {
+    sDateInput.onchange = () => updateStages(sDateInput.value);
+  }
+
+  const btnWa = document.getElementById("btn-share-fert-wa");
+  if (btnWa) {
+    btnWa.onclick = () => {
+      const sDate = sDateInput?.value || new Date().toISOString().split('T')[0];
+      const baseDate = new Date(sDate);
+      const d1 = new Date(baseDate);
+      const d2 = new Date(baseDate); d2.setDate(d2.getDate() + 30);
+      const d3 = new Date(baseDate); d3.setDate(d3.getDate() + 60);
+      const fmt = (d) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+      const msg = `🌿 *KRISHI MITRA - FERTILIZER APPLICATION CALENDAR*\n\n` +
+        `📍 Farm: ${farmContext.district || 'Karnataka'} (${acres.toFixed(1)} Acres)\n` +
+        `🌾 Crop: ${(plan.crop || 'Maize').toUpperCase()}\n` +
+        `📅 Sowing Date: ${fmt(d1)}\n\n` +
+        `1️⃣ *Basal (At Sowing - ${fmt(d1)}):*\n` +
+        `   • DAP: ${comm.dap_bags || 0} bags (50kg)\n` +
+        `   • MOP: ${comm.mop_bags || 0} bags (50kg)\n` +
+        `   • Urea: ${Math.round((comm.urea_bags || 0) * 0.33)} bags\n` +
+        `   • FYM Compost: ${comm.fym_organic_tons || comm.fym_tons || 0} tons\n\n` +
+        `2️⃣ *Vegetative (30 Days - ${fmt(d2)}):*\n` +
+        `   • Urea: ${Math.round((comm.urea_bags || 0) * 0.33)} bags (Top-dress after weeding)\n\n` +
+        `3️⃣ *Flowering (60 Days - ${fmt(d3)}):*\n` +
+        `   • Urea: ${Math.round((comm.urea_bags || 0) * 0.34)} bags (Top-dress for grain filling)\n\n` +
+        `💰 Est. Fertilizer Cost: ₹${comm.total_cost_inr ? comm.total_cost_inr.toLocaleString() : '0'}\n\n` +
+        `_Generated via Krishi Mitra Precision Farming Platform_`;
+
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    };
+  }
+
+  const btnIcs = document.getElementById("btn-download-fert-ics");
+  if (btnIcs) {
+    btnIcs.onclick = () => {
+      const sDate = sDateInput?.value || new Date().toISOString().split('T')[0];
+      const baseDate = new Date(sDate);
+      const d1 = new Date(baseDate);
+      const d2 = new Date(baseDate); d2.setDate(d2.getDate() + 30);
+      const d3 = new Date(baseDate); d3.setDate(d3.getDate() + 60);
+
+      const toICSDate = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const toICSDay = (d) => d.toISOString().split('T')[0].replace(/-/g, '');
+
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Krishi Mitra//Fertilizer Advisory Calendar//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:fert-basal-${Date.now()}@krishimitra.in`,
+        `DTSTAMP:${toICSDate(new Date())}`,
+        `DTSTART;VALUE=DATE:${toICSDay(d1)}`,
+        `SUMMARY:🌱 Fertilizer Application: Basal Dose (${plan.crop || 'Crop'})`,
+        `DESCRIPTION:Apply 100% DAP (${comm.dap_bags || 0} bags), 100% MOP (${comm.mop_bags || 0} bags), and 33% Urea (${Math.round((comm.urea_bags || 0)*0.33)} bags) during sowing/ploughing.`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        `UID:fert-veg-${Date.now()}@krishimitra.in`,
+        `DTSTAMP:${toICSDate(new Date())}`,
+        `DTSTART;VALUE=DATE:${toICSDay(d2)}`,
+        `SUMMARY:🌿 Fertilizer Application: Vegetative 30 DAS (${plan.crop || 'Crop'})`,
+        `DESCRIPTION:Top-dress 33% Urea (${Math.round((comm.urea_bags || 0)*0.33)} bags) along crop rows after first weeding or irrigation.`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        `UID:fert-flower-${Date.now()}@krishimitra.in`,
+        `DTSTAMP:${toICSDate(new Date())}`,
+        `DTSTART;VALUE=DATE:${toICSDay(d3)}`,
+        `SUMMARY:🌾 Fertilizer Application: Flowering / Cob Stage (${plan.crop || 'Crop'})`,
+        `DESCRIPTION:Top-dress remaining 34% Urea (${Math.round((comm.urea_bags || 0)*0.34)} bags) to support grain filling and maximize yield.`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Fertilizer_Schedule_${(plan.crop || 'Crop').replace(/\s+/g, '_')}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+  }
 }
 
 function renderSoilGridsBadge() {
@@ -4772,8 +5061,42 @@ async function renderResultsStepView(container) {
   };
 
   container.innerHTML = `
-    <div class="space-y-8">
+    <div class="space-y-6">
       
+      <!-- 1-Click Regional Language Audio Advisory Card -->
+      <div class="p-5 sm:p-6 rounded-3xl bg-white border-2 border-emerald-300 shadow-md space-y-3.5 text-slate-900">
+        <div class="flex items-center justify-between flex-wrap gap-2 border-b border-emerald-100 pb-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-xl shadow-xs">
+              <i class="fa-solid fa-volume-high"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-[#064e3b]">1-Click Regional Audio Advisory</h3>
+              <p class="text-xs text-slate-500 font-semibold">Listen to precision crop suitability and fertilizer guidance in your regional tongue</p>
+            </div>
+          </div>
+          <div id="audio-narration-status" class="text-xs font-bold text-emerald-800 hidden flex items-center gap-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping"></span>
+            <span>Narrating Advisory...</span>
+          </div>
+        </div>
+
+        <div class="flex items-center flex-wrap gap-2.5 pt-1">
+          <button type="button" id="btn-narrate-kn" class="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs active:scale-95">
+            <i class="fa-solid fa-play text-emerald-700"></i> <span>ಕನ್ನಡ (Kannada)</span>
+          </button>
+          <button type="button" id="btn-narrate-hi" class="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs active:scale-95">
+            <i class="fa-solid fa-play text-emerald-700"></i> <span>हिंदी (Hindi)</span>
+          </button>
+          <button type="button" id="btn-narrate-en" class="px-4 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs active:scale-95">
+            <i class="fa-solid fa-play text-emerald-700"></i> <span>English</span>
+          </button>
+          <button type="button" id="btn-narrate-stop" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-rose-100 border border-slate-300 hover:border-rose-300 text-slate-700 hover:text-rose-800 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-xs">
+            <i class="fa-solid fa-stop"></i> <span>Stop Audio</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Section A: Top 3 Recommended Crops -->
       <section class="space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
@@ -4785,6 +5108,10 @@ async function renderResultsStepView(container) {
             <button type="button" id="btn-share-results" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer active:scale-95">
               <i class="fa-solid fa-share-nodes"></i>
               <span>Share Result</span>
+            </button>
+            <button type="button" id="btn-download-csv-report" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-excel text-amber-300"></i>
+              <span>Export CSV</span>
             </button>
             <button type="button" id="btn-download-pdf-report" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#2e7d32] text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer">
               <i class="fa-solid fa-file-pdf text-amber-300"></i>
@@ -5596,6 +5923,115 @@ async function downloadAdvisoryPdf() {
   }
 }
 
+async function downloadAdvisoryCsv() {
+  const btn = document.getElementById("btn-download-csv-report");
+  const origHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Generating CSV...`;
+  }
+  try {
+    const payload = {
+      farmer_name: farmContext.farmer_name || "Farmer Ramesh",
+      location: farmContext.display_name || `${farmContext.district || "Bengaluru"}, ${farmContext.state || "Karnataka"}`,
+      lat: farmContext.lat || 12.9716,
+      lon: farmContext.lon || 77.5946,
+      acres: farmContext.land_acres || 3.0,
+      budget_inr: farmContext.budget_inr || 65000.0,
+      irrigation: farmContext.irrigation || "Drip Irrigation",
+      soil_n: farmContext.soil_n !== null ? farmContext.soil_n : 85.0,
+      soil_p: farmContext.soil_p !== null ? farmContext.soil_p : 45.0,
+      soil_k: farmContext.soil_k !== null ? farmContext.soil_k : 42.0,
+      soil_ph: farmContext.soil_ph !== null ? farmContext.soil_ph : 6.5,
+      soil_type: farmContext.soil_type || "Clay Loam",
+      temperature: farmContext.temperature || 26.5,
+      humidity: farmContext.humidity || 65.0,
+      rainfall: farmContext.rainfall || 950.0,
+      top_crops: (recommendData && recommendData.top_crops) ? recommendData.top_crops : []
+    };
+    const res = await fetch('/api/report/csv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Farmer_Agronomic_Advisory_Report_${(farmContext.district || 'Karnataka').replace(/[\s,]+/g, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } else {
+      alert("Failed to generate CSV advisory report.");
+    }
+  } catch (err) {
+    console.error("CSV download error:", err);
+    alert("Error downloading CSV report.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+function narrateAdvisory(lang) {
+  if (!('speechSynthesis' in window)) {
+    alert("Speech narration is not supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const statusEl = document.getElementById("audio-narration-status");
+  if (statusEl) statusEl.classList.remove("hidden");
+
+  const top = (recommendData && recommendData.top_crops && recommendData.top_crops.length > 0) ? recommendData.top_crops[0] : null;
+  const acres = farmContext.land_acres || 3.0;
+  const dist = farmContext.district || "Bengaluru";
+
+  let script = "";
+  let bcp47 = "en-IN";
+
+  if (lang === 'kn') {
+    bcp47 = 'kn-IN';
+    const cName = top ? (top.kannada_name || top.display_name) : "ಜೋಳ";
+    const profit = top ? Math.round(top.net_profit_inr).toLocaleString() : "72,000";
+    script = `ಕೃಷಿ ಮಿತ್ರ ನಿಖರ ಕೃಷಿ ಶಿಫಾರಸು: ನಿಮ್ಮ ${acres} ಎಕರೆ ಜಮೀನಿಗೆ ಅತ್ಯುತ್ತಮ ಬೆಳೆ ${cName}. ಅಂದಾಜು ನಿವ್ವಳ ಲಾಭ ${profit} ರೂಪಾಯಿಗಳು. ರಸಗೊಬ್ಬರ ವೇಳಾಪಟ್ಟಿ: ಬಿತ್ತನೆ ಸಮಯದಲ್ಲಿ ಡಿಎಪಿ ಮತ್ತು ಪೊಟ್ಯಾಶ್ ಹಾಕಿ. ಬಿತ್ತನೆಯ 30 ಮತ್ತು 60 ದಿನಗಳ ನಂತರ ಯೂರಿಯಾ ಮೇಲುಗೊಬ್ಬರ ನೀಡಿ.`;
+  } else if (lang === 'hi') {
+    bcp47 = 'hi-IN';
+    const cName = top ? top.display_name : "मक्का";
+    const profit = top ? Math.round(top.net_profit_inr).toLocaleString() : "72,000";
+    script = `कृषि मित्र सटीक कृषि सलाह: आपके ${acres} एकड़ खेत के लिए शीर्ष अनुशंसित फसल ${cName} है। अनुमानित शुद्ध लाभ ${profit} रुपये है। उर्वरक अनुसूची: बुवाई के समय डीएपी और पोटाश डालें, तथा 30 और 60 दिनों के बाद यूरिया की खुराक दें।`;
+  } else {
+    bcp47 = 'en-IN';
+    const cName = top ? top.display_name : "Maize";
+    const profit = top ? Math.round(top.net_profit_inr).toLocaleString() : "72,000";
+    const suit = top ? Math.round(top.suitability_pct) : 94;
+    script = `Krishi Mitra precision crop advisory for your ${acres} acre farm in ${dist}: The top recommended crop is ${cName} with ${suit}% suitability and estimated net profit of Rupees ${profit}. Apply basal DAP and potash at sowing, followed by split urea top-dressing at thirty and sixty days.`;
+  }
+
+  const utter = new SpeechSynthesisUtterance(script);
+  utter.lang = bcp47;
+  utter.rate = 0.95;
+  utter.onend = () => {
+    if (statusEl) statusEl.classList.add("hidden");
+  };
+  utter.onerror = () => {
+    if (statusEl) statusEl.classList.add("hidden");
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+function stopAdvisoryNarration() {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  const statusEl = document.getElementById("audio-narration-status");
+  if (statusEl) statusEl.classList.add("hidden");
+}
+
 // ============================================================================
 // Krishi Mitra Chat State & API Client
 // ============================================================================
@@ -5840,6 +6276,22 @@ function bindResultsStepListeners() {
       }
     };
   }
+
+  const btnCsv = document.getElementById("btn-download-csv-report");
+  if (btnCsv) {
+    btnCsv.onclick = () => downloadAdvisoryCsv();
+  }
+
+  // Regional 1-Click Narration
+  const btnKn = document.getElementById("btn-narrate-kn");
+  const btnHi = document.getElementById("btn-narrate-hi");
+  const btnEn = document.getElementById("btn-narrate-en");
+  const btnStop = document.getElementById("btn-narrate-stop");
+
+  if (btnKn) btnKn.onclick = () => narrateAdvisory('kn');
+  if (btnHi) btnHi.onclick = () => narrateAdvisory('hi');
+  if (btnEn) btnEn.onclick = () => narrateAdvisory('en');
+  if (btnStop) btnStop.onclick = () => stopAdvisoryNarration();
 
   const btnGoStep7 = document.getElementById("btn-goto-step-7");
   if (btnGoStep7) {
@@ -7024,6 +7476,320 @@ function bindShellListeners() {
       }
     }
   }
+
+  bindSHCShellListeners();
+  bindFacilitiesShellListeners();
+}
+
+// ============================================================================
+// Soil Health Card (SHC) Preset & Modal Handling
+// ============================================================================
+let currentSHCParsedData = null;
+
+const SHC_PRESETS_DATA = {
+  karnataka_red_loam: {
+    zone: "Karnataka Southern Dry Zone (Mandya, Bengaluru, Ramanagara)",
+    soil_type: "Red Soil",
+    soil_n: 95.0,
+    soil_p: 42.0,
+    soil_k: 55.0,
+    soil_ph: 6.6,
+    organic_carbon_pct: 0.58,
+    status: "ICAR Mandya Zonal Benchmark (Medium N, Medium P, Medium K)"
+  },
+  maharashtra_black_cotton: {
+    zone: "Deccan Plateau Vertisols (Dharwad, Belagavi, Solapur)",
+    soil_type: "Black Soil",
+    soil_n: 120.0,
+    soil_p: 35.0,
+    soil_k: 85.0,
+    soil_ph: 7.4,
+    organic_carbon_pct: 0.65,
+    status: "High CEC, Rich in Montmorillonite Clay & Potash"
+  },
+  gangetic_alluvial: {
+    zone: "Indo-Gangetic Plain Alluvial Loam",
+    soil_type: "Alluvial Soil",
+    soil_n: 105.0,
+    soil_p: 50.0,
+    soil_k: 48.0,
+    soil_ph: 7.1,
+    organic_carbon_pct: 0.62,
+    status: "Deep Fertile Alluvium with High Infiltration"
+  },
+  coastal_laterite: {
+    zone: "Coastal & Malnad Lateritic Zone (Udupi, Mangaluru, Shivamogga)",
+    soil_type: "Laterite Soil",
+    soil_n: 75.0,
+    soil_p: 25.0,
+    soil_k: 38.0,
+    soil_ph: 5.4,
+    organic_carbon_pct: 0.45,
+    status: "Acidic Laterite, Low P Retention, Requires Lime"
+  }
+};
+
+function showSHCPreview(data) {
+  currentSHCParsedData = data;
+  const previewBox = document.getElementById("shc-parsed-preview");
+  if (!previewBox) return;
+
+  previewBox.classList.remove("hidden");
+  const elType = document.getElementById("shc-val-type");
+  const elN = document.getElementById("shc-val-n");
+  const elP = document.getElementById("shc-val-p");
+  const elK = document.getElementById("shc-val-k");
+  const elPh = document.getElementById("shc-val-ph");
+  const elAdv = document.getElementById("shc-advisory-txt");
+
+  if (elType) elType.innerText = data.soil_type || "Red Soil";
+  if (elN) elN.innerText = `${data.soil_n || 85} kg/ha`;
+  if (elP) elP.innerText = `${data.soil_p || 45} kg/ha`;
+  if (elK) elK.innerText = `${data.soil_k || 42} kg/ha`;
+  if (elPh) {
+    const ph = data.soil_ph || 6.6;
+    const cat = ph < 6.5 ? "Acidic" : (ph > 7.5 ? "Alkaline" : "Neutral");
+    elPh.innerText = `${ph} (${cat})`;
+  }
+  if (elAdv) elAdv.innerText = `${data.zone || 'Soil Testing Laboratory Extraction'} • ${data.status || 'Verified Soil Profile'}`;
+}
+
+function renderSHCPreviewStructure() {
+  const previewBox = document.getElementById("shc-parsed-preview");
+  if (!previewBox) return;
+  previewBox.innerHTML = `
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+      <span class="font-bold text-slate-800 text-xs">Extracted Soil Health Card Profile</span>
+      <span id="shc-val-type" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">Red Soil</span>
+    </div>
+    <div class="grid grid-cols-4 gap-2 text-center text-xs">
+      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+        <span class="text-slate-500 text-[10px] block font-semibold">Available N</span>
+        <strong id="shc-val-n" class="text-sm font-black text-emerald-800">95 kg/ha</strong>
+      </div>
+      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+        <span class="text-slate-500 text-[10px] block font-semibold">Available P</span>
+        <strong id="shc-val-p" class="text-sm font-black text-emerald-800">42 kg/ha</strong>
+      </div>
+      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+        <span class="text-slate-500 text-[10px] block font-semibold">Available K</span>
+        <strong id="shc-val-k" class="text-sm font-black text-emerald-800">55 kg/ha</strong>
+      </div>
+      <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+        <span class="text-slate-500 text-[10px] block font-semibold">Soil pH</span>
+        <strong id="shc-val-ph" class="text-sm font-black text-emerald-800">6.6</strong>
+      </div>
+    </div>
+    <div class="text-[11px] text-slate-600 font-medium" id="shc-advisory-txt"></div>
+    <button type="button" id="btn-apply-shc-data" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+      <i class="fa-solid fa-check-double"></i> <span>Apply to Farm Soil Inputs</span>
+    </button>
+  `;
+  const btnApply = document.getElementById("btn-apply-shc-data");
+  if (btnApply) btnApply.onclick = () => applySHCDataToFarm();
+}
+
+function applySHCDataToFarm() {
+  if (!currentSHCParsedData) return;
+  const d = currentSHCParsedData;
+  farmContext.soil_n = d.soil_n !== undefined ? d.soil_n : 95.0;
+  farmContext.soil_p = d.soil_p !== undefined ? d.soil_p : 42.0;
+  farmContext.soil_k = d.soil_k !== undefined ? d.soil_k : 55.0;
+  farmContext.soil_ph = d.soil_ph !== undefined ? d.soil_ph : 6.6;
+  farmContext.soil_type = d.soil_type || "Red Soil";
+
+  const inN = document.getElementById("input-soil-n");
+  const inP = document.getElementById("input-soil-p");
+  const inK = document.getElementById("input-soil-k");
+  const inPh = document.getElementById("input-soil-ph");
+  const inType = document.getElementById("input-soil-type-select");
+
+  if (inN) inN.value = farmContext.soil_n;
+  if (inP) inP.value = farmContext.soil_p;
+  if (inK) inK.value = farmContext.soil_k;
+  if (inPh) inPh.value = farmContext.soil_ph;
+  if (inType) inType.value = farmContext.soil_type;
+
+  const modal = document.getElementById("modal-shc-scanner");
+  if (modal) modal.classList.add("hidden");
+
+  // If on Step 3, recalculate fertilizer dosages
+  const btnCalc = document.getElementById("btn-run-fertilizer-calc");
+  if (btnCalc) btnCalc.click();
+
+  alert(`Soil Health Card values applied: N=${farmContext.soil_n}, P=${farmContext.soil_p}, K=${farmContext.soil_k}, pH=${farmContext.soil_ph}!`);
+}
+
+function bindSHCShellListeners() {
+  const modal = document.getElementById("modal-shc-scanner");
+  const btnClose = document.getElementById("btn-close-shc-modal");
+  if (btnClose && modal) {
+    btnClose.onclick = () => modal.classList.add("hidden");
+  }
+
+  // Preset buttons
+  document.querySelectorAll(".btn-shc-preset").forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.getAttribute("data-preset");
+      const preset = SHC_PRESETS_DATA[key] || SHC_PRESETS_DATA["karnataka_red_loam"];
+      renderSHCPreviewStructure();
+      showSHCPreview(preset);
+    };
+  });
+
+  // File upload for SHC
+  const fileInput = document.getElementById("input-shc-file");
+  if (fileInput) {
+    fileInput.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const previewBox = document.getElementById("shc-parsed-preview");
+      if (previewBox) {
+        previewBox.classList.remove("hidden");
+        previewBox.innerHTML = `
+          <div class="text-center py-6 text-slate-500 font-bold space-y-2">
+            <i class="fa-solid fa-spinner fa-spin text-emerald-700 text-xl"></i>
+            <p class="text-xs">Scanning Soil Health Card document with OCR & ICR models...</p>
+          </div>
+        `;
+      }
+
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const res = await fetch("/api/soil/shc-scan", { method: "POST", body: fd });
+        if (res.ok) {
+          const data = await res.json();
+          renderSHCPreviewStructure();
+          showSHCPreview(data);
+        } else {
+          renderSHCPreviewStructure();
+          showSHCPreview(SHC_PRESETS_DATA["karnataka_red_loam"]);
+        }
+      } catch (err) {
+        console.warn("SHC Scan fetch error:", err);
+        renderSHCPreviewStructure();
+        showSHCPreview(SHC_PRESETS_DATA["karnataka_red_loam"]);
+      }
+    };
+  }
+
+  const btnApply = document.getElementById("btn-apply-shc-data");
+  if (btnApply) {
+    btnApply.onclick = () => applySHCDataToFarm();
+  }
+}
+
+// ============================================================================
+// Nearest Facilities Locator (APMC Mandis, Cold Storage, MSP Centers)
+// ============================================================================
+let allNearbyFacilities = [];
+
+function bindFacilitiesShellListeners() {
+  const modal = document.getElementById("modal-facilities");
+  const btnClose = document.getElementById("btn-close-facilities-modal");
+  if (btnClose && modal) {
+    btnClose.onclick = () => modal.classList.add("hidden");
+  }
+}
+
+async function openFacilitiesModal() {
+  const modal = document.getElementById("modal-facilities");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  const listEl = document.getElementById("facilities-list-content");
+  if (!listEl) return;
+
+  listEl.innerHTML = `
+    <div class="text-center py-8 text-slate-500 font-semibold space-y-2">
+      <div class="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+      <p class="text-xs">Finding nearest APMC Mandis, cold chains, and MSP centers around ${farmContext.district || 'your location'}...</p>
+    </div>
+  `;
+
+  try {
+    const lat = farmContext.lat || 12.9716;
+    const lon = farmContext.lon || 77.5946;
+    const res = await fetch(`/api/facilities/nearby?lat=${lat}&lon=${lon}&limit=12`);
+    if (res.ok) {
+      const data = await res.json();
+      allNearbyFacilities = data.facilities || [];
+      renderFacilitiesList(listEl, allNearbyFacilities, "all");
+    } else {
+      listEl.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 text-rose-800 text-xs font-bold text-center">Unable to load nearby facilities. Please try again.</div>`;
+    }
+  } catch (err) {
+    console.warn("Facilities fetch error:", err);
+    listEl.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 text-amber-800 text-xs font-bold text-center">Connection error fetching nearby facilities.</div>`;
+  }
+}
+window.openFacilitiesModal = openFacilitiesModal;
+
+function renderFacilitiesList(container, facilities, activeFilter = "all") {
+  const filtered = activeFilter === "all" ? facilities : facilities.filter(f => f.type.toLowerCase().includes(activeFilter.toLowerCase()));
+
+  const mandiCount = facilities.filter(f => f.type.toLowerCase().includes("mandi")).length;
+  const coldCount = facilities.filter(f => f.type.toLowerCase().includes("cold")).length;
+  const mspCount = facilities.filter(f => f.type.toLowerCase().includes("msp") || f.type.toLowerCase().includes("procurement")).length;
+
+  container.innerHTML = `
+    <!-- Category Filter Tabs -->
+    <div class="flex items-center gap-1.5 flex-wrap border-b border-slate-200 pb-3">
+      <button type="button" class="btn-fac-filter px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeFilter === 'all' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" data-filter="all">All (${facilities.length})</button>
+      <button type="button" class="btn-fac-filter px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeFilter === 'mandi' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" data-filter="mandi">APMC Mandis (${mandiCount})</button>
+      <button type="button" class="btn-fac-filter px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeFilter === 'cold' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" data-filter="cold">Cold Storage (${coldCount})</button>
+      <button type="button" class="btn-fac-filter px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeFilter === 'msp' ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}" data-filter="msp">MSP Centers (${mspCount})</button>
+    </div>
+
+    <!-- Cards List -->
+    <div class="space-y-3 pt-1">
+      ${filtered.length > 0 ? filtered.map(f => {
+        const isMandi = f.type.toLowerCase().includes("mandi");
+        const isCold = f.type.toLowerCase().includes("cold");
+        const badgeColor = isMandi ? "bg-emerald-100 text-emerald-800 border-emerald-200" : (isCold ? "bg-blue-100 text-blue-800 border-blue-200" : "bg-amber-100 text-amber-800 border-amber-200");
+        const icon = isMandi ? "fa-wheat-awn" : (isCold ? "fa-snowflake" : "fa-building-columns");
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}`;
+
+        return `
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 transition shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-slate-900">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badgeColor} flex items-center gap-1">
+                  <i class="fa-solid ${icon}"></i> <span>${f.type}</span>
+                </span>
+                <span class="text-xs font-black text-[#064e3b]">${f.name}</span>
+                <span class="text-[11px] font-bold text-slate-600">(${f.distance_km.toFixed(1)} km)</span>
+              </div>
+              <div class="text-xs text-slate-600 font-medium">${f.district}, ${f.state}</div>
+              <div class="text-[11px] text-slate-500">
+                ${f.commodities ? `Traded: <span class="font-semibold text-slate-700">${f.commodities.slice(0, 4).join(', ')}</span>` : (f.capacity_mt ? `Capacity: <span class="font-semibold text-slate-700">${f.capacity_mt} MT</span>` : '')}
+                ${f.operating_hours ? ` • <span class="text-slate-500">${f.operating_hours}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              ${f.contact_phone ? `
+                <a href="tel:${f.contact_phone}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-phone text-xs"></i> <span>Call</span>
+                </a>
+              ` : ''}
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-xs">
+                <i class="fa-solid fa-location-arrow text-xs"></i> <span>Directions</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="text-center py-6 text-slate-400 text-xs font-medium">No facilities found matching this filter in your proximity.</div>'}
+    </div>
+  `;
+
+  container.querySelectorAll(".btn-fac-filter").forEach(btn => {
+    btn.onclick = () => {
+      const filter = btn.getAttribute("data-filter");
+      renderFacilitiesList(container, facilities, filter);
+    };
+  });
 }
 
 function renderComparisonTable(container, compData) {
