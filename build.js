@@ -54,6 +54,14 @@ if (fs.existsSync(shareSrc)) {
   console.log('Copied templates/share.html -> dist/share.html');
 }
 
+// 2c. Copy templates/overview.html -> dist/overview.html
+const overviewSrc = path.join(rootDir, 'templates', 'overview.html');
+const overviewDest = path.join(distDir, 'overview.html');
+if (fs.existsSync(overviewSrc)) {
+  fs.copyFileSync(overviewSrc, overviewDest);
+  console.log('Copied templates/overview.html -> dist/overview.html');
+}
+
 // 2c. Copy templates/partials -> dist/partials
 const partialsSrc = path.join(rootDir, 'templates', 'partials');
 const partialsDest = path.join(distDir, 'partials');

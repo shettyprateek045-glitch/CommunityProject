@@ -1,0 +1,210 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Sprout, ArrowUpRight, Play, Route, Layers, LogIn } from 'lucide-react';
+import { FadingVideo } from './FadingVideo';
+import { BlurText } from './BlurText';
+
+const motionProps = (delay: number) => ({
+  initial: { filter: 'blur(10px)', opacity: 0, y: 20 },
+  animate: { filter: 'blur(0px)', opacity: 1, y: 0 },
+  transition: { duration: 0.8, delay, ease: [0.25, 0.1, 0.25, 1] },
+});
+
+export const HeroSection: React.FC = () => {
+  const scrollToFeatures = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const el = document.getElementById('features');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <section id="overview" className="h-screen w-full overflow-hidden bg-black relative flex flex-col justify-between">
+      {/* Background drone video with dark cinematic fallback */}
+      <FadingVideo
+        src={['/videos/hero-fields.mp4', '/static/videos/hero-fields.mp4']}
+        className="absolute inset-0 w-full h-full object-cover object-center z-0"
+        style={{ width: '100%', height: '100%' }}
+      />
+
+      {/* Atmospheric dark gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/50 to-black z-[1] pointer-events-none" />
+
+      {/* 1. Fixed Top Navbar */}
+      <header className="fixed top-4 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-12 pointer-events-none">
+        {/* Left Sprout Brand */}
+        <a
+          href="/"
+          className="liquid-glass h-11 w-11 rounded-full flex items-center justify-center transition-transform hover:scale-105 pointer-events-auto shadow-md"
+          aria-label="AgroProfit AI Home"
+        >
+          <Sprout size={20} strokeWidth={1.5} className="text-leaf" />
+        </a>
+
+        {/* Center Navigation Pill */}
+        <nav className="hidden md:flex items-center gap-1 liquid-glass rounded-full px-2 py-1 pointer-events-auto shadow-lg backdrop-blur-md">
+          <a
+            href="#overview"
+            className="px-3 py-1.5 text-xs lg:text-sm font-medium text-white/90 font-body hover:text-white transition-colors whitespace-nowrap"
+          >
+            Overview
+          </a>
+          <a
+            href="#features"
+            onClick={scrollToFeatures}
+            className="px-3 py-1.5 text-xs lg:text-sm font-medium text-white/90 font-body hover:text-white transition-colors whitespace-nowrap"
+          >
+            How It Works
+          </a>
+          <a
+            href="#features"
+            onClick={scrollToFeatures}
+            className="px-3 py-1.5 text-xs lg:text-sm font-medium text-white/90 font-body hover:text-white transition-colors whitespace-nowrap"
+          >
+            Features
+          </a>
+          <a
+            href="/login"
+            className="px-3 py-1.5 text-xs lg:text-sm font-medium text-white/90 font-body hover:text-white transition-colors whitespace-nowrap"
+          >
+            Login
+          </a>
+
+          <a
+            href="/login"
+            className="ml-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-black text-xs lg:text-sm font-semibold hover:bg-neutral-200 transition-colors shadow-xs whitespace-nowrap"
+          >
+            <span>Login / Get Started</span>
+            <ArrowUpRight size={14} strokeWidth={2} />
+          </a>
+        </nav>
+
+        {/* Right Action: Sign In Button */}
+        <div className="pointer-events-auto">
+          <a
+            href="/login"
+            className="liquid-glass rounded-full px-4 h-11 flex items-center gap-1.5 text-xs lg:text-sm font-semibold text-white/90 hover:text-white hover:border-leaf transition-colors whitespace-nowrap shadow-md"
+          >
+            <LogIn size={15} strokeWidth={1.5} className="text-leaf" />
+            <span>Sign In</span>
+          </a>
+        </div>
+      </header>
+
+      {/* 2. Main Center Content */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-20 pb-4 px-4 text-center max-w-4xl mx-auto">
+        {/* Badge */}
+        <motion.div
+          {...motionProps(0.3)}
+          className="liquid-glass rounded-full px-3.5 py-1.5 flex items-center gap-2 mb-3"
+        >
+          <span className="bg-leaf text-black text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            New
+          </span>
+          <span className="text-xs font-body text-white/90">
+            Now with soil photo analysis
+          </span>
+        </motion.div>
+
+        {/* Headline */}
+        <div className="w-full max-w-3xl">
+          <BlurText
+            text="Smarter Crop Decisions Rooted in Your Land"
+            highlight={["Rooted"]}
+            className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.75rem] font-heading italic text-white leading-[0.88] tracking-[-3px]"
+            delayOffset={0.4}
+          />
+        </div>
+
+        {/* Subtext */}
+        <motion.p
+          {...motionProps(0.7)}
+          className="text-xs sm:text-sm md:text-base text-white/90 max-w-xl font-body font-light leading-snug mt-3 text-center"
+        >
+          AgroProfit AI brings together your location, live weather, soil analysis, and farm history to recommend the crops that suit your field — and explains why each one was chosen.
+        </motion.p>
+
+        {/* CTA Buttons -> Leading to Login Page */}
+        <motion.div
+          {...motionProps(1.0)}
+          className="mt-4 flex flex-wrap gap-5 items-center justify-center"
+        >
+          <a
+            href="/login"
+            className="liquid-glass-strong rounded-full px-5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-white hover:text-leaf transition-colors group whitespace-nowrap"
+          >
+            <span>Get My Recommendation</span>
+            <ArrowUpRight
+              size={15}
+              strokeWidth={1.5}
+              className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-leaf"
+            />
+          </a>
+
+          <a
+            href="#features"
+            onClick={scrollToFeatures}
+            className="flex items-center gap-2 text-xs sm:text-sm text-white/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <div className="w-6 h-6 rounded-full liquid-glass flex items-center justify-center text-leaf">
+              <Play size={12} strokeWidth={1.5} className="ml-0.5 fill-current" />
+            </div>
+            <span>See How It Works</span>
+          </a>
+        </motion.div>
+
+        {/* Info Cards */}
+        <motion.div
+          {...motionProps(1.2)}
+          className="mt-5 flex flex-wrap justify-center gap-3 sm:gap-4"
+        >
+          {/* Card 1 */}
+          <div className="liquid-glass p-4 w-[180px] sm:w-[200px] rounded-[1.2rem] text-left">
+            <div className="text-leaf">
+              <Route size={18} strokeWidth={1.5} />
+            </div>
+            <div className="text-3xl sm:text-4xl font-heading italic tracking-[-1px] leading-none mt-2.5 text-white">
+              6 Steps
+            </div>
+            <div className="text-xs sm:text-sm text-white/80 font-body font-light mt-1.5 leading-tight">
+              From Your Location to a Crop Recommendation
+            </div>
+          </div>
+
+          {/* Card 2 */}
+          <div className="liquid-glass p-4 w-[180px] sm:w-[200px] rounded-[1.2rem] text-left">
+            <div className="text-leaf">
+              <Layers size={18} strokeWidth={1.5} />
+            </div>
+            <div className="text-3xl sm:text-4xl font-heading italic tracking-[-1px] leading-none mt-2.5 text-white">
+              4 Signals
+            </div>
+            <div className="text-xs sm:text-sm text-white/80 font-body font-light mt-1.5 leading-tight">
+              Location, Weather, Soil & Farm History Combined
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* 3. Bottom Bar */}
+      <motion.div
+        {...motionProps(1.3)}
+        className="relative z-10 flex flex-col items-center gap-2 pb-5 pt-1 px-4"
+      >
+        <div className="liquid-glass rounded-full px-4 py-1 text-[11px] sm:text-xs text-white/80">
+          Every recommendation is built from
+        </div>
+
+        <div className="flex row gap-6 md:gap-12 flex-wrap justify-center items-center">
+          {["Location", "Weather", "Soil", "Farm Profile", "Crop History"].map((signal, idx) => (
+            <span
+              key={idx}
+              className="font-heading italic text-xl sm:text-2xl md:text-3xl tracking-tight text-white/90 hover:text-leaf transition-colors cursor-default"
+            >
+              {signal}
+            </span>
+          ))}
+        </div>
+      </motion.div>
+    </section>
+  );
+};

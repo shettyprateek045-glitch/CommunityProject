@@ -48,5 +48,6 @@ uploads/*
 *.db
 data/*.db
 
-# Node dependencies
+# Node dependencies and build artifacts
 node_modules/
+overview-app/dist/

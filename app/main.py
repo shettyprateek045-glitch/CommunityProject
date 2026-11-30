@@ -50,22 +50,28 @@ app.add_middleware(
 
 # High-Speed GZip Compression Middleware (Compresses all text/HTML/JS/JSON responses)
 from fastapi.middleware.gzip import GZipMiddleware
-app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(GZipMiddleware, minimum_size=200)
 
 # Aggressive Browser Caching for Instant Loading Speed
 @app.middleware("http")
 async def add_performance_cache_headers(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
-    if path.startswith("/static/"):
-        if any(path.endswith(ext) for ext in [".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".woff", ".woff2", ".ttf"]):
+    if path.startswith("/static/") or path.startswith("/videos/"):
+        # Media, images, fonts, and videos: cache aggressively for 7 days
+        if any(path.endswith(ext) for ext in [".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".woff", ".woff2", ".ttf", ".svg"]):
             response.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        # Immutable hashed bundles (e.g. Vite overview app in /static/overview/assets/) and vendor libraries
+        elif "/overview/assets/" in path or path.endswith("three.min.js"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif path.endswith(".js") or path.endswith(".css"):
-            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            # Enable conditional caching so 304 Not Modified works instantly
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
 
 # Mount static asset directory
 app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/videos", StaticFiles(directory="static/videos"), name="videos")
 
 # Register Routers
 app.include_router(weather.router)
@@ -104,6 +110,16 @@ async def serve_overview(request: Request, user: Optional[User] = Depends(get_cu
     Direct endpoint for the Overview page.
     """
     return templates.TemplateResponse(request=request, name="overview.html", context={"user": user})
+
+@app.get("/dashboard", response_class=HTMLResponse)
+async def serve_dashboard(request: Request, user: Optional[User] = Depends(get_current_user_optional)):
+    """
+    Direct endpoint for the interactive 6-step Farmer Decision Dashboard flow.
+    Requires authentication; unauthenticated visitors are redirected to the Login page.
+    """
+    if user is None:
+        return RedirectResponse(url="/login?next=/", status_code=303)
+    return templates.TemplateResponse(request=request, name="index.html", context={"user": user})
 
 @app.get("/login", response_class=HTMLResponse)
 async def serve_login(request: Request, next: str = "/"):

@@ -1819,7 +1819,7 @@ export function renderDashboardShell(container, lang) {
           </div>
         </div>
 
-        <div class="flex items-center space-x-2 sm:space-x-3">
+        <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
           <!-- Overview Page Button -->
           <a href="/overview" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs" title="System Overview & Workflow">
             <i class="fa-solid fa-house-chimney text-emerald-700"></i>
@@ -1923,13 +1923,6 @@ export function renderDashboardShell(container, lang) {
           <span>Precision Agronomy & AI Market Forecaster</span>
         </div>
         <div class="text-[11px] text-slate-500 font-medium">
-          <span>AI Precision Agriculture Platform</span>
-        </div>
-      </div>
-    </footer>
-          <span>Precision Agronomy & AI Market Forecaster</span>
-        </div>
-        <div class="text-[11px] text-slate-300">
           <span>AI Precision Agriculture Platform</span>
         </div>
       </div>
@@ -2422,6 +2415,13 @@ export function renderDashboardShell(container, lang) {
 // 7. Step 1: Location with Photorealistic 3D Rotating Earth & Orbital Dive
 // ============================================================================
 function renderLocationStepView(container) {
+  if (container.dataset.rendered === "true" && container.children.length > 0) {
+    if (earthGlobeInstance && typeof earthGlobeInstance.onWindowResize === 'function') {
+      earthGlobeInstance.onWindowResize();
+    }
+    return;
+  }
+  container.dataset.rendered = "true";
   const t = I18N[currentLang];
 
   container.innerHTML = `
@@ -2550,23 +2550,6 @@ function renderLocationStepView(container) {
             </div>
           </div>
           <div id="farm-leaflet-map" style="height: 440px; width: 100%; border-radius: 1rem; border: 1.5px solid #cbd5e1; margin-top: 8px;"></div>
-        </div>
-                <span class="text-sm sm:text-base font-extrabold text-white block max-w-xl truncate" id="map-full-address-text">${farmContext.display_name}</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="px-3 py-1.5 rounded-xl bg-purple-950/80 border border-sky-400/50 text-sky-200 font-mono text-xs font-bold" id="map-2d-coords">(${farmContext.lat.toFixed(4)}°N, ${farmContext.lon.toFixed(4)}°E)</span>
-              <button type="button" id="btn-points-proceed-weather" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 hover:from-sky-400 hover:to-purple-500 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-md border border-sky-300/40">
-                <span>Next: Weather & Soil</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-              </button>
-              <button type="button" id="btn-close-2d-map" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sky-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-sky-300/30">
-                <i class="fa-solid fa-earth-americas text-sky-300"></i>
-                <span>Return to 3D Orbit</span>
-              </button>
-            </div>
-          </div>
-          <div id="farm-leaflet-map" style="height: 440px; width: 100%; border-radius: 1rem; border: 2px solid rgba(147, 197, 253, 0.5); margin-top: 8px;"></div>
         </div>
 
       </div>
@@ -2985,6 +2968,8 @@ function renderLocationDisplayCards() {
 // 8. Step 2: Weather & FAO-56 Irrigation Schedule
 // ============================================================================
 async function renderWeatherStepView(container) {
+  const coordKey = `${farmContext.lat.toFixed(3)},${farmContext.lon.toFixed(3)}`;
+  if (container.dataset.renderedCoord === coordKey && container.children.length > 0) return;
   const t = I18N[currentLang];
 
   if (!weatherData) {
@@ -3654,12 +3639,15 @@ function render5YearWeatherChart() {
       }
     });
   }
+  container.dataset.renderedCoord = coordKey;
 }
 
 // ============================================================================
 // 9. Step 3: Soil, SoilGrids Pre-fill & Fertilizer Plan Calculator
 // ============================================================================
 function renderSoilStepView(container) {
+  if (container.dataset.rendered === "true" && container.children.length > 0) return;
+  container.dataset.rendered = "true";
   const t = I18N[currentLang];
 
   container.innerHTML = `
@@ -4531,6 +4519,8 @@ function renderSoilGridsBadge() {
 // 10. Step 4: Farm Profile
 // ============================================================================
 function renderFarmStepView(container) {
+  if (container.dataset.rendered === "true" && container.children.length > 0) return;
+  container.dataset.rendered = "true";
   const t = I18N[currentLang];
 
   container.innerHTML = `
@@ -4632,6 +4622,8 @@ function bindFarmStepListeners() {
 // 11. Step 5: Crop Rotation
 // ============================================================================
 function renderRotationStepView(container) {
+  if (container.dataset.rendered === "true" && container.children.length > 0) return;
+  container.dataset.rendered = "true";
   const t = I18N[currentLang];
 
   const cropsList = [
@@ -4675,6 +4667,7 @@ function renderRotationStepView(container) {
   document.querySelectorAll(".rotation-chip").forEach(btn => {
     btn.onclick = () => {
       farmContext.previous_crop = btn.getAttribute("data-crop");
+      container.dataset.rendered = "false";
       renderRotationStepView(container);
     };
   });
@@ -4684,6 +4677,7 @@ function renderRotationStepView(container) {
 // 12. Step 6: Recommendations & 30-Day Mandi Price Trends
 // ============================================================================
 async function renderResultsStepView(container) {
+  if (recommendData && container.dataset.rendered === "true" && container.children.length > 0) return;
   const t = I18N[currentLang];
 
   if (!recommendData) {
@@ -5258,6 +5252,7 @@ async function fetchStep7LLMStatus() {
       }
     }
   } catch (e) {}
+  container.dataset.rendered = "true";
 }
 
 async function fetchStep7Prices(force = false) {
@@ -5300,6 +5295,7 @@ async function fetchStep7Prices(force = false) {
 }
 
 async function renderStep7MarketVerificationView(container) {
+  if (container.dataset.rendered === "true" && container.children.length > 0) return;
   if (!step7PriceData && !step7PriceLoading) {
     container.innerHTML = `
       <div class="py-16 text-center space-y-4 bg-white rounded-3xl border border-slate-200 shadow-xl text-slate-900">
@@ -5541,6 +5537,7 @@ async function renderStep7MarketVerificationView(container) {
   bindStep7Listeners(container);
   renderStep7ComparisonChart(crops);
   fetchStep7LLMStatus();
+  container.dataset.rendered = "true";
 }
 
 function renderStep7ComparisonChart(crops) {
@@ -5608,6 +5605,7 @@ function bindStep7Listeners(container) {
   const btnRefresh = document.getElementById("btn-refresh-step7-prices");
   if (btnRefresh) {
     btnRefresh.onclick = async () => {
+      container.dataset.rendered = "false";
       await fetchStep7Prices(true);
       renderStep7MarketVerificationView(container);
     };
@@ -7948,22 +7946,6 @@ function bootstrapApp() {
   // Initialize dynamic background video for steps 5 & 6, and soil background for step 3
   initStepBackgroundVideo();
   updateDynamicStepBackground(currentStep);
-
-  // Purge any stale service worker caches to ensure immediate real-time updates
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(registrations => {
-      for (const reg of registrations) {
-        reg.unregister();
-      }
-    });
-  }
-  if ('caches' in window) {
-    caches.keys().then(names => {
-      for (const name of names) {
-        caches.delete(name);
-      }
-    });
-  }
 }
 
 if (document.readyState === "loading") {
