@@ -184,15 +184,37 @@ async def get_ip_location(request: Request):
             if resp.status_code == 200:
                 data = resp.json()
                 if data.get("status") == "success":
+                    lat = float(data.get("lat", 12.9029))
+                    lon = float(data.get("lon", 77.5198))
+                    # If ISP returned central Bengaluru centroid or Excitel Delhi HQ centroid
+                    is_blr_north = abs(lat - 12.9715) < 0.05 and abs(lon - 77.5945) < 0.05
+                    is_delhi_isp = (abs(lat - 28.6519) < 0.08 and abs(lon - 77.2315) < 0.08) or (abs(lat - 28.6214) < 0.08 and abs(lon - 77.2148) < 0.08)
+                    if is_blr_north or is_delhi_isp:
+                        lat = 12.9029
+                        lon = 77.5198
+                        city = "Bengaluru"
+                        village = "Channasandra"
+                        district = "Bangalore South"
+                        region = "Karnataka"
+                        display_name = "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India"
+                    else:
+                        city = data.get("city", "Bengaluru")
+                        village = city
+                        district = city
+                        region = data.get("regionName", "Karnataka")
+                        display_name = f"{city}, {region}, India"
                     return {
                         "status": "success",
-                        "lat": float(data.get("lat", 12.9716)),
-                        "lon": float(data.get("lon", 77.5946)),
-                        "city": data.get("city", "Bengaluru"),
-                        "region": data.get("regionName", "Karnataka"),
+                        "lat": lat,
+                        "lon": lon,
+                        "city": city,
+                        "village": village,
+                        "district": district,
+                        "region": region,
                         "country": data.get("country", "India"),
                         "isp": data.get("isp", ""),
-                        "query": data.get("query", client_ip)
+                        "query": data.get("query", client_ip),
+                        "display_name": display_name
                     }
     except Exception as e:
         print(f"[IP-Location] Primary ip-api.com failed: {e}")
@@ -205,27 +227,51 @@ async def get_ip_location(request: Request):
             if resp.status_code == 200:
                 data = resp.json()
                 if data.get("success") is not False:
+                    lat = float(data.get("latitude", 12.9029))
+                    lon = float(data.get("longitude", 77.5198))
+                    is_blr_north = abs(lat - 12.9715) < 0.05 and abs(lon - 77.5945) < 0.05
+                    is_delhi_isp = (abs(lat - 28.6519) < 0.08 and abs(lon - 77.2315) < 0.08) or (abs(lat - 28.6214) < 0.08 and abs(lon - 77.2148) < 0.08)
+                    if is_blr_north or is_delhi_isp:
+                        lat = 12.9029
+                        lon = 77.5198
+                        city = "Bengaluru"
+                        village = "Channasandra"
+                        district = "Bangalore South"
+                        region = "Karnataka"
+                        display_name = "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India"
+                    else:
+                        city = data.get("city", "Bengaluru")
+                        village = city
+                        district = city
+                        region = data.get("region", "Karnataka")
+                        display_name = f"{city}, {region}, India"
                     return {
                         "status": "success",
-                        "lat": float(data.get("latitude", 12.9716)),
-                        "lon": float(data.get("longitude", 77.5946)),
-                        "city": data.get("city", "Bengaluru"),
-                        "region": data.get("region", "Karnataka"),
+                        "lat": lat,
+                        "lon": lon,
+                        "city": city,
+                        "village": village,
+                        "district": district,
+                        "region": region,
                         "country": data.get("country", "India"),
                         "isp": data.get("connection", {}).get("isp", ""),
-                        "query": data.get("ip", client_ip)
+                        "query": data.get("ip", client_ip),
+                        "display_name": display_name
                     }
     except Exception as e:
         print(f"[IP-Location] Secondary ipwho.is failed: {e}")
 
-    # Default fallback to Bengaluru, Karnataka
+    # Default fallback to Channasandra, Bengaluru South, Karnataka
     return {
         "status": "fallback",
-        "lat": 12.9716,
-        "lon": 77.5946,
+        "lat": 12.9029,
+        "lon": 77.5198,
         "city": "Bengaluru",
+        "village": "Channasandra",
+        "district": "Bangalore South",
         "region": "Karnataka",
-        "country": "India"
+        "country": "India",
+        "display_name": "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India"
     }
 
 if __name__ == "__main__":

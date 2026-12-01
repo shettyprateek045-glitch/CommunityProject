@@ -144,15 +144,15 @@ else:
 app.get('/api/ip-location', (req, res) => {
   res.json({
     status: 'success',
-    lat: 12.9716,
-    lon: 77.5946,
+    lat: 12.9029,
+    lon: 77.5198,
     city: 'Bengaluru',
     region: 'Karnataka',
     country: 'India',
-    village: 'Bengaluru',
-    district: 'Bengaluru Urban',
+    village: 'Channasandra',
+    district: 'Bangalore South',
     state: 'Karnataka',
-    display_name: 'Bengaluru, Karnataka, India'
+    display_name: 'Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India'
   });
 });
 

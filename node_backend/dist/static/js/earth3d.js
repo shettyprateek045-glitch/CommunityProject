@@ -203,8 +203,8 @@ export class Earth3DGlobe {
   constructor(containerEl, options = {}) {
     this.container = typeof containerEl === 'string' ? document.getElementById(containerEl) : containerEl;
     this.options = Object.assign({
-      initialLat: 12.9716, // Bengaluru, Karnataka default
-      initialLon: 77.5946,
+      initialLat: 12.9029, // Channasandra, Bengaluru South default
+      initialLon: 77.5198,
       autoRotateSpeed: 0.0028,
       dayTextureUrl: '/static/img/earth_day.jpg',
       cloudsTextureUrl: '/static/img/earth_clouds.jpg',
