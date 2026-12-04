@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.templating import Jinja2Templates
 
 from app.config import settings
-from app.models.loaders import preload_all_models
+from app.models.loaders import preload_all_models, get_models_status
 from app.routers import weather, recommend, photo, soil, history, rotation, soil_inference, profile, auth, chat, report
 from app.models.database import engine, Base, init_db
 from app.models.user import User, Farm, RefreshToken
@@ -57,13 +57,20 @@ app.add_middleware(GZipMiddleware, minimum_size=200)
 async def add_performance_cache_headers(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
+    has_version_query = bool(request.query_params.get("v"))
     if path.startswith("/static/") or path.startswith("/videos/"):
-        # Media, images, fonts, and videos: cache aggressively for 7 days
-        if any(path.endswith(ext) for ext in [".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".woff", ".woff2", ".ttf", ".svg"]):
-            response.headers["Cache-Control"] = "public, max-age=604800, immutable"
-        # Immutable hashed bundles (e.g. Vite overview app in /static/overview/assets/) and vendor libraries
-        elif "/overview/assets/" in path or path.endswith("three.min.js"):
+        # Immutable hashed bundles (Vite overview/results3d chunks) and vendor libraries
+        if (
+            "/overview/assets/" in path
+            or "/results3d/chunks/" in path
+            or "/results3d/assets/" in path
+            or path.endswith("three.min.js")
+            or (has_version_query and (path.endswith(".js") or path.endswith(".css")))
+        ):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        # Media, images, fonts, and videos: cache aggressively for 7 days
+        elif any(path.endswith(ext) for ext in [".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".woff", ".woff2", ".ttf", ".svg"]):
+            response.headers["Cache-Control"] = "public, max-age=604800, immutable"
         elif path.endswith(".js") or path.endswith(".css"):
             # Enable conditional caching so 304 Not Modified works instantly
             response.headers["Cache-Control"] = "no-cache, must-revalidate"
@@ -78,6 +85,7 @@ app.include_router(weather.router)
 app.include_router(recommend.router)
 app.include_router(photo.router)
 app.include_router(soil.router)
+app.include_router(soil_inference.router)
 app.include_router(rotation.router)
 app.include_router(history.router)
 app.include_router(profile.router)
@@ -156,6 +164,15 @@ async def health_check():
         "status": "healthy",
         "app": settings.app_name,
         "version": settings.app_version
+    }
+
+
+@app.get("/api/models/status")
+async def models_status():
+    """Reports live connection & readiness of all backend ML models and weights."""
+    return {
+        "status": "ready",
+        "models": get_models_status(),
     }
 
 @app.get("/api/ip-location")

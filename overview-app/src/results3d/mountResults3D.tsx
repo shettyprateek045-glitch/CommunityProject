@@ -1,24 +1,47 @@
 import React from 'react';
-import ReactDOM from 'react-dom/client';
 import './results3d.css';
-import { Results3DView, Results3DViewProps } from './Results3DView';
-import { Weather3DView, Weather3DViewProps } from './Weather3DView';
-import { SoilFertilizer3DView, SoilFertilizer3DViewProps } from './SoilFertilizer3DView';
-import { FarmProfile3DView, FarmProfile3DViewProps } from './FarmProfile3DView';
-import { LastCrop3DView, LastCrop3DViewProps } from './LastCrop3DView';
-import { MarketVerify3DView, MarketVerify3DViewProps } from './MarketVerify3DView';
+import type { Results3DViewProps } from './Results3DView';
+import type { Weather3DViewProps } from './Weather3DView';
+import type { SoilFertilizer3DViewProps } from './SoilFertilizer3DView';
+import type { FarmProfile3DViewProps } from './FarmProfile3DView';
+import type { LastCrop3DViewProps } from './LastCrop3DView';
+import type { MarketVerify3DViewProps } from './MarketVerify3DView';
+import { LocationDiveEngine, DiveStageCallbacks } from './LocationDiveEngine';
 
-const rootMap = new WeakMap<HTMLElement, ReactDOM.Root>();
+type ReactRootHandle = {
+  render: (node: React.ReactNode) => void;
+  unmount: () => void;
+};
 
-function mountReactWidget<T extends object>(
+const rootMap = new WeakMap<HTMLElement, ReactRootHandle>();
+const mountGenMap = new WeakMap<HTMLElement, number>();
+
+function bumpMountGeneration(container: HTMLElement): number {
+  const next = (mountGenMap.get(container) ?? 0) + 1;
+  mountGenMap.set(container, next);
+  return next;
+}
+
+async function lazyMountView<T extends object>(
   container: HTMLElement,
-  Component: React.ComponentType<T>,
+  loader: () => Promise<React.ComponentType<T>>,
   props: T
-): void {
+): Promise<void> {
   if (!container) return;
+  const gen = bumpMountGeneration(container);
+
+  const [{ createRoot }, Component] = await Promise.all([
+    import('react-dom/client'),
+    loader(),
+  ]);
+
+  if (mountGenMap.get(container) !== gen || !container.isConnected) {
+    return;
+  }
+
   let root = rootMap.get(container);
   if (!root) {
-    root = ReactDOM.createRoot(container);
+    root = createRoot(container);
     rootMap.set(container, root);
   }
   root.render(
@@ -29,6 +52,8 @@ function mountReactWidget<T extends object>(
 }
 
 export function unmountAgroProfitWidget(container: HTMLElement): void {
+  if (!container) return;
+  bumpMountGeneration(container);
   const root = rootMap.get(container);
   if (root) {
     root.unmount();
@@ -37,7 +62,7 @@ export function unmountAgroProfitWidget(container: HTMLElement): void {
 }
 
 export function mountAgroProfitResults3D(container: HTMLElement, props: Results3DViewProps): void {
-  mountReactWidget(container, Results3DView, props);
+  void lazyMountView(container, () => import('./Results3DView').then((m) => m.Results3DView), props);
 }
 
 export function unmountAgroProfitResults3D(container: HTMLElement): void {
@@ -45,7 +70,7 @@ export function unmountAgroProfitResults3D(container: HTMLElement): void {
 }
 
 export function mountAgroProfitWeather3D(container: HTMLElement, props: Weather3DViewProps): void {
-  mountReactWidget(container, Weather3DView, props);
+  void lazyMountView(container, () => import('./Weather3DView').then((m) => m.Weather3DView), props);
 }
 
 export function unmountAgroProfitWeather3D(container: HTMLElement): void {
@@ -53,7 +78,7 @@ export function unmountAgroProfitWeather3D(container: HTMLElement): void {
 }
 
 export function mountAgroProfitSoil3D(container: HTMLElement, props: SoilFertilizer3DViewProps): void {
-  mountReactWidget(container, SoilFertilizer3DView, props);
+  void lazyMountView(container, () => import('./SoilFertilizer3DView').then((m) => m.SoilFertilizer3DView), props);
 }
 
 export function unmountAgroProfitSoil3D(container: HTMLElement): void {
@@ -61,7 +86,7 @@ export function unmountAgroProfitSoil3D(container: HTMLElement): void {
 }
 
 export function mountAgroProfitFarm3D(container: HTMLElement, props: FarmProfile3DViewProps): void {
-  mountReactWidget(container, FarmProfile3DView, props);
+  void lazyMountView(container, () => import('./FarmProfile3DView').then((m) => m.FarmProfile3DView), props);
 }
 
 export function unmountAgroProfitFarm3D(container: HTMLElement): void {
@@ -69,7 +94,7 @@ export function unmountAgroProfitFarm3D(container: HTMLElement): void {
 }
 
 export function mountAgroProfitLastCrop3D(container: HTMLElement, props: LastCrop3DViewProps): void {
-  mountReactWidget(container, LastCrop3DView, props);
+  void lazyMountView(container, () => import('./LastCrop3DView').then((m) => m.LastCrop3DView), props);
 }
 
 export function unmountAgroProfitLastCrop3D(container: HTMLElement): void {
@@ -77,11 +102,20 @@ export function unmountAgroProfitLastCrop3D(container: HTMLElement): void {
 }
 
 export function mountAgroProfitMarket3D(container: HTMLElement, props: MarketVerify3DViewProps): void {
-  mountReactWidget(container, MarketVerify3DView, props);
+  void lazyMountView(container, () => import('./MarketVerify3DView').then((m) => m.MarketVerify3DView), props);
 }
 
 export function unmountAgroProfitMarket3D(container: HTMLElement): void {
   unmountAgroProfitWidget(container);
+}
+
+export function createAgroProfitLocationDive(
+  container: HTMLElement,
+  initialLat: number,
+  initialLon: number,
+  callbacks: DiveStageCallbacks = {}
+): LocationDiveEngine {
+  return new LocationDiveEngine(container, initialLat, initialLon, callbacks);
 }
 
 declare global {
@@ -98,6 +132,7 @@ declare global {
     unmountAgroProfitLastCrop3D?: typeof unmountAgroProfitLastCrop3D;
     mountAgroProfitMarket3D?: typeof mountAgroProfitMarket3D;
     unmountAgroProfitMarket3D?: typeof unmountAgroProfitMarket3D;
+    createAgroProfitLocationDive?: typeof createAgroProfitLocationDive;
   }
 }
 
@@ -114,4 +149,5 @@ if (typeof window !== 'undefined') {
   window.unmountAgroProfitLastCrop3D = unmountAgroProfitLastCrop3D;
   window.mountAgroProfitMarket3D = mountAgroProfitMarket3D;
   window.unmountAgroProfitMarket3D = unmountAgroProfitMarket3D;
+  window.createAgroProfitLocationDive = createAgroProfitLocationDive;
 }

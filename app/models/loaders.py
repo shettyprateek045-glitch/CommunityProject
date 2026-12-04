@@ -160,11 +160,66 @@ def get_clip_gate():
 get_clip_model = get_clip_gate
 
 def preload_all_models():
-    """Invoked once at FastAPI startup event."""
+    """Invoked once at FastAPI startup event to warm all models and CSV tables."""
     print("=" * 78)
     print("  PRE-LOADING SINGLETON ML MODELS AT FASTAPI STARTUP")
     print("=" * 78)
     get_yolo_crop_model()
     get_crop_rf_model()
     get_soil_model()
+    try:
+        from app.services.leaf_disease_service import get_disease_model
+        disease_model = get_disease_model()
+        if disease_model is not None:
+            print(f"[LOADER] Leaf Disease YOLO ready! ({len(disease_model.names)} classes)")
+    except Exception as e:
+        print(f"[LOADER NOTE] Leaf disease model warm skipped: {e}")
+    try:
+        from app.services.decision_engine import load_economics_and_prices
+        from services.prices import get_prices_from_csv
+        load_economics_and_prices()
+        get_prices_from_csv()
+        print("[LOADER] Economics & Mandi prices tables cached in RAM!")
+    except Exception as e:
+        print(f"[LOADER NOTE] Tabular cache warm notice: {e}")
     print("=" * 78)
+
+
+def get_models_status():
+    """Returns readiness report for all trained backend ML models and artifacts."""
+    yolo_crop = get_yolo_crop_model()
+    crop_rf = get_crop_rf_model()
+    soil_model, _ = get_soil_model()
+    disease_model = None
+    try:
+        from app.services.leaf_disease_service import get_disease_model
+        disease_model = get_disease_model()
+    except Exception:
+        disease_model = None
+
+    return {
+        "yolo_crop_cls": {
+            "loaded": yolo_crop is not None,
+            "classes": len(yolo_crop.names) if yolo_crop is not None else 0,
+        },
+        "yolo_leaf_disease": {
+            "loaded": disease_model is not None,
+            "classes": len(disease_model.names) if disease_model is not None else 0,
+        },
+        "crop_random_forest": {
+            "loaded": crop_rf is not None,
+            "classes": len(crop_rf.get("classes", [])) if isinstance(crop_rf, dict) else 0,
+            "test_accuracy": float(crop_rf.get("test_accuracy", 0.0)) if isinstance(crop_rf, dict) else 0.0,
+        },
+        "soil_mobilenetv2": {
+            "loaded": soil_model is not None,
+            "classes": list(SOIL_CLASSES),
+        },
+        "auxiliary_weights": {
+            "price_1_yield_nn": os.path.exists("weights/price_1/model.pt"),
+            "price_2_price_nn": os.path.exists("weights/price_2/model.pt"),
+            "irri_1_need_nn": os.path.exists("weights/irri_1/model.pt"),
+            "irri_2_smart_nn": os.path.exists("weights/irri_2/model.pt"),
+            "soil1_hyperspectral_cnn": os.path.exists("models/soil1_cnn.pt"),
+        },
+    }

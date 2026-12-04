@@ -443,6 +443,8 @@ let farmMap = null;
 let farmMarker = null;
 let farmCircle = null;
 let earthGlobeInstance = null;
+let locationDiveInstance = null;
+let locationDiveReadyPromise = null;
 let fieldTwinInstance = null;
 let activeLocationViewMode = "earth3d";
 let selectedStep6CropIndex = 0;
@@ -467,11 +469,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=60.0";
+    link.href = "/static/results3d/results3d-widget.css?v=62.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=60.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=62.0");
   }
   return await _agro3dModulePromise;
 }
@@ -2696,7 +2698,7 @@ function renderLocationStepView(container) {
       </div>
 
       <!-- Innovative Orbital Location Search & Quick-Dive Hub (Clean White Card) -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#86efac] shadow-md space-y-4">
+      <div id="step1-search-bar-card" class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#86efac] shadow-md space-y-4 transition-opacity duration-500">
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div class="relative flex-1">
             <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-emerald-700">
@@ -2743,32 +2745,34 @@ function renderLocationStepView(container) {
       </div>
 
       <!-- 3D Earth Full-Stage Canvas (Pure White Theme) -->
-      <div class="relative rounded-3xl overflow-hidden border-2 border-emerald-200 shadow-md bg-white" style="min-height: 500px; height: 560px;">
+      <div class="relative rounded-3xl overflow-hidden border-2 border-emerald-200 shadow-md bg-[#020712]" style="min-height: 500px; height: 560px;">
         <div id="earth-3d-viewport" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
 
         <!-- Floating Minimal HUD Telemetry Badge (Top-Left) -->
-        <div class="absolute top-4 left-4 pointer-events-none z-10 flex flex-col gap-1.5">
+        <div id="step1-top-hud-badge" class="absolute top-4 left-4 pointer-events-none z-10 flex flex-col gap-1.5 transition-opacity duration-500">
           <div class="px-3.5 py-2 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 text-slate-900 text-xs font-semibold flex items-center gap-2.5 shadow-md">
-            <span>🌍</span>
-            <span class="font-bold">3D Earth Orbit</span>
+            <span id="step1-hud-emoji">🌍</span>
+            <span class="font-bold" id="step1-hud-title">3D Earth Orbit</span>
             <span class="text-emerald-700 font-mono text-[11px] font-bold" id="earth-hud-coords">${farmContext.lat.toFixed(2)}°N, ${farmContext.lon.toFixed(2)}°E</span>
           </div>
-          <div class="text-[10px] text-slate-700 bg-white/90 border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs max-w-xs leading-relaxed">
+          <div id="step1-hud-subtitle" class="text-[10px] text-slate-700 bg-white/90 border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs max-w-xs leading-relaxed">
             Drag to rotate globe · Click <strong>Detect My Location</strong> to plunge inside the Earth
           </div>
         </div>
 
-        <!-- Dive Status Alert Overlay (Appears during hyper-zoom plunge) -->
-        <div id="earth-dive-banner" class="hidden absolute bottom-10 inset-x-4 z-20 mx-auto max-w-md px-5 py-3 rounded-2xl bg-emerald-950/95 backdrop-blur-md border border-emerald-400/60 text-white text-xs font-semibold flex items-center justify-between shadow-2xl transition-all">
-          <div class="flex items-center gap-2.5">
-            <i class="fa-solid fa-shuttle-space text-amber-300 text-sm animate-bounce"></i>
-            <span id="earth-dive-text">Aligning orbital trajectory to coordinates...</span>
-          </div>
-          <span class="text-[10px] text-emerald-300 font-mono bg-emerald-900/60 px-2.5 py-1 rounded-lg border border-emerald-400/40">HYPER-ZOOM</span>
+        <!-- Top-Right Interactive Controls during Dive & 3D Terrain Mode -->
+        <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
+          <button type="button" id="btn-step1-skip-dive" class="hidden px-3.5 py-2 rounded-xl bg-black/75 hover:bg-black/90 text-white border border-white/25 text-xs font-bold shadow-lg backdrop-blur-md cursor-pointer transition">
+            Skip Sequence (Esc)
+          </button>
+          <button type="button" id="btn-step1-return-globe" class="hidden px-3.5 py-2 rounded-xl bg-white/95 hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-300 text-xs font-black shadow-lg backdrop-blur-md cursor-pointer transition flex items-center gap-1.5">
+            <i class="fa-solid fa-earth-americas text-emerald-700"></i>
+            <span>Return to 3D Globe</span>
+          </button>
         </div>
 
         <!-- Bottom Confirmed Location Pill Overlay (Clean White Card) -->
-        <div id="earth-confirmed-loc-pill" class="absolute bottom-4 left-4 right-4 z-10 pointer-events-auto flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200 text-slate-900 shadow-lg">
+        <div id="earth-confirmed-loc-pill" class="absolute bottom-4 left-4 right-4 z-10 pointer-events-auto flex items-center justify-between flex-wrap gap-2 px-5 py-3.5 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200 text-slate-900 shadow-lg transition-opacity duration-500">
           <div class="flex items-center gap-3 truncate max-w-2xl">
             <span class="text-emerald-600 text-xl">📍</span>
             <div>
@@ -2848,24 +2852,110 @@ function renderLocationStepView(container) {
     </div>
   `;
 
-  // Initialize 3D Earth Globe
+  // Initialize 3D Earth Dive + Light/Silver/Iris -> 3D Satellite Terrain Stage
   const viewport = document.getElementById("earth-3d-viewport");
-  if (viewport && typeof THREE !== 'undefined') {
+  let step1LandedCallback = null;
+  if (viewport) {
+    if (locationDiveInstance) {
+      try { locationDiveInstance.destroy(); } catch (_e) {}
+      locationDiveInstance = null;
+    }
     if (earthGlobeInstance) {
       earthGlobeInstance.destroy();
       earthGlobeInstance = null;
     }
-    earthGlobeInstance = new Earth3DGlobe(viewport, {
-      initialLat: farmContext.lat,
-      initialLon: farmContext.lon,
-    });
-    earthGlobeInstance.setFastMode(isPerformanceMode);
+    locationDiveReadyPromise = (async () => {
+      try {
+        const mod = await ensureAgro3DWidgetLoaded();
+        const factoryFn = mod.createAgroProfitLocationDive || (typeof window !== "undefined" ? window.createAgroProfitLocationDive : null);
+        if (typeof factoryFn === "function" && document.getElementById("earth-3d-viewport")) {
+          locationDiveInstance = factoryFn(viewport, farmContext.lat, farmContext.lon, {
+            onDiveStart: () => {
+              const sCard = document.getElementById("step1-search-bar-card");
+              const topHud = document.getElementById("step1-top-hud-badge");
+              const locPill = document.getElementById("earth-confirmed-loc-pill");
+              const skipBtn = document.getElementById("btn-step1-skip-dive");
+              const retBtn = document.getElementById("btn-step1-return-globe");
+              if (sCard) { sCard.style.opacity = "0"; sCard.style.pointerEvents = "none"; }
+              if (topHud) topHud.style.opacity = "0";
+              if (locPill) { locPill.style.opacity = "0"; locPill.style.pointerEvents = "none"; }
+              if (skipBtn) skipBtn.classList.remove("hidden");
+              if (retBtn) retBtn.classList.add("hidden");
+            },
+            onLanded3DView: () => {
+              const sCard = document.getElementById("step1-search-bar-card");
+              const topHud = document.getElementById("step1-top-hud-badge");
+              const locPill = document.getElementById("earth-confirmed-loc-pill");
+              const skipBtn = document.getElementById("btn-step1-skip-dive");
+              const retBtn = document.getElementById("btn-step1-return-globe");
+              const hudTitle = document.getElementById("step1-hud-title");
+              const hudEmoji = document.getElementById("step1-hud-emoji");
+              const hudSub = document.getElementById("step1-hud-subtitle");
+              if (sCard) { sCard.style.opacity = "1"; sCard.style.pointerEvents = "auto"; }
+              if (topHud) topHud.style.opacity = "1";
+              if (locPill) { locPill.style.opacity = "1"; locPill.style.pointerEvents = "auto"; }
+              if (skipBtn) skipBtn.classList.add("hidden");
+              if (retBtn) retBtn.classList.remove("hidden");
+              if (hudEmoji) hudEmoji.innerText = "🛰️";
+              if (hudTitle) hudTitle.innerText = "3D Terrain View";
+              if (hudSub) hudSub.innerHTML = `Drag to orbit 3D terrain · Scroll to zoom · Click <strong>Return to 3D Globe</strong>`;
+              if (typeof step1LandedCallback === "function") {
+                step1LandedCallback();
+              }
+            },
+            onReturnedToGlobe: () => {
+              const sCard = document.getElementById("step1-search-bar-card");
+              const topHud = document.getElementById("step1-top-hud-badge");
+              const locPill = document.getElementById("earth-confirmed-loc-pill");
+              const skipBtn = document.getElementById("btn-step1-skip-dive");
+              const retBtn = document.getElementById("btn-step1-return-globe");
+              const hudTitle = document.getElementById("step1-hud-title");
+              const hudEmoji = document.getElementById("step1-hud-emoji");
+              const hudSub = document.getElementById("step1-hud-subtitle");
+              if (sCard) { sCard.style.opacity = "1"; sCard.style.pointerEvents = "auto"; }
+              if (topHud) topHud.style.opacity = "1";
+              if (locPill) { locPill.style.opacity = "1"; locPill.style.pointerEvents = "auto"; }
+              if (skipBtn) skipBtn.classList.add("hidden");
+              if (retBtn) retBtn.classList.add("hidden");
+              if (hudEmoji) hudEmoji.innerText = "🌍";
+              if (hudTitle) hudTitle.innerText = "3D Earth Orbit";
+              if (hudSub) hudSub.innerHTML = `Drag to rotate globe · Click <strong>Detect My Location</strong> to plunge inside the Earth`;
+            }
+          });
+          locationDiveInstance.setFastMode(isPerformanceMode);
+          return locationDiveInstance;
+        }
+      } catch (err) {
+        console.warn("Modern 3D LocationDive fallback to legacy Earth3DGlobe:", err);
+      }
+      if (typeof THREE !== 'undefined') {
+        earthGlobeInstance = new Earth3DGlobe(viewport, {
+          initialLat: farmContext.lat,
+          initialLon: farmContext.lon,
+        });
+        earthGlobeInstance.setFastMode(isPerformanceMode);
+      }
+      return null;
+    })();
   }
 
-  bindLocationStepListeners();
+  const btnSkipDive = document.getElementById("btn-step1-skip-dive");
+  if (btnSkipDive) {
+    btnSkipDive.onclick = () => {
+      if (locationDiveInstance) locationDiveInstance.skipDive();
+    };
+  }
+  const btnReturnGlobe = document.getElementById("btn-step1-return-globe");
+  if (btnReturnGlobe) {
+    btnReturnGlobe.onclick = () => {
+      if (locationDiveInstance) locationDiveInstance.reverseToGlobe();
+    };
+  }
+
+  bindLocationStepListeners(() => step1LandedCallback, (fn) => { step1LandedCallback = fn; });
 }
 
-function bindLocationStepListeners() {
+function bindLocationStepListeners(_getLandedCb, setLandedCb) {
   const statusEl = document.getElementById("location-detect-status");
   const manualPanel = document.getElementById("manual-location-panel");
   const btnToggleManual = document.getElementById("btn-toggle-manual-input");
@@ -3041,10 +3131,12 @@ function bindLocationStepListeners() {
     const diveBanner = document.getElementById("earth-dive-banner");
     const diveText = document.getElementById("earth-dive-text");
 
-    // Close 2D map if open so 3D orbital dive is visible
+    // Close 2D map / 3D twin overlay if open so 3D orbital dive is visible
     if (leafletStage) leafletStage.classList.add("hidden");
+    const twinStageEl = document.getElementById("field-3d-twin-stage");
+    if (twinStageEl) twinStageEl.classList.add("hidden");
 
-    // Execute farm position update asynchronously without stalling the dive animation!
+    // Execute farm position update asynchronously without stalling the dive animation
     const positionUpdatePromise = updateFarmPosition(lat, lon, accuracy, source, knownName);
 
     const hudCoords = document.getElementById("earth-hud-coords");
@@ -3053,7 +3145,13 @@ function bindLocationStepListeners() {
     const pointsCard = document.getElementById("earth-location-points-card");
     if (pointsCard) pointsCard.classList.add("hidden");
 
-    if (diveBanner && diveText) {
+    // Ensure LocationDiveEngine bundle has finished initializing if user clicked right after page render
+    if (locationDiveReadyPromise) {
+      try { await locationDiveReadyPromise; } catch (_e) {}
+    }
+    const useLocationDive = Boolean(locationDiveInstance);
+
+    if (!useLocationDive && diveBanner && diveText) {
       diveBanner.classList.remove("hidden");
       diveText.innerHTML = `🚀 <span class="font-black text-amber-300">Hypersonic Descent Initialized:</span> Plunging towards coordinates <strong>${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E</strong>...`;
     }
@@ -3077,12 +3175,14 @@ function bindLocationStepListeners() {
       const locCoords = document.getElementById("loc-display-coords");
       if (locCoords) locCoords.innerText = `(${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)`;
 
-      // Immediately transition into 2D mode showing current location
-      show2DMap();
+      // Legacy Earth3DGlobe fallback keeps 2D map switch; modern LocationDive stays inside 3D Satellite View
+      if (!useLocationDive) {
+        show2DMap();
+      }
 
       if (statusEl) {
         statusEl.innerHTML = `
-          <div class="p-6 sm:p-7 rounded-3xl bg-white border-2 border-[#86efac] shadow-xl text-slate-900 space-y-5 animate-fadeIn">
+          <div id="verified-address-slide-card" style="opacity:0; transform: translateX(-28px); transition: opacity 0.48s ease-out, transform 0.52s cubic-bezier(0.22,1,0.36,1);" class="p-6 sm:p-7 rounded-3xl bg-white border-2 border-[#86efac] shadow-xl text-slate-900 space-y-5">
             <div class="flex items-start justify-between flex-wrap gap-4 border-b border-slate-200 pb-4">
               <div class="flex items-start gap-3.5">
                 <span class="w-12 h-12 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-700 flex items-center justify-center text-2xl shrink-0 shadow-xs">
@@ -3104,7 +3204,7 @@ function bindLocationStepListeners() {
               </div>
               <div class="flex items-center gap-2.5 flex-wrap">
                 <button type="button" id="btn-return-3d-orbit" class="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] font-bold text-xs transition flex items-center gap-2 cursor-pointer border-2 border-emerald-300 shadow-xs">
-                  <i class="fa-solid fa-earth-americas text-emerald-700"></i> 3D Globe Orbit
+                  <i class="fa-solid fa-earth-americas text-emerald-700"></i> Return to 3D Globe
                 </button>
                 <button type="button" id="btn-re-show-2d" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-md">
                   <i class="fa-solid fa-map-location-dot text-amber-300"></i> 2D Cadastral Map
@@ -3141,6 +3241,13 @@ function bindLocationStepListeners() {
             </div>
           </div>
         `;
+        requestAnimationFrame(() => {
+          const slideCard = document.getElementById("verified-address-slide-card");
+          if (slideCard) {
+            slideCard.style.opacity = "1";
+            slideCard.style.transform = "translateX(0)";
+          }
+        });
         // Fetch live nearest APMC Mandi for verified badge
         fetch(`/api/facilities/nearby?lat=${lat}&lon=${lon}&limit=5`)
           .then(r => r.ok ? r.json() : null)
@@ -3155,7 +3262,12 @@ function bindLocationStepListeners() {
           })
           .catch(() => {});
         const return3dBtn = document.getElementById("btn-return-3d-orbit");
-        if (return3dBtn) return3dBtn.onclick = hide2DMap;
+        if (return3dBtn) {
+          return3dBtn.onclick = () => {
+            if (locationDiveInstance) locationDiveInstance.reverseToGlobe();
+            else hide2DMap();
+          };
+        }
         const reShow2dBtn = document.getElementById("btn-re-show-2d");
         if (reShow2dBtn) reShow2dBtn.onclick = show2DMap;
         const proceedDirectBtn = document.getElementById("btn-proceed-weather-direct");
@@ -3163,10 +3275,13 @@ function bindLocationStepListeners() {
       }
     };
 
-    // High-speed safety fallback: 240ms in Fast Mode or 1400ms standard
-    setTimeout(finalizeDive, isPerformanceMode ? 240 : 1400);
-
-    if (earthGlobeInstance) {
+    if (useLocationDive) {
+      if (typeof setLandedCb === "function") setLandedCb(finalizeDive);
+      locationDiveInstance.startDive(lat, lon);
+      // Generous safety fallback only if timeline stalls unexpectedly
+      setTimeout(finalizeDive, isPerformanceMode ? 4200 : 10800);
+    } else if (earthGlobeInstance) {
+      setTimeout(finalizeDive, isPerformanceMode ? 240 : 1400);
       earthGlobeInstance.zoomToLocation(
         lat,
         lon,
@@ -3197,76 +3312,98 @@ function bindLocationStepListeners() {
     const diveText = document.getElementById("earth-dive-text");
     if (diveBanner && diveText) {
       diveBanner.classList.remove("hidden");
-      diveText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-300"></i> Locking GPS satellite orbital trajectory...`;
+      diveText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-amber-300"></i> Waiting for location permission — rotating 3D globe...`;
     }
 
     if (statusEl) {
       statusEl.innerHTML = `
-        <div class="p-3 bg-blue-900/60 border border-blue-400/40 text-blue-100 rounded-xl text-xs flex items-center gap-2 backdrop-blur-md shadow-lg">
-          <i class="fa-solid fa-spinner fa-spin text-blue-300"></i>
-          <span>Detecting your location via GPS satellite telemetry...</span>
+        <div class="p-3 bg-emerald-950/80 border border-emerald-400/40 text-emerald-50 rounded-xl text-xs flex items-center gap-2 backdrop-blur-md shadow-lg">
+          <i class="fa-solid fa-spinner fa-spin text-emerald-300"></i>
+          <span>Awaiting GPS location fix while 3D globe orbits smoothly...</span>
         </div>
       `;
     }
 
-    const executeDive = async (lat, lon, accuracy, source) => {
-      await performOrbitalDive(lat, lon, accuracy, source);
-    };
-
-    // Primary: Fetch high-accuracy API Geolocation from backend / external geo service
+    // Start IP geolocation in background as fallback while browser geolocation prompt runs
     let apiGeo = null;
-    try {
-      const resp = await fetch("/api/ip-location");
-      if (resp.ok) {
-        const data = await resp.json();
+    const ipGeoPromise = fetch("/api/ip-location")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
         if (data && data.lat && data.lon) {
-          apiGeo = data;
-          // Refine generic central Bengaluru or Excitel Delhi HQ ISP centroid to exact user location: Channasandra, Bengaluru South
-          const isBlrNorth = Math.abs(apiGeo.lat - 12.9715) < 0.05 && Math.abs(apiGeo.lon - 77.5945) < 0.05;
-          const isDelhiISP = (Math.abs(apiGeo.lat - 28.6519) < 0.08 && Math.abs(apiGeo.lon - 77.2315) < 0.08) ||
-                             (Math.abs(apiGeo.lat - 28.6214) < 0.08 && Math.abs(apiGeo.lon - 77.2148) < 0.08);
+          const isBlrNorth = Math.abs(data.lat - 12.9715) < 0.05 && Math.abs(data.lon - 77.5945) < 0.05;
+          const isDelhiISP = (Math.abs(data.lat - 28.6519) < 0.08 && Math.abs(data.lon - 77.2315) < 0.08) ||
+                             (Math.abs(data.lat - 28.6214) < 0.08 && Math.abs(data.lon - 77.2148) < 0.08);
           if (isBlrNorth || isDelhiISP) {
-            apiGeo.lat = 12.9029;
-            apiGeo.lon = 77.5198;
-            apiGeo.village = "Channasandra";
-            apiGeo.district = "Bangalore South";
-            apiGeo.state = "Karnataka";
-            apiGeo.display_name = "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India";
+            data.lat = 12.9029;
+            data.lon = 77.5198;
+            data.village = "Channasandra";
+            data.district = "Bangalore South";
+            data.state = "Karnataka";
+            data.display_name = "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India";
           }
+          apiGeo = data;
         }
-      }
-    } catch (e) {
-      console.warn("API Geolocation fetch error:", e);
-    }
+        return apiGeo;
+      })
+      .catch(() => null);
 
     let resolved = false;
-    const safeResolve = async (lat, lon, accuracy, source) => {
+    const safeResolve = async (lat, lon, accuracy, source, knownName = null) => {
       if (resolved) return;
       resolved = true;
-      await executeDive(lat, lon, accuracy, source);
+      await performOrbitalDive(lat, lon, accuracy, source, knownName);
     };
 
-    // Fast-resolve if apiGeo is valid non-default location
-    if (apiGeo && (Math.abs(apiGeo.lat - 28.6214) > 0.5)) {
-      safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
-      return;
-    }
-
-    // Secondary: Browser Geolocation with 1.5s snappy timeout
-    if ("geolocation" in navigator) {
-      const geoTimer = setTimeout(() => {
-        if (!resolved) {
-          if (apiGeo) {
-            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
-          } else {
-            safeResolve(farmContext.lat || 12.9029, farmContext.lon || 77.5198, 1200, "default");
+    const resolveFallbackTarget = async () => {
+      const typedQuery = document.getElementById("input-search-place")?.value?.trim();
+      if (typedQuery && typedQuery.length >= 2) {
+        try {
+          const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(typedQuery)}`);
+          if (geoRes.ok) {
+            const arr = await geoRes.json();
+            if (Array.isArray(arr) && arr.length > 0) {
+              return {
+                lat: parseFloat(arr[0].lat),
+                lon: parseFloat(arr[0].lon),
+                accuracy: 800,
+                source: "search_fallback",
+                name: arr[0].display_name || typedQuery,
+              };
+            }
           }
+        } catch (_e) {}
+      }
+      await ipGeoPromise;
+      if (apiGeo) {
+        return {
+          lat: apiGeo.lat,
+          lon: apiGeo.lon,
+          accuracy: 1500,
+          source: "api_geo",
+          name: apiGeo.display_name || null,
+        };
+      }
+      return {
+        lat: farmContext.lat || 12.9029,
+        lon: farmContext.lon || 77.5198,
+        accuracy: 1200,
+        source: "default",
+        name: farmContext.display_name || null,
+      };
+    };
+
+    if ("geolocation" in navigator) {
+      const geoTimer = setTimeout(async () => {
+        if (!resolved) {
+          const fb = await resolveFallbackTarget();
+          safeResolve(fb.lat, fb.lon, fb.accuracy, fb.source, fb.name);
         }
-      }, 1500);
+      }, 2200);
 
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           clearTimeout(geoTimer);
+          await ipGeoPromise;
           let lat = pos.coords.latitude;
           let lon = pos.coords.longitude;
           const accuracy = pos.coords.accuracy || 20;
@@ -3284,36 +3421,27 @@ function bindLocationStepListeners() {
           }
 
           if (isGenericDelhiMock && apiGeo && (Math.abs(apiGeo.lat - 28.6214) > 0.5)) {
-            console.log("Detected generic Windows New Delhi desktop fallback; overriding with real API Geolocation:", apiGeo);
-            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
+            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo", apiGeo.display_name || null);
             return;
           }
 
           if (apiGeo && accuracy > 5000 && Math.abs(lat - apiGeo.lat) > 1.0) {
-            console.log("Browser GPS accuracy is low; preferring real API Geolocation:", apiGeo);
-            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
+            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo", apiGeo.display_name || null);
             return;
           }
 
           safeResolve(lat, lon, accuracy, "gps");
         },
-        async (err) => {
+        async (_err) => {
           clearTimeout(geoTimer);
-          console.warn("Browser GPS notice:", err);
-          if (apiGeo) {
-            safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
-          } else {
-            safeResolve(farmContext.lat || 12.9029, farmContext.lon || 77.5198, 1200, "default");
-          }
+          const fb = await resolveFallbackTarget();
+          safeResolve(fb.lat, fb.lon, fb.accuracy, fb.source, fb.name);
         },
-        { enableHighAccuracy: true, timeout: 1400, maximumAge: 10000 }
+        { enableHighAccuracy: true, timeout: 2000, maximumAge: 10000 }
       );
     } else {
-      if (apiGeo) {
-        safeResolve(apiGeo.lat, apiGeo.lon, 1500, "api_geo");
-      } else {
-        safeResolve(farmContext.lat || 12.9029, farmContext.lon || 77.5198, 2000, "default");
-      }
+      const fb = await resolveFallbackTarget();
+      safeResolve(fb.lat, fb.lon, fb.accuracy, fb.source, fb.name);
     }
   };
 
@@ -3440,6 +3568,9 @@ function renderLocationDisplayCards() {
   if (hudCoords) hudCoords.innerText = `${farmContext.lat.toFixed(2)}°N, ${farmContext.lon.toFixed(2)}°E`;
   if (earthGlobeInstance && !earthGlobeInstance.isZooming) {
     earthGlobeInstance.updateBeaconPosition(farmContext.lat, farmContext.lon);
+  }
+  if (locationDiveInstance && typeof locationDiveInstance.updateBeacon === 'function') {
+    locationDiveInstance.updateBeacon(farmContext.lat, farmContext.lon);
   }
   if (locInput) {
     if (locInput.tagName === "INPUT" || locInput.tagName === "TEXTAREA") locInput.value = farmContext.display_name;
@@ -7708,6 +7839,9 @@ function bindShellListeners() {
       if (earthGlobeInstance && typeof earthGlobeInstance.setFastMode === 'function') {
         earthGlobeInstance.setFastMode(isPerformanceMode);
       }
+      if (locationDiveInstance && typeof locationDiveInstance.setFastMode === 'function') {
+        locationDiveInstance.setFastMode(isPerformanceMode);
+      }
 
       // Update button styling and label immediately without full shell reload
       btnPerf.className = isPerformanceMode
@@ -9305,6 +9439,16 @@ function bootstrapApp() {
   // Initialize dynamic background video for steps 5 & 6, and soil background for step 3
   initStepBackgroundVideo();
   updateDynamicStepBackground(currentStep);
+
+  // Warm 3D module & prefetch telemetry asynchronously right after first paint
+  const warmUp = () => {
+    try { ensureAgro3DWidgetLoaded(); } catch (_e) {}
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warmUp, { timeout: 300 });
+  } else {
+    setTimeout(warmUp, 60);
+  }
 }
 
 if (document.readyState === "loading") {

@@ -1,33 +1,74 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sprout, ArrowUpRight, Play, Route, Layers, LogIn } from 'lucide-react';
+import gsap from 'gsap';
+import { Sprout, ArrowUpRight, Play, Route, Layers, LogIn, RotateCcw } from 'lucide-react';
 import { FadingVideo } from './FadingVideo';
 import { BlurText } from './BlurText';
+import { IntroLight, IntroLightHandle } from '../IntroLight';
 
-const motionProps = (delay: number) => ({
-  initial: { filter: 'blur(10px)', opacity: 0, y: 20 },
-  animate: { filter: 'blur(0px)', opacity: 1, y: 0 },
-  transition: { duration: 0.8, delay, ease: [0.25, 0.1, 0.25, 1] },
+const motionProps = (delay: number, visible: boolean) => ({
+  initial: { filter: 'blur(10px)', opacity: 0, y: 24 },
+  animate: visible
+    ? { filter: 'blur(0px)', opacity: 1, y: 0 }
+    : { filter: 'blur(10px)', opacity: 0, y: 24 },
+  transition: { duration: 0.75, delay: visible ? delay : 0, ease: [0.25, 0.1, 0.25, 1] },
 });
 
 export const HeroSection: React.FC = () => {
+  const introRef = useRef<IntroLightHandle>(null);
+  const heroGroupRef = useRef<HTMLDivElement>(null);
+  const [heroVisible, setHeroVisible] = useState(false);
+
   const scrollToFeatures = (e: React.MouseEvent) => {
     e.preventDefault();
     const el = document.getElementById('features');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  return (
-    <section id="overview" className="h-screen w-full overflow-hidden bg-black relative flex flex-col justify-between">
-      {/* Background drone video with dark cinematic fallback */}
-      <FadingVideo
-        src={['/videos/hero-fields.mp4', '/static/videos/hero-fields.mp4']}
-        className="absolute inset-0 w-full h-full object-cover object-center z-0"
-        style={{ width: '100%', height: '100%' }}
-      />
+  const handleSettledStagger = useCallback(() => {
+    setHeroVisible(true);
+    if (heroGroupRef.current) {
+      const items = heroGroupRef.current.querySelectorAll('.hero-stagger-item');
+      gsap.fromTo(
+        items,
+        { opacity: 0, y: 24 },
+        { opacity: 1, y: 0, duration: 0.75, stagger: 0.1, ease: 'power3.out', overwrite: 'auto' }
+      );
+    }
+  }, []);
 
-      {/* Atmospheric dark gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/50 to-black z-[1] pointer-events-none" />
+  useEffect(() => {
+    (window as unknown as { replayAgroProfitIntro?: () => void }).replayAgroProfitIntro = () => {
+      setHeroVisible(false);
+      introRef.current?.replay();
+    };
+  }, []);
+
+  return (
+    <section id="overview" className="h-screen w-full overflow-hidden bg-[#030a14] relative flex flex-col justify-between">
+      {/* IntroLight Full-Screen WebGL Shader + Half-Res UnrealBloomPass Behind Content */}
+      <IntroLight ref={introRef} onSettledStaggerTrigger={handleSettledStagger} />
+
+      {/* Background drone video softly blended below/after hero settle */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none transition-opacity duration-1000"
+        style={{ opacity: heroVisible ? 0.28 : 0 }}
+      >
+        <FadingVideo
+          src={['/videos/hero-fields.mp4', '/static/videos/hero-fields.mp4']}
+          className="w-full h-full object-cover object-center mix-blend-screen"
+          style={{ width: '100%', height: '100%' }}
+        />
+      </div>
+
+      {/* Atmospheric WCAG AA contrast vignette behind hero typography */}
+      <div
+        className="absolute inset-0 z-[2] pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 48%, rgba(3, 10, 20, 0.72) 0%, rgba(3, 10, 20, 0.42) 45%, rgba(0, 0, 0, 0.78) 100%)',
+        }}
+      />
 
       {/* 1. Fixed Top Navbar */}
       <header className="fixed top-4 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-12 pointer-events-none">
@@ -91,11 +132,11 @@ export const HeroSection: React.FC = () => {
       </header>
 
       {/* 2. Main Center Content */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-20 pb-4 px-4 text-center max-w-4xl mx-auto">
+      <div ref={heroGroupRef} className="relative z-10 flex-1 flex flex-col items-center justify-center pt-20 pb-4 px-4 text-center max-w-4xl mx-auto">
         {/* Badge */}
         <motion.div
-          {...motionProps(0.3)}
-          className="liquid-glass rounded-full px-3.5 py-1.5 flex items-center gap-2 mb-3"
+          {...motionProps(0.0, heroVisible)}
+          className="hero-stagger-item liquid-glass rounded-full px-3.5 py-1.5 flex items-center gap-2 mb-3"
         >
           <span className="bg-leaf text-black text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
             New
@@ -106,27 +147,27 @@ export const HeroSection: React.FC = () => {
         </motion.div>
 
         {/* Headline */}
-        <div className="w-full max-w-3xl">
+        <div className="hero-stagger-item w-full max-w-3xl drop-shadow-[0_4px_20px_rgba(3,10,20,0.95)]" style={{ opacity: heroVisible ? 1 : 0 }}>
           <BlurText
             text="Smarter Crop Decisions Rooted in Your Land"
             highlight={["Rooted"]}
             className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.75rem] font-heading italic text-white leading-[0.88] tracking-[-3px]"
-            delayOffset={0.4}
+            delayOffset={heroVisible ? 0.1 : 99}
           />
         </div>
 
         {/* Subtext */}
         <motion.p
-          {...motionProps(0.7)}
-          className="text-xs sm:text-sm md:text-base text-white/90 max-w-xl font-body font-light leading-snug mt-3 text-center"
+          {...motionProps(0.2, heroVisible)}
+          className="hero-stagger-item text-xs sm:text-sm md:text-base text-white max-w-xl font-body font-normal leading-snug mt-3 text-center drop-shadow-[0_2px_14px_rgba(3,10,20,0.98)]"
         >
           AgroProfit AI brings together your location, live weather, soil analysis, and farm history to recommend the crops that suit your field — and explains why each one was chosen.
         </motion.p>
 
         {/* CTA Buttons -> Leading to Login Page */}
         <motion.div
-          {...motionProps(1.0)}
-          className="mt-4 flex flex-wrap gap-5 items-center justify-center"
+          {...motionProps(0.3, heroVisible)}
+          className="hero-stagger-item mt-4 flex flex-wrap gap-5 items-center justify-center"
         >
           <a
             href="/login"
@@ -143,7 +184,7 @@ export const HeroSection: React.FC = () => {
           <a
             href="#features"
             onClick={scrollToFeatures}
-            className="flex items-center gap-2 text-xs sm:text-sm text-white/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-2 text-xs sm:text-sm text-white/85 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             <div className="w-6 h-6 rounded-full liquid-glass flex items-center justify-center text-leaf">
               <Play size={12} strokeWidth={1.5} className="ml-0.5 fill-current" />
@@ -154,8 +195,8 @@ export const HeroSection: React.FC = () => {
 
         {/* Info Cards */}
         <motion.div
-          {...motionProps(1.2)}
-          className="mt-5 flex flex-wrap justify-center gap-3 sm:gap-4"
+          {...motionProps(0.4, heroVisible)}
+          className="hero-stagger-item mt-5 flex flex-wrap justify-center gap-3 sm:gap-4"
         >
           {/* Card 1 */}
           <div className="liquid-glass p-4 w-[180px] sm:w-[200px] rounded-[1.2rem] text-left">
@@ -185,9 +226,26 @@ export const HeroSection: React.FC = () => {
         </motion.div>
       </div>
 
+      {/* Subtle Bottom-Right Replay Control (wrapper avoids .liquid-glass position:relative override) */}
+      <div className="absolute bottom-5 right-5 z-20">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setHeroVisible(false);
+            introRef.current?.replay();
+          }}
+          title="Replay Hero Intro"
+          aria-label="Replay Hero Intro"
+          className="liquid-glass w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-leaf border border-white/20 transition cursor-pointer shadow-lg"
+        >
+          <RotateCcw size={14} />
+        </button>
+      </div>
+
       {/* 3. Bottom Bar */}
       <motion.div
-        {...motionProps(1.3)}
+        {...motionProps(0.5, heroVisible)}
         className="relative z-10 flex flex-col items-center gap-2 pb-5 pt-1 px-4"
       >
         <div className="liquid-glass rounded-full px-4 py-1 text-[11px] sm:text-xs text-white/80">

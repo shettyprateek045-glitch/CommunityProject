@@ -7,6 +7,11 @@
 
 export function shouldPlayPostLoginLeafTransition() {
   try {
+    if (localStorage.getItem('fdd_perf_mode') === 'true') {
+      document.cookie = 'agroprofit_post_login_leaf=; Max-Age=0; path=/';
+      sessionStorage.removeItem('agroprofit_post_login_leaf');
+      return false;
+    }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.cookie = 'agroprofit_post_login_leaf=; Max-Age=0; path=/';
       sessionStorage.removeItem('agroprofit_post_login_leaf');

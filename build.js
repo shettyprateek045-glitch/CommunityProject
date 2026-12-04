@@ -24,10 +24,15 @@ function copyRecursiveSync(src, dest) {
 // Resolve root directory
 const rootDir = __dirname;
 const distDir = path.join(rootDir, 'dist');
+const nodeBackendDist = path.join(rootDir, 'node_backend', 'dist');
 
-// Ensure dist directory exists
-if (!fs.existsSync(distDir)) {
-  fs.mkdirSync(distDir, { recursive: true });
+// Clean previous dist folders so stale hashed chunks never linger
+if (fs.existsSync(distDir)) {
+  fs.rmSync(distDir, { recursive: true, force: true });
+}
+fs.mkdirSync(distDir, { recursive: true });
+if (fs.existsSync(nodeBackendDist)) {
+  fs.rmSync(nodeBackendDist, { recursive: true, force: true });
 }
 
 // 1. Copy templates/index.html -> dist/index.html
@@ -89,7 +94,6 @@ if (fs.existsSync(swSrc)) {
 }
 
 // 5. Duplicate into node_backend/dist in case platform root directory is set to node_backend
-const nodeBackendDist = path.join(rootDir, 'node_backend', 'dist');
 if (!fs.existsSync(nodeBackendDist)) {
   fs.mkdirSync(nodeBackendDist, { recursive: true });
 }

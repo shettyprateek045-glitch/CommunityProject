@@ -5,7 +5,7 @@ Fine-tuned MobileNetV2 soil classifier with non-soil rejection and 60% confidenc
 
 from typing import Optional
 from pydantic import BaseModel
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query, Request
 from app.services.soil_service import predict_soil_image
 from app.services.soilgrids_service import fetch_soilgrids_estimate
 

@@ -271,9 +271,9 @@ def check_non_soil_gates(image: Image.Image) -> Dict[str, Any]:
             "reason_kn": "ಚಿತ್ರದ ಸ್ಪಷ್ಟತೆ ತುಂಬಾ ಕಡಿಮೆಯಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ."
         }
 
-    # 2. Exposure Gate (relaxed)
+    # 2. Exposure Gate (reject pitch dark & washed out frames before flat graphic gate)
     brightness = float(gray.mean())
-    if brightness < 10.0:
+    if brightness < 22.0:
         return {
             "is_soil": False,
             "gate_failed": "too_dark",

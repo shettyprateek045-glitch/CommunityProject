@@ -10,6 +10,44 @@ import urllib.parse
 import pandas as pd
 
 PRICES_CSV = "data/prices.csv"
+_PRICES_CACHE = {
+    "mtime": None,
+    "all_prices": None,
+}
+
+
+def _load_cached_all_prices():
+    """Loads and indexes data/prices.csv in memory, reloading only when file mtime changes."""
+    if not os.path.exists(PRICES_CSV):
+        raise FileNotFoundError(f"Price benchmark database not found at {PRICES_CSV}")
+
+    mtime = os.path.getmtime(PRICES_CSV)
+    if _PRICES_CACHE["all_prices"] is not None and _PRICES_CACHE["mtime"] == mtime:
+        return _PRICES_CACHE["all_prices"]
+
+    df = pd.read_csv(PRICES_CSV)
+    df["crop"] = df["crop"].str.strip().str.lower()
+
+    all_prices = {}
+    for _, row in df.iterrows():
+        c = row["crop"]
+        trend = [float(row[f"trend_m{i}"]) for i in range(1, 13)]
+        all_prices[c] = {
+            "crop": c,
+            "commodity_name": row["commodity_name"],
+            "modal_price": float(row["modal_price"]),
+            "min_price": float(row["min_price"]),
+            "max_price": float(row["max_price"]),
+            "volatility_std": float(row["price_volatility_std"]),
+            "trend_12m": trend,
+            "source": "Sample Benchmark Data (Agmarknet Offline Mandi)",
+            "is_live": False
+        }
+
+    _PRICES_CACHE["mtime"] = mtime
+    _PRICES_CACHE["all_prices"] = all_prices
+    return all_prices
+
 
 def get_market_prices(crop_name=None):
     """
@@ -29,49 +67,17 @@ def get_market_prices(crop_name=None):
 
 def get_prices_from_csv(crop_name=None):
     """
-    Reads benchmark market prices from data/prices.csv.
+    Reads benchmark market prices from in-memory mtime-cached data/prices.csv.
     """
-    if not os.path.exists(PRICES_CSV):
-        raise FileNotFoundError(f"Price benchmark database not found at {PRICES_CSV}")
-
-    df = pd.read_csv(PRICES_CSV)
-    df["crop"] = df["crop"].str.strip().str.lower()
+    all_prices = _load_cached_all_prices()
 
     if crop_name:
         crop_clean = crop_name.strip().lower()
-        matched = df[df["crop"] == crop_clean]
-        if not matched.empty:
-            row = matched.iloc[0]
-            trend = [float(row[f"trend_m{i}"]) for i in range(1, 13)]
-            return {
-                "crop": crop_clean,
-                "commodity_name": row["commodity_name"],
-                "modal_price": float(row["modal_price"]),
-                "min_price": float(row["min_price"]),
-                "max_price": float(row["max_price"]),
-                "volatility_std": float(row["price_volatility_std"]),
-                "trend_12m": trend,
-                "source": "Sample Benchmark Data (Agmarknet Offline Mandi)",
-                "is_live": False
-            }
+        if crop_clean in all_prices:
+            return dict(all_prices[crop_clean])
+        return {}
 
-    # If no single crop specified, return dictionary of all crops
-    all_prices = {}
-    for _, row in df.iterrows():
-        c = row["crop"]
-        trend = [float(row[f"trend_m{i}"]) for i in range(1, 13)]
-        all_prices[c] = {
-            "crop": c,
-            "commodity_name": row["commodity_name"],
-            "modal_price": float(row["modal_price"]),
-            "min_price": float(row["min_price"]),
-            "max_price": float(row["max_price"]),
-            "volatility_std": float(row["price_volatility_std"]),
-            "trend_12m": trend,
-            "source": "Sample Benchmark Data (Agmarknet Offline Mandi)",
-            "is_live": False
-        }
-    return all_prices
+    return {k: dict(v) for k, v in all_prices.items()}
 
 def fetch_agmarknet_api(api_key, crop_name):
     """

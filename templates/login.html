@@ -6,7 +6,6 @@
   <title>Sign In | Farmer Decision Dashboard</title>
   
   <!-- High-Speed Asset Preloading -->
-  <link rel="preload" href="/static/videos/login_source.mp4" as="video" type="video/mp4">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,8 +54,8 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col items-center justify-between p-4 antialiased relative overflow-x-hidden">
 
-  <!-- Background Video: 3 to 7 sec loop, silent, clearly visible -->
-  <video id="login-video-bg" autoplay muted loop playsinline preload="auto">
+  <!-- Background Video: 3 to 7 sec loop, silent, metadata-first so card paints instantly -->
+  <video id="login-video-bg" autoplay muted loop playsinline preload="metadata">
     <source src="/static/videos/login_source.mp4" type="video/mp4">
     <source src="/static/videos/login_clip.mp4" type="video/mp4">
   </video>
