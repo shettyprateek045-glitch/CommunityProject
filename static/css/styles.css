@@ -20,12 +20,17 @@ body {
 }
 
 /* Header, Stepper, and Footer Light Green Styling */
-header {
+#app > header {
   background: #e6f7ec !important;
   border-bottom: 2px solid #86efac !important;
   color: #064e3b !important;
 }
-header h1, header h2, header h3, header span, header a, header button {
+#app > header h1,
+#app > header h2,
+#app > header h3,
+#app > header span,
+#app > header a,
+#app > header button {
   color: #064e3b !important;
 }
 
@@ -33,28 +38,24 @@ header h1, header h2, header h3, header span, header a, header button {
   background: #f0fdf4 !important;
 }
 
-footer {
+#app > footer {
   background: #e6f7ec !important;
   border-top: 2px solid #86efac !important;
   color: #064e3b !important;
 }
 
 /* ============================================================================
-   All Pages Light Green Theme Cards Across Steps 1 through 7
+   All Pages Light Green Theme Cards Across Standard Steps
    ============================================================================ */
 .glass-card,
-.step-panel,
-.step-panel > div,
+.step-panel:not(#panel-step-3):not(#panel-step-6),
 #panel-step-1 > div,
 #panel-step-2 > div,
-#panel-step-3 > div,
 #panel-step-4 > div,
 #panel-step-5 > div,
-#panel-step-6 > div,
+#step6-classic-details > div,
 #panel-step-7 > div,
 .crop-card,
-#soilgrids-preview-card,
-#soil-report-box > div,
 #fertilizer-calc-results > div,
 #banner-weather-alerts-container,
 #banner-weather-alerts-container > div,
@@ -70,32 +71,32 @@ footer {
   transform: translateZ(0);
 }
 
+#panel-step-6 {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
 .step-panel.hidden {
   display: none !important;
 }
 
-.step-panel {
-  content-visibility: auto;
-  contain-intrinsic-size: 500px;
-}
-
-.step-panel .bg-white:hover,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white:hover,
 .crop-card:hover {
   border-color: #4ade80 !important;
   box-shadow: 0 16px 30px -5px rgba(5, 150, 105, 0.14) !important;
 }
 
 /* Inner Sub-Cards & Metric Stat Boxes: Crisp White with Light Green Border */
-#panel-step-3 .bg-white,
 #panel-step-4 .bg-white,
 #panel-step-5 .bg-white,
-#panel-step-6 .bg-white,
+#step6-classic-details .bg-white,
 #panel-step-7 .bg-white,
-.step-panel .bg-white,
-.step-panel .bg-slate-50,
-.step-panel .bg-white\/10,
-.step-panel .bg-earth-50,
-.step-panel .grid > div:not(.crop-card) {
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-50,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-earth-50,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .grid > div:not(.crop-card) {
   background: #ffffff !important;
   border: 1.5px solid #bbf7d0 !important;
   border-radius: 1rem !important;
@@ -105,22 +106,29 @@ footer {
 /* ============================================================================
    ALL LETTERS CLEARLY VISIBLE: High-Contrast Dark Green & Black Typography
    ============================================================================ */
-.step-panel, .step-panel * {
+.step-panel:not(#panel-step-3):not(#panel-step-6),
+.step-panel:not(#panel-step-3):not(#panel-step-6) * {
   text-shadow: none !important;
 }
 
-/* Headings: Deep, bold, crisp Forest Black/Green */
-.step-panel h1, .step-panel h2, .step-panel h3, .step-panel h4, .step-panel h5, .step-panel h6,
-#panel-step-1 h1, #panel-step-2 h1, #panel-step-3 h1, #panel-step-4 h1, #panel-step-5 h1, #panel-step-6 h1, #panel-step-7 h1,
-#panel-step-1 h2, #panel-step-2 h2, #panel-step-3 h2, #panel-step-4 h2, #panel-step-5 h2, #panel-step-6 h2, #panel-step-7 h2,
-#panel-step-1 h3, #panel-step-2 h3, #panel-step-3 h3, #panel-step-4 h3, #panel-step-5 h3, #panel-step-6 h3, #panel-step-7 h3 {
+/* Headings: Deep, bold, crisp Forest Black/Green (excluding Step 3 dark-emerald & 3D Results) */
+.step-panel:not(#panel-step-3):not(#panel-step-6) h1,
+.step-panel:not(#panel-step-3):not(#panel-step-6) h2,
+.step-panel:not(#panel-step-3):not(#panel-step-6) h3,
+.step-panel:not(#panel-step-3):not(#panel-step-6) h4,
+.step-panel:not(#panel-step-3):not(#panel-step-6) h5,
+.step-panel:not(#panel-step-3):not(#panel-step-6) h6,
+#step6-classic-details h2,
+#step6-classic-details h3,
+#step6-classic-details h4 {
   color: #064e3b !important;
   font-weight: 900 !important;
   letter-spacing: -0.01em !important;
 }
 
 /* Labels: Big, bold, pitch dark green */
-label, .step-panel label {
+.step-panel:not(#panel-step-3):not(#panel-step-6) label,
+#step6-classic-details label {
   font-size: 1.05rem !important;
   font-weight: 800 !important;
   letter-spacing: 0.01em !important;
@@ -130,7 +138,8 @@ label, .step-panel label {
 }
 
 /* Paragraphs & Descriptions: Deep Obsidian Slate */
-p, .step-panel p {
+.step-panel:not(#panel-step-3):not(#panel-step-6) p,
+#step6-classic-details p {
   font-size: 1.02rem !important;
   line-height: 1.65 !important;
   color: #0f172a !important;
@@ -138,33 +147,39 @@ p, .step-panel p {
 }
 
 /* Spans, Lists, Table cells */
-.step-panel span:not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span):not(#btn-run-fertilizer-calc span),
-.step-panel li, .step-panel td, .step-panel th,
-.step-panel div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]) {
+.step-panel:not(#panel-step-3):not(#panel-step-6) span:not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span),
+.step-panel:not(#panel-step-3):not(#panel-step-6) li,
+.step-panel:not(#panel-step-3):not(#panel-step-6) td,
+.step-panel:not(#panel-step-3):not(#panel-step-6) th,
+.step-panel:not(#panel-step-3):not(#panel-step-6) div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]),
+#step6-classic-details span:not(.leaf-pill),
+#step6-classic-details td,
+#step6-classic-details th {
   color: #0f172a !important;
   font-weight: 600 !important;
 }
 
 /* Metric numbers, bag counts, revenue figures */
-.step-panel strong {
+.step-panel:not(#panel-step-3):not(#panel-step-6) strong,
+#step6-classic-details strong {
   color: #022c22 !important;
   font-weight: 900 !important;
 }
 
 /* Override any faint or washed-out classes */
-.step-panel .text-slate-900,
-.step-panel .text-slate-800,
-.step-panel .text-slate-700,
-.step-panel .text-slate-600,
-.step-panel .text-slate-500,
-.step-panel .text-slate-400,
-.step-panel .text-sky-200,
-.step-panel .text-sky-300,
-.step-panel .text-purple-200,
-.step-panel .text-purple-300,
-.step-panel .text-emerald-200,
-.step-panel .text-emerald-100,
-.step-panel .text-amber-300 {
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-900,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-800,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-700,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-600,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-500,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-400,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-200,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-300,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-200,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-300,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-200,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-100,
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-amber-300 {
   color: #064e3b !important;
   font-weight: 700 !important;
 }
@@ -172,7 +187,11 @@ p, .step-panel p {
 /* ============================================================================
    Form Inputs & Dropdowns: Pure White with Light Green Border & Dark Text
    ============================================================================ */
-.step-panel input, .step-panel select, .step-panel textarea {
+.step-panel:not(#panel-step-3):not(#panel-step-6) input,
+.step-panel:not(#panel-step-3):not(#panel-step-6) select,
+.step-panel:not(#panel-step-3):not(#panel-step-6) textarea,
+#step6-classic-details input,
+#step6-classic-details select {
   font-size: 1.05rem !important;
   font-weight: 700 !important;
   padding: 0.75rem 1rem !important;
@@ -184,20 +203,22 @@ p, .step-panel p {
   text-shadow: none !important;
 }
 
-.step-panel select option {
+.step-panel:not(#panel-step-3):not(#panel-step-6) select option {
   background: #ffffff !important;
   color: #022c22 !important;
   font-weight: 700 !important;
   padding: 0.5rem !important;
 }
 
-.step-panel input:focus, .step-panel select:focus, .step-panel textarea:focus {
+.step-panel:not(#panel-step-3):not(#panel-step-6) input:focus,
+.step-panel:not(#panel-step-3):not(#panel-step-6) select:focus,
+.step-panel:not(#panel-step-3):not(#panel-step-6) textarea:focus {
   border-color: #047857 !important;
   box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25) !important;
   outline: none !important;
 }
 
-.step-panel input::placeholder {
+.step-panel:not(#panel-step-3):not(#panel-step-6) input::placeholder {
   color: #4b5563 !important;
   font-weight: 500 !important;
 }

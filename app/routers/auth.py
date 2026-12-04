@@ -92,6 +92,7 @@ def register(request: RegisterRequest, req: Request, response: Response, db: Ses
     db.commit()
 
     _set_auth_cookie(response, access, req)
+    response.set_cookie(key="agroprofit_post_login_leaf", value="1", max_age=25, samesite="lax", path="/")
     return TokenResponse(access_token=access, refresh_token=refresh)
 
 @router.post("/login", response_model=TokenResponse)
@@ -108,6 +109,7 @@ def login(request: LoginRequest, req: Request, response: Response, db: Session =
     db.commit()
 
     _set_auth_cookie(response, access, req)
+    response.set_cookie(key="agroprofit_post_login_leaf", value="1", max_age=25, samesite="lax", path="/")
     return TokenResponse(access_token=access, refresh_token=refresh)
 
 @router.get("/me")
@@ -218,6 +220,7 @@ def guest_login(next: str = "/", db: Session = Depends(get_db)):
         max_age=30 * 24 * 3600,
         path="/"
     )
+    response.set_cookie(key="agroprofit_post_login_leaf", value="1", max_age=25, samesite="lax", path="/")
     return response
 
 @router.get("/google/login")
@@ -421,6 +424,7 @@ def google_callback(
     target_url = next_url if (next_url and next_url.startswith("/") and not next_url.startswith("//")) else "/"
     response = RedirectResponse(url=target_url, status_code=303)
     _set_auth_cookie(response, access, req)
+    response.set_cookie(key="agroprofit_post_login_leaf", value="1", max_age=25, samesite="lax", path="/")
     response.delete_cookie("oauth_state", path="/")
     return response
 

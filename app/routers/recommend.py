@@ -274,11 +274,20 @@ async def api_mandi_trends(
                 "message": target_alert["alert_message"]
             }
 
+        nearest_mandi_label = "Yeshwanthpur APMC Main Market Yard (Bengaluru Urban)"
+        try:
+            near_list = get_nearby_facilities(lat, lon, limit=8)
+            apmc = next((f for f in near_list if "APMC" in str(f.get("type", "")) or "APMC" in str(f.get("name", ""))), near_list[0] if near_list else None)
+            if apmc:
+                nearest_mandi_label = f"{apmc['name']} ({apmc['district']} · {apmc['distance_km']} km)"
+        except Exception:
+            pass
+
         return {
             "status": "success",
             "crop": crop,
             "commodity_name": price_info.get("commodity_name", crop.capitalize()),
-            "nearest_mandi": "Dharwad APMC Mandi (Hubballi-Dharwad)",
+            "nearest_mandi": nearest_mandi_label,
             "modal_price": latest_price,
             "latest_price_inr": latest_price,
             "min_price": min_p,
@@ -305,8 +314,8 @@ class CropCompareItem(BaseModel):
 
 class Compare30dRequest(BaseModel):
     crops: List[CropCompareItem] = Field(default_factory=list)
-    lat: float = 12.9716
-    lon: float = 77.5946
+    lat: float = 12.9029
+    lon: float = 77.5198
     land_acres: float = 3.0
 
 @router.post("/prices/compare-30d")
@@ -395,13 +404,22 @@ async def api_prices_compare_30d(req: Compare30dRequest):
                 "summary_kn": summary_kn
             })
 
+        mandi_hub_label = "Yeshwanthpur APMC Main Market Yard (Bengaluru Urban)"
+        try:
+            near_list = get_nearby_facilities(req.lat, req.lon, limit=8)
+            apmc = next((f for f in near_list if "APMC" in str(f.get("type", "")) or "APMC" in str(f.get("name", ""))), near_list[0] if near_list else None)
+            if apmc:
+                mandi_hub_label = f"{apmc['name']} ({apmc['district']} · {apmc['distance_km']} km)"
+        except Exception:
+            pass
+
         return {
             "status": "success",
             "crops": results,
             "comparison_period": "30 Days (1 Month Ago vs Current Day)",
             "benchmark_date_1m_ago": (today - timedelta(days=29)).strftime("%Y-%m-%d"),
             "current_date": today.strftime("%Y-%m-%d"),
-            "mandi_name": "Hubballi-Dharwad / Karnataka APMC Mandi Hub"
+            "mandi_name": mandi_hub_label
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"30-day price comparison error: {str(e)}")

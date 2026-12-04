@@ -1,4 +1,4 @@
-import { Earth3DGlobe } from './earth3d.js?v=35.0';
+import { Earth3DGlobe, Field3DTwin } from './earth3d.js?v=53.0';
 
 /**
  * Farmer Decision Dashboard - Enhanced Client Application (ES Module)
@@ -386,6 +386,7 @@ let initialContext = {
   country: "India",
   display_name: "Channasandra, Rajarajeshwari Nagara, Bangalore South, Bengaluru Urban, Karnataka, 560098, India",
   soil_type: "",
+  soil_from_photo: false,
   soil_n: null,
   soil_p: null,
   soil_k: null,
@@ -394,6 +395,7 @@ let initialContext = {
   land_unit: "acres",
   budget_inr: 65000.0,
   irrigation: "drip",
+  season: (new Date().getMonth() >= 5 && new Date().getMonth() <= 9) ? "Kharif" : ((new Date().getMonth() >= 10 || new Date().getMonth() <= 1) ? "Rabi" : "Zaid"),
   previous_crop: "gram",
   target_price_inr: 4500.0,
   location_source: "initial"
@@ -402,14 +404,15 @@ let initialContext = {
 if (storedState) {
   try {
     const parsed = JSON.parse(storedState);
-    // Discard any legacy stored generic Delhi coordinates or central Bangalore North centroid
-    if (parsed.lat && (Math.abs(parsed.lat - 28.6214) < 0.2 || Math.abs(parsed.lat - 12.9716) < 0.05 || Math.abs(parsed.lat - 12.9715) < 0.05)) {
+    // Discard any legacy stored generic Delhi coordinates, sample preset overrides, or central Bangalore North centroid
+    if (parsed.location_source === "sample_preset" || (parsed.lat && (Math.abs(parsed.lat - 28.6214) < 0.2 || Math.abs(parsed.lat - 12.9716) < 0.05 || Math.abs(parsed.lat - 12.9715) < 0.05))) {
       delete parsed.lat;
       delete parsed.lon;
       delete parsed.display_name;
       delete parsed.village;
       delete parsed.district;
       delete parsed.state;
+      delete parsed.location_source;
     }
     // If stored display_name is the stale default placeholder or has Bangalore North, clear it so fresh address is loaded
     if (parsed.display_name && (
@@ -440,10 +443,17 @@ let farmMap = null;
 let farmMarker = null;
 let farmCircle = null;
 let earthGlobeInstance = null;
+let fieldTwinInstance = null;
 let activeLocationViewMode = "earth3d";
+let selectedStep6CropIndex = 0;
+let isExpertMode = false;
 let climateChartInstance = null;
 let mandiChartInstance = null;
 let weather5YrChartInstance = null;
+let historyTopCropsChart = null;
+let historyActivityChart = null;
+let expertBenchmarkChart = null;
+let expertFeatureChart = null;
 let weather5YrData = null;
 let weather5YrLoading = false;
 let weather5YrError = null;
@@ -1616,7 +1626,7 @@ async function fetchMandiTrends() {
       return mandiTrendsData;
     }
 
-    const sessionCached = getFromSessionCache(`fdd_mandi_${cacheKey}`);
+    const sessionCached = getFromSessionCache(`fdd_mandi_v2_${cacheKey}`);
     if (sessionCached) {
       mandiTrendsData = sessionCached;
       mandiCache.set(cacheKey, { data: mandiTrendsData, time: Date.now() });
@@ -1635,7 +1645,7 @@ async function fetchMandiTrends() {
         if (res.ok) {
           mandiTrendsData = await res.json();
           mandiCache.set(cacheKey, { data: mandiTrendsData, time: Date.now() });
-          saveToSessionCache(`fdd_mandi_${cacheKey}`, mandiTrendsData);
+          saveToSessionCache(`fdd_mandi_v2_${cacheKey}`, mandiTrendsData);
           checkPriceAlertNotification(mandiTrendsData);
           return mandiTrendsData;
         }
@@ -1860,59 +1870,65 @@ export function renderDashboardShell(container, lang) {
   container.innerHTML = `
     <!-- Top Navigation Bar (Refreshing Light Green Theme) -->
     <header class="bg-[#e6f7ec] text-[#064e3b] shadow-xs sticky top-0 z-40 border-b-2 border-emerald-300">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-xl shadow-xs bg-emerald-700">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center space-x-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-white text-lg shadow-xs bg-emerald-700 shrink-0">
             <i class="fa-solid fa-seedling"></i>
           </div>
-          <div>
-            <h1 class="text-base sm:text-xl font-black tracking-tight text-[#064e3b] flex items-center gap-2">
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base lg:text-lg font-black tracking-tight text-[#064e3b] whitespace-nowrap">
               <span id="txt-app-title">${t.app_title}</span>
             </h1>
           </div>
         </div>
 
-        <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+        <div class="flex items-center space-x-1 sm:space-x-1.5 overflow-x-auto no-scrollbar">
           <!-- Overview Page Button -->
-          <a href="/overview" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs" title="System Overview & Workflow">
+          <a href="/overview" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0" title="System Overview & Workflow">
             <i class="fa-solid fa-house-chimney text-emerald-700"></i>
-            <span class="hidden md:inline">Overview</span>
+            <span class="hidden xl:inline">Overview</span>
           </a>
 
           <!-- Foliar Disease Scanner Button -->
-          <button id="btn-open-leaf-scanner" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+          <button id="btn-open-leaf-scanner" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0">
             <i class="fa-solid fa-virus-covid text-purple-700"></i>
-            <span class="hidden md:inline">${t.nav_leaf_scanner}</span>
+            <span class="hidden lg:inline">${t.nav_leaf_scanner}</span>
           </button>
 
           <!-- Government Schemes Button -->
-          <button id="btn-schemes" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+          <button id="btn-schemes" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0">
             <i class="fa-solid fa-building-columns text-emerald-700"></i>
-            <span class="hidden md:inline">${t.nav_schemes}</span>
+            <span class="hidden lg:inline">${t.nav_schemes}</span>
           </button>
 
           <!-- Past Runs History Button -->
-          <button id="btn-history" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs">
+          <button id="btn-history" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0">
             <i class="fa-solid fa-clock-rotate-left text-emerald-700"></i>
             <span class="hidden md:inline">${t.nav_history}</span>
           </button>
 
-          <!-- Performance / Turbo Mode Toggle -->
-          <button id="btn-toggle-perf" class="px-3 py-1.5 rounded-xl ${isPerformanceMode ? 'bg-amber-400 text-amber-950 font-black shadow-xs' : 'bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200'} text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow-xs" title="Toggle Turbo Performance Mode (Faster loading & low battery usage)">
-            <i class="fa-solid fa-bolt-lightning ${isPerformanceMode ? 'text-amber-950' : 'text-amber-600'}"></i>
-            <span class="hidden md:inline">${isPerformanceMode ? 'Turbo Mode' : 'Fast Mode'}</span>
+          <!-- Agronomist / Expert ML Sandbox Toggle -->
+          <button id="btn-toggle-expert-mode" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0" title="Open Expert ML Sliders & Model Benchmark Sandbox">
+            <i class="fa-solid fa-microscope text-emerald-700"></i>
+            <span class="hidden md:inline">Expert Mode</span>
+          </button>
+
+          <!-- Performance / Turbo Fast Mode Toggle -->
+          <button id="btn-toggle-perf" class="px-2.5 py-1.5 rounded-xl ${isPerformanceMode ? 'bg-[#A3E635] text-[#022c22] border-2 border-emerald-700 font-black shadow-xs' : 'bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200'} text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0" title="Toggle Fast Mode (Instant 180ms 3D dive, zero-delay charts & low GPU/data usage)">
+            <i class="fa-solid fa-bolt-lightning ${isPerformanceMode ? 'text-[#022c22]' : 'text-amber-600'}"></i>
+            <span id="perf-mode-label" class="hidden sm:inline">${isPerformanceMode ? 'Fast Mode ON' : 'Fast Mode'}</span>
           </button>
 
           <!-- Trilingual Switcher (EN / ಕನ್ನಡ / हिंदी) -->
-          <div class="inline-flex rounded-xl bg-white p-0.5 border-2 border-emerald-200 shadow-xs">
-            <button id="lang-en" class="px-2.5 py-1 text-xs font-black rounded-lg ${lang === 'en' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">EN</button>
-            <button id="lang-kn" class="px-2.5 py-1 text-xs font-black rounded-lg ${lang === 'kn' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">ಕನ್ನಡ</button>
-            <button id="lang-hi" class="px-2.5 py-1 text-xs font-black rounded-lg ${lang === 'hi' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">हिंदी</button>
+          <div class="inline-flex rounded-xl bg-white p-0.5 border-2 border-emerald-200 shadow-xs shrink-0">
+            <button id="lang-en" class="px-2 py-1 text-[11px] font-black rounded-lg ${lang === 'en' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">EN</button>
+            <button id="lang-kn" class="px-2 py-1 text-[11px] font-black rounded-lg ${lang === 'kn' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">ಕನ್ನಡ</button>
+            <button id="lang-hi" class="px-2 py-1 text-[11px] font-black rounded-lg ${lang === 'hi' ? 'bg-emerald-700 text-white shadow-xs' : 'text-[#064e3b] hover:bg-emerald-50'} transition cursor-pointer">हिंदी</button>
           </div>
 
           <!-- User Logout -->
-          <div class="flex items-center gap-2 pl-2 border-l-2 border-emerald-200">
-            <a href="/logout" id="btn-logout" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border-2 border-rose-300 text-xs font-black flex items-center gap-1.5 transition cursor-pointer shadow-xs" title="Sign Out">
+          <div class="flex items-center pl-1.5 border-l-2 border-emerald-200 shrink-0">
+            <a href="/logout" id="btn-logout" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border-2 border-rose-300 text-[11px] font-black flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap" title="Sign Out">
               <i class="fa-solid fa-arrow-right-from-bracket"></i>
               <span class="hidden sm:inline">Logout</span>
             </a>
@@ -1923,12 +1939,12 @@ export function renderDashboardShell(container, lang) {
 
     <!-- Compact Step Indicator Banner (Replacing Bulky Row Stepper) -->
     <div class="bg-white border-b-2 border-emerald-300 py-2.5 px-4 shadow-xs sticky top-16 z-30">
-      <div class="max-w-7xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="px-3 py-1 rounded-full bg-emerald-700 text-white font-black text-xs shadow-xs" id="step-badge-indicator">STEP 1 OF 7</span>
-          <span class="font-black text-slate-900 text-sm sm:text-base" id="step-name-indicator">${t.step_loc}</span>
+      <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-3 py-1 rounded-full bg-emerald-700 text-white font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 7</span>
+          <span class="font-editorial text-base sm:text-xl text-[#064e3b] truncate" id="step-name-indicator">${t.step_loc}</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <button type="button" id="btn-top-prev" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 cursor-pointer transition">
             ⬅️ Prev
           </button>
@@ -1936,6 +1952,37 @@ export function renderDashboardShell(container, lang) {
             Next ➡️
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Sticky Farm Telemetry Strip (Unified Live Farm Summary) -->
+    <div id="sticky-farm-telemetry-strip" class="bg-[#f0fdf4] border-b border-[#bbf7d0] py-1.5 px-4 text-xs">
+      <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center flex-wrap gap-2 sm:gap-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[#064e3b] font-bold">
+            <span>📍</span>
+            <span id="strip-farm-loc">${farmContext.village || 'Channasandra'}, ${farmContext.district || 'Bangalore South'}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[#064e3b] font-bold">
+            <span>📐</span>
+            <span id="strip-farm-acres">${Number(farmContext.land_acres || 2).toFixed(1)} Acres</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[#064e3b] font-bold">
+            <span>💰</span>
+            <span id="strip-farm-budget">₹${Number(farmContext.budget_inr || 65000).toLocaleString()}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[#064e3b] font-bold">
+            <span>💧</span>
+            <span id="strip-farm-water" class="capitalize">${farmContext.irrigation || 'drip'}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-[#064e3b] font-bold">
+            <span>🧪</span>
+            <span id="strip-farm-soil">${farmContext.soil_type || 'Red Loam (Auto)'}</span>
+          </span>
+        </div>
+        <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[11px] hidden sm:inline-flex items-center gap-1">
+          <span>●</span> Live Context Synced
+        </span>
       </div>
     </div>
 
@@ -2281,9 +2328,131 @@ export function renderDashboardShell(container, lang) {
         <!-- Side-by-Side Comparison Output Container -->
         <div id="side-by-side-compare-table" class="space-y-3"></div>
 
+        <!-- History Analytics KPI & Charts Drawer -->
+        <div id="history-analytics-panel" class="space-y-3 hidden">
+          <div class="grid grid-cols-3 gap-2.5 text-center text-xs">
+            <div class="p-2.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0]">
+              <span class="text-[10px] font-bold text-slate-500 uppercase block">Saved Runs</span>
+              <strong id="hist-kpi-total" class="text-base font-black text-[#064e3b]">0</strong>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0]">
+              <span class="text-[10px] font-bold text-slate-500 uppercase block">Avg Est. Profit</span>
+              <strong id="hist-kpi-avg-profit" class="text-base font-black text-emerald-700">₹0</strong>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0]">
+              <span class="text-[10px] font-bold text-slate-500 uppercase block">Most Frequent Crop</span>
+              <strong id="hist-kpi-top-crop" class="text-sm font-black text-[#064e3b] truncate block">—</strong>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 h-40">
+              <div class="text-[10px] font-black text-slate-600 uppercase mb-1">Top Recommended Crops</div>
+              <div class="h-32"><canvas id="history-top-crops-chart"></canvas></div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 h-40">
+              <div class="text-[10px] font-black text-slate-600 uppercase mb-1">Recent 7-Day Activity</div>
+              <div class="h-32"><canvas id="history-activity-chart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
         <!-- History Runs Content Container (Grouped by Today, Yesterday, Last 7 Days, Earlier) -->
         <div id="history-content-container" class="overflow-y-auto flex-1 space-y-4 pr-1 text-xs">
           <div class="text-center py-8 text-slate-400">Loading saved runs...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agronomist / Expert ML Sandbox & Benchmark Modal -->
+    <div id="modal-expert-sandbox" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto border-2 border-emerald-300 text-slate-900">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-microscope"></i>
+            </div>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-[#064e3b]">Expert ML Sandbox & Model Benchmarks</h3>
+              <p class="text-xs text-slate-500 font-semibold">Tune NPK, pH, Temperature & Rainfall in real time without overwriting your saved plot</p>
+            </div>
+          </div>
+          <button id="btn-close-expert-sandbox" class="text-slate-400 hover:text-slate-700 text-2xl font-bold cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <!-- Interactive NPK + Climate Sliders -->
+          <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-[#064e3b] uppercase tracking-wider text-[11px]">What-If Parameter Sliders</span>
+              <select id="expert-algo-select" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-bold text-[11px] text-[#064e3b]">
+                <option value="rf" selected>Random Forest (99.16% CV)</option>
+                <option value="svm">SVM RBF Kernel (98.40% CV)</option>
+                <option value="dnn">Deep Neural Net (98.32% CV)</option>
+              </select>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <div class="flex justify-between font-bold"><span>Nitrogen (N kg/ha)</span><span id="exp-val-n" class="font-mono text-emerald-800">90</span></div>
+                <input type="range" id="exp-slider-n" min="0" max="150" value="90" class="w-full accent-emerald-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Phosphorus (P kg/ha)</span><span id="exp-val-p" class="font-mono text-emerald-800">42</span></div>
+                <input type="range" id="exp-slider-p" min="5" max="145" value="42" class="w-full accent-emerald-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Potassium (K kg/ha)</span><span id="exp-val-k" class="font-mono text-emerald-800">43</span></div>
+                <input type="range" id="exp-slider-k" min="5" max="205" value="43" class="w-full accent-emerald-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Soil Reaction (pH)</span><span id="exp-val-ph" class="font-mono text-emerald-800">6.5</span></div>
+                <input type="range" id="exp-slider-ph" min="4.0" max="9.5" step="0.1" value="6.5" class="w-full accent-emerald-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Mean Temperature (°C)</span><span id="exp-val-temp" class="font-mono text-emerald-800">26.0</span></div>
+                <input type="range" id="exp-slider-temp" min="12" max="42" step="0.5" value="26.0" class="w-full accent-emerald-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Seasonal Rainfall (mm)</span><span id="exp-val-rain" class="font-mono text-emerald-800">140</span></div>
+                <input type="range" id="exp-slider-rain" min="20" max="320" step="5" value="140" class="w-full accent-emerald-700" />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+              <button type="button" id="btn-run-expert-sim" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs cursor-pointer shadow-sm">
+                <i class="fa-solid fa-bolt"></i> Run Live Simulation
+              </button>
+              <button type="button" id="btn-apply-expert-to-plot" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-400 text-[#064e3b] font-black text-xs cursor-pointer">
+                Apply to Plot
+              </button>
+            </div>
+          </div>
+
+          <!-- Instant Top-3 Simulation Output & Feature Importance -->
+          <div class="space-y-3">
+            <div class="p-4 rounded-2xl bg-white border-2 border-emerald-200 space-y-2 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-black text-[#064e3b] uppercase tracking-wider text-[11px]">Simulated Top Crop Matches</span>
+                <span id="exp-sim-badge" class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px]">Ready</span>
+              </div>
+              <div id="expert-sim-results" class="space-y-2 text-xs">
+                <p class="text-slate-500">Adjust any slider or click <strong>Run Live Simulation</strong> to evaluate suitability.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 h-44">
+                <div class="text-[10px] font-black text-slate-600 uppercase mb-1">Model Benchmark Accuracy</div>
+                <div class="h-36"><canvas id="expert-benchmark-chart"></canvas></div>
+              </div>
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 h-44">
+                <div class="text-[10px] font-black text-slate-600 uppercase mb-1">RF Gini Feature Weights</div>
+                <div class="h-36"><canvas id="expert-feature-chart"></canvas></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2491,16 +2660,20 @@ function renderLocationStepView(container) {
             <span class="font-mono text-slate-900 font-bold" id="header-loc-coords">${farmContext.lat.toFixed(2)}°N, ${farmContext.lon.toFixed(2)}°E</span>
           </div>
           <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Smarter Crop Choices for <span class="text-emerald-700 font-extrabold">Every Farmer</span>
+            Smarter Crop Choices for <span class="font-editorial text-emerald-700 text-3xl sm:text-4xl lg:text-5xl">Every Farmer</span>
           </h2>
           <p class="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
             Machine Learning analyzes farm inputs — geographic location, microclimate, soil texture, land acreage, irrigation source, and capital budget — to recommend the most profitable crop rotation.
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
-          <span class="px-3.5 py-1.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black shadow-xs">
-            ✨ AI Precision Location System
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-load-sample-farm" class="px-3.5 py-2 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-300 text-[#064e3b] text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-emerald-700"></i>
+            <span>Load Sample Plot</span>
+          </button>
+          <span class="leaf-pill px-3.5 py-2 rounded-full text-xs shadow-xs">
+            ✨ 3D Geo-Precision Engine
           </span>
         </div>
       </div>
@@ -2530,17 +2703,21 @@ function renderLocationStepView(container) {
           </div>
 
           <!-- Live GPS & View Controls -->
-          <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <button type="button" id="btn-use-browser-gps" class="group inline-flex items-center gap-2.5 px-5 py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap">
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button type="button" id="btn-use-browser-gps" class="group inline-flex items-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap">
               <i class="fa-solid fa-location-crosshairs text-amber-300 text-sm animate-pulse"></i>
               <span>Detect My Location</span>
               <i class="fa-solid fa-arrow-right text-white text-xs transition-transform group-hover:translate-x-1"></i>
             </button>
-            <button type="button" id="btn-toggle-field-map" class="px-4 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border-2 border-slate-300 transition cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap">
+            <button type="button" id="btn-toggle-field-map" class="px-3.5 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold border-2 border-slate-300 transition cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap">
               <i class="fa-solid fa-map-location-dot text-emerald-700"></i>
               <span>2D Field Map</span>
             </button>
-            <button type="button" id="btn-open-facilities" class="px-4 py-3.5 rounded-2xl bg-white hover:bg-emerald-50 text-[#064e3b] text-xs font-bold border-2 border-emerald-300 transition cursor-pointer flex items-center gap-2 shadow-xs whitespace-nowrap">
+            <button type="button" id="btn-toggle-field-twin" class="px-3.5 py-3.5 rounded-2xl bg-white hover:bg-emerald-50 text-[#064e3b] text-xs font-bold border-2 border-emerald-300 transition cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap">
+              <i class="fa-solid fa-cubes text-emerald-700"></i>
+              <span>3D Field Twin</span>
+            </button>
+            <button type="button" id="btn-open-facilities" class="px-3.5 py-3.5 rounded-2xl bg-white hover:bg-emerald-50 text-[#064e3b] text-xs font-bold border-2 border-emerald-300 transition cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap">
               <i class="fa-solid fa-warehouse text-emerald-700"></i>
               <span>Mandis & Storage</span>
             </button>
@@ -2615,6 +2792,29 @@ function renderLocationStepView(container) {
           <div id="farm-leaflet-map" style="height: 440px; width: 100%; border-radius: 1rem; border: 1.5px solid #cbd5e1; margin-top: 8px;"></div>
         </div>
 
+        <!-- Embedded 3D Field Digital Twin Diorama Overlay -->
+        <div id="field-3d-twin-stage" class="hidden absolute inset-0 z-20 bg-[#f0fdf4] p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between pb-3 text-slate-900 border-b border-emerald-200 flex-wrap gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 flex items-center justify-center text-base">
+                <i class="fa-solid fa-cubes"></i>
+              </span>
+              <div>
+                <span class="text-xs font-black text-emerald-800 uppercase tracking-wider block">🌱 INTERACTIVE 3D FIELD DIGITAL TWIN</span>
+                <span class="text-xs sm:text-sm font-bold text-slate-700 block" id="field-twin-subtitle">${farmContext.land_acres || 2.0} Acres • ${farmContext.soil_type || 'Red Loam'} • ${farmContext.irrigation || 'drip'} Irrigation</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="leaf-pill px-3 py-1 rounded-full text-[11px]" id="field-twin-weather-pill">Drag to Orbit 3D Plot</span>
+              <button type="button" id="btn-close-field-twin" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer border-2 border-emerald-300">
+                <i class="fa-solid fa-earth-americas text-emerald-700"></i>
+                <span>Return to 3D Orbit</span>
+              </button>
+            </div>
+          </div>
+          <div id="field-3d-twin-viewport" class="w-full flex-1 rounded-2xl overflow-hidden border-2 border-[#86efac] mt-2 cursor-grab active:cursor-grabbing" style="min-height: 430px;"></div>
+        </div>
+
       </div>
 
       <!-- Action status message area -->
@@ -2642,6 +2842,7 @@ function renderLocationStepView(container) {
       initialLat: farmContext.lat,
       initialLon: farmContext.lon,
     });
+    earthGlobeInstance.setFastMode(isPerformanceMode);
   }
 
   bindLocationStepListeners();
@@ -2711,6 +2912,103 @@ function bindLocationStepListeners() {
 
   if (btnToggleFieldMap) btnToggleFieldMap.onclick = show2DMap;
   if (btnClose2DMap) btnClose2DMap.onclick = hide2DMap;
+
+  // 3D Field Digital Twin Diorama Toggle
+  const twinStage = document.getElementById("field-3d-twin-stage");
+  const twinViewport = document.getElementById("field-3d-twin-viewport");
+  const btnToggleTwin = document.getElementById("btn-toggle-field-twin");
+  const btnCloseTwin = document.getElementById("btn-close-field-twin");
+
+  const showFieldTwin = () => {
+    if (leafletStage) leafletStage.classList.add("hidden");
+    if (!twinStage || !twinViewport || typeof THREE === 'undefined') return;
+    twinStage.classList.remove("hidden");
+    const rainChance = weatherData?.current?.rain_chance || weatherData?.forecast_7d?.[0]?.precipitation_probability || 25;
+    const sub = document.getElementById("field-twin-subtitle");
+    if (sub) {
+      sub.innerText = `${Number(farmContext.land_acres || 2).toFixed(1)} Acres • ${farmContext.soil_type || 'Red Soil'} • ${farmContext.irrigation || 'drip'} Irrigation`;
+    }
+    const wPill = document.getElementById("field-twin-weather-pill");
+    if (wPill) {
+      wPill.innerText = rainChance > 45 ? `🌧️ Rain Sim (${rainChance}%)` : `☀️ Sunlight & Drip Flow`;
+    }
+    if (fieldTwinInstance) {
+      fieldTwinInstance.destroy();
+      fieldTwinInstance = null;
+    }
+    requestAnimationFrame(() => {
+      fieldTwinInstance = new Field3DTwin(twinViewport, {
+        acres: farmContext.land_acres || 2.0,
+        soilType: farmContext.soil_type || 'Red Soil',
+        irrigation: farmContext.irrigation || 'drip',
+        rainChance,
+      });
+    });
+  };
+  const hideFieldTwin = () => {
+    if (twinStage) twinStage.classList.add("hidden");
+    if (fieldTwinInstance) {
+      fieldTwinInstance.destroy();
+      fieldTwinInstance = null;
+    }
+  };
+  if (btnToggleTwin) btnToggleTwin.onclick = showFieldTwin;
+  if (btnCloseTwin) btnCloseTwin.onclick = hideFieldTwin;
+
+  // Quick-Demo "Load Sample Plot" Button (cycles calibrated agronomic soil/budget presets on your current plot location)
+  const samplePlots = [
+    {
+      label: "Red Loam Irrigated Plot",
+      soil_type: "Red Soil", soil_n: 92, soil_p: 44, soil_k: 56, soil_ph: 6.6,
+      land_acres: 2.5, budget_inr: 75000, irrigation: "drip", previous_crop: "ragi"
+    },
+    {
+      label: "Clay Loam Intensive Plot",
+      soil_type: "Clay Loam", soil_n: 112, soil_p: 52, soil_k: 48, soil_ph: 6.8,
+      land_acres: 4.0, budget_inr: 110000, irrigation: "canal", previous_crop: "rice"
+    },
+    {
+      label: "Black Cotton Soil Plot",
+      soil_type: "Black Soil", soil_n: 118, soil_p: 38, soil_k: 82, soil_ph: 7.4,
+      land_acres: 5.0, budget_inr: 95000, irrigation: "borewell", previous_crop: "cotton"
+    }
+  ];
+  let sampleIdx = -1;
+  const btnLoadSample = document.getElementById("btn-load-sample-farm");
+  if (btnLoadSample) {
+    btnLoadSample.onclick = async () => {
+      sampleIdx = (sampleIdx + 1) % samplePlots.length;
+      const p = samplePlots[sampleIdx];
+      farmContext.soil_type = p.soil_type;
+      farmContext.soil_n = p.soil_n;
+      farmContext.soil_p = p.soil_p;
+      farmContext.soil_k = p.soil_k;
+      farmContext.soil_ph = p.soil_ph;
+      farmContext.land_acres = p.land_acres;
+      farmContext.budget_inr = p.budget_inr;
+      farmContext.irrigation = p.irrigation;
+      farmContext.previous_crop = p.previous_crop;
+      try { localStorage.setItem('farmer_app_state', JSON.stringify(farmContext)); } catch (e) {}
+      weatherData = null;
+      soilgridsData = null;
+      recommendData = null;
+      renderLocationDisplayCards();
+      updateFarmTelemetryStrip();
+      await performOrbitalDive(farmContext.lat, farmContext.lon, 15.0, "sample_profile", farmContext.display_name);
+    };
+  }
+
+  // Background-fetch nearby APMC Mandis to plot glowing amber pins on the 3D globe
+  if (earthGlobeInstance) {
+    fetch(`/api/facilities/nearby?lat=${farmContext.lat}&lon=${farmContext.lon}&limit=8`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d && Array.isArray(d.facilities) && earthGlobeInstance) {
+          earthGlobeInstance.updateFacilityPins(d.facilities);
+        }
+      })
+      .catch(() => {});
+  }
 
   const btnPointsProceed = document.getElementById("btn-points-proceed-weather");
   if (btnPointsProceed) btnPointsProceed.onclick = () => navigateToStep(2);
@@ -2809,23 +3107,36 @@ function bindLocationStepListeners() {
                 <span class="text-[11px] text-slate-600 block">Locality Center</span>
               </div>
               <div class="p-4 rounded-2xl bg-[#f0fdf4] border-2 border-[#bbf7d0] space-y-1">
-                <span class="text-emerald-800 font-extrabold uppercase text-[11px] block">🏛️ DISTRICT & TALUK</span>
-                <strong class="text-[#064e3b] text-base font-black block truncate">${farmContext.district || 'Agricultural District'}</strong>
-                <span class="text-[11px] text-slate-600 block">APMC Mandi Zone</span>
+                <span class="text-emerald-800 font-extrabold uppercase text-[11px] block">🏛️ DISTRICT &amp; TALUK</span>
+                <strong class="text-[#064e3b] text-base font-black block truncate">${farmContext.district || 'Bangalore South'}</strong>
+                <span id="verified-mandi-zone-label" class="text-[11px] text-emerald-800 font-bold block truncate">Locating nearest APMC Mandi...</span>
               </div>
               <div class="p-4 rounded-2xl bg-[#f0fdf4] border-2 border-[#bbf7d0] space-y-1">
-                <span class="text-emerald-800 font-extrabold uppercase text-[11px] block">🗺️ STATE & COUNTRY</span>
+                <span class="text-emerald-800 font-extrabold uppercase text-[11px] block">🗺️ STATE &amp; COUNTRY</span>
                 <strong class="text-[#064e3b] text-base font-black block truncate">${farmContext.state || 'Karnataka'}, India</strong>
                 <span class="text-[11px] text-slate-600 block">Agro-Ecological Zone</span>
               </div>
               <div class="p-4 rounded-2xl bg-[#f0fdf4] border-2 border-[#bbf7d0] space-y-1">
                 <span class="text-emerald-800 font-extrabold uppercase text-[11px] block">🌐 PRECISE COORDINATES</span>
                 <strong class="text-emerald-900 text-base font-mono font-black block">(${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E)</strong>
-                <span class="text-[11px] text-slate-600 block">Elevation: ~640m MSL</span>
+                <span class="text-[11px] text-slate-600 block">Elevation: ~${(Math.abs(lat - 12.92) < 0.35 && Math.abs(lon - 77.55) < 0.35) ? '920m' : (Math.abs(lat - 12.52) < 0.25 && Math.abs(lon - 76.89) < 0.25 ? '678m' : '675m')} MSL</span>
               </div>
             </div>
           </div>
         `;
+        // Fetch live nearest APMC Mandi for verified badge
+        fetch(`/api/facilities/nearby?lat=${lat}&lon=${lon}&limit=5`)
+          .then(r => r.ok ? r.json() : null)
+          .then(fd => {
+            const lbl = document.getElementById("verified-mandi-zone-label");
+            if (lbl && fd && Array.isArray(fd.facilities) && fd.facilities.length > 0) {
+              const apmc = fd.facilities.find(f => (f.type || '').includes('APMC')) || fd.facilities[0];
+              lbl.innerText = `${apmc.name} (${apmc.distance_km} km)`;
+            } else if (lbl) {
+              lbl.innerText = "Yeshwanthpur APMC Hub";
+            }
+          })
+          .catch(() => {});
         const return3dBtn = document.getElementById("btn-return-3d-orbit");
         if (return3dBtn) return3dBtn.onclick = hide2DMap;
         const reShow2dBtn = document.getElementById("btn-re-show-2d");
@@ -2835,8 +3146,8 @@ function bindLocationStepListeners() {
       }
     };
 
-    // High-speed safety fallback: guarantees completion in 1400ms
-    setTimeout(finalizeDive, 1400);
+    // High-speed safety fallback: 240ms in Fast Mode or 1400ms standard
+    setTimeout(finalizeDive, isPerformanceMode ? 240 : 1400);
 
     if (earthGlobeInstance) {
       earthGlobeInstance.zoomToLocation(
@@ -3129,6 +3440,21 @@ function renderLocationDisplayCards() {
   if (headerCoords) headerCoords.innerText = `${farmContext.lat.toFixed(4)}°N, ${farmContext.lon.toFixed(4)}°E`;
   if (map2DCoords) map2DCoords.innerText = `(${farmContext.lat.toFixed(4)}°N, ${farmContext.lon.toFixed(4)}°E)`;
   if (mapFullAddr) mapFullAddr.innerText = farmContext.display_name;
+  updateFarmTelemetryStrip();
+}
+
+function updateFarmTelemetryStrip() {
+  const sLoc = document.getElementById("strip-farm-loc");
+  const sAcres = document.getElementById("strip-farm-acres");
+  const sBudget = document.getElementById("strip-farm-budget");
+  const sWater = document.getElementById("strip-farm-water");
+  const sSoil = document.getElementById("strip-farm-soil");
+
+  if (sLoc) sLoc.innerText = `${farmContext.village || 'Channasandra'}, ${farmContext.district || 'Bangalore South'}`;
+  if (sAcres) sAcres.innerText = `${Number(farmContext.land_acres || 2).toFixed(1)} Acres`;
+  if (sBudget) sBudget.innerText = `₹${Number(farmContext.budget_inr || 65000).toLocaleString()}`;
+  if (sWater) sWater.innerText = farmContext.irrigation || 'drip';
+  if (sSoil) sSoil.innerText = farmContext.soil_type || 'Red Loam (Auto)';
 }
 
 // ============================================================================
@@ -3806,7 +4132,10 @@ function render5YearWeatherChart() {
       }
     });
   }
-  container.dataset.renderedCoord = coordKey;
+  const step2Panel = document.getElementById("panel-step-2");
+  if (step2Panel) {
+    step2Panel.dataset.renderedCoord = `${farmContext.lat.toFixed(3)},${farmContext.lon.toFixed(3)}`;
+  }
 }
 
 // ============================================================================
@@ -3883,10 +4212,36 @@ function renderSoilStepView(container) {
             <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Soil Health Card Parameters</span>
             <span id="soil-source-badge" class="text-[11px] text-slate-500 font-medium hidden sm:inline">Editable • Used for crop suitability and fertilizer dosages</span>
           </div>
-          <button type="button" id="btn-open-shc-modal" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
-            <i class="fa-solid fa-file-invoice"></i>
-            <span>Auto-Fill from Soil Health Card</span>
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btn-toggle-npk-guide" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#064e3b] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-circle-question text-emerald-700"></i>
+              <span>What do N-P-K & pH mean?</span>
+            </button>
+            <button type="button" id="btn-open-shc-modal" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+              <i class="fa-solid fa-file-invoice"></i>
+              <span>Auto-Fill from Soil Health Card</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Collapsible N-P-K & Soil pH Farmer Helper -->
+        <div id="npk-agronomy-guide" class="hidden p-4 rounded-2xl bg-white border border-emerald-200 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+            <strong class="text-emerald-900 block">🌱 Nitrogen (N)</strong>
+            <span class="text-[11px] text-slate-700 block">Drives leafy canopy & tillering. Optimal Karnataka range: <strong>60–120 kg/ha</strong>.</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+            <strong class="text-emerald-900 block">🌾 Phosphorus (P)</strong>
+            <span class="text-[11px] text-slate-700 block">Builds root vigor, flowering & grain filling. Optimal range: <strong>30–65 kg/ha</strong>.</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+            <strong class="text-emerald-900 block">🛡️ Potassium (K)</strong>
+            <span class="text-[11px] text-slate-700 block">Boosts drought resilience, stalk strength & fruit weight. Optimal: <strong>35–85 kg/ha</strong>.</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+            <strong class="text-emerald-900 block">⚗️ Soil pH</strong>
+            <span class="text-[11px] text-slate-700 block">Controls nutrient uptake. Ideal neutral zone: <strong>6.0 – 7.5</strong> (Lime fixes &lt;5.5).</span>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -3956,7 +4311,13 @@ function renderSoilStepView(container) {
         </div>
 
         <div id="soil-preview-box" class="hidden flex items-center justify-center gap-4 py-2">
-          <img id="soil-preview-img" src="" alt="Soil Photo" class="w-24 h-24 object-cover rounded-2xl border-2 border-emerald-600 shadow-md" />
+          <div class="soil-viewfinder-frame">
+            <span class="soil-viewfinder-corner" style="top:0;left:0;border-width:2.5px 0 0 2.5px;border-top-left-radius:6px;"></span>
+            <span class="soil-viewfinder-corner" style="top:0;right:0;border-width:2.5px 2.5px 0 0;border-top-right-radius:6px;"></span>
+            <span class="soil-viewfinder-corner" style="bottom:0;left:0;border-width:0 0 2.5px 2.5px;border-bottom-left-radius:6px;"></span>
+            <span class="soil-viewfinder-corner" style="bottom:0;right:0;border-width:0 2.5px 2.5px 0;border-bottom-right-radius:6px;"></span>
+            <img id="soil-preview-img" src="" alt="Soil Photo" class="w-24 h-24 object-cover rounded-2xl border-2 border-[#A3E635] shadow-md" />
+          </div>
           <div class="text-left space-y-2">
             <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
               <i class="fa-solid fa-circle-check text-emerald-600"></i>
@@ -4045,6 +4406,12 @@ function renderSoilStepView(container) {
 }
 
 function bindSoilStepListeners() {
+  const btnNpkGuide = document.getElementById("btn-toggle-npk-guide");
+  const npkGuideBox = document.getElementById("npk-agronomy-guide");
+  if (btnNpkGuide && npkGuideBox) {
+    btnNpkGuide.onclick = () => npkGuideBox.classList.toggle("hidden");
+  }
+
   const btnOpenShc = document.getElementById("btn-open-shc-modal");
   if (btnOpenShc) {
     btnOpenShc.onclick = () => {
@@ -4075,6 +4442,7 @@ function bindSoilStepListeners() {
         if (nIn) nIn.value = farmContext.soil_n;
         if (pIn) pIn.value = farmContext.soil_p;
         if (kIn) kIn.value = farmContext.soil_k;
+        updateFarmTelemetryStrip();
         alert("Adopted ISRIC SoilGrids estimates into soil parameters!");
       };
 
@@ -4105,6 +4473,7 @@ function bindSoilStepListeners() {
   if (soilTypeSelect) {
     soilTypeSelect.onchange = () => {
       farmContext.soil_type = soilTypeSelect.value;
+      updateFarmTelemetryStrip();
     };
   }
 
@@ -4133,6 +4502,7 @@ function bindSoilStepListeners() {
     const soilTypeName = res.soil_type || "Sandy Loam";
 
     farmContext.soil_type = soilTypeName;
+    farmContext.soil_from_photo = true;
     farmContext.soil_n = nVal;
     farmContext.soil_p = pVal;
     farmContext.soil_k = kVal;
@@ -4176,24 +4546,28 @@ function bindSoilStepListeners() {
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-slate-600 text-xs font-bold block mb-1">Texture & Color</span>
+              <span class="text-slate-600 text-xs font-bold block mb-1">Texture &amp; Color</span>
               <strong class="text-slate-900 text-sm sm:text-base font-black block">${res.texture || 'Coarse Friable Loam'}</strong>
               <span class="text-xs text-slate-500 block">${res.soil_colour || 'Field Brown'}</span>
+              <div class="soil-metric-bar-track"><div class="soil-metric-bar-fill" style="width:${Math.min(100, Math.round(conf))}%"></div></div>
             </div>
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-slate-600 text-xs font-bold block mb-1">Moisture & OC</span>
+              <span class="text-slate-600 text-xs font-bold block mb-1">Moisture &amp; OC</span>
               <strong class="text-slate-900 text-sm sm:text-base font-black block">${res.moisture_level || 'Optimal (18-24%)'}</strong>
               <span class="text-xs text-slate-500 block font-semibold">Org Carbon: ${res.organic_carbon || res.organic_matter || '0.54%'}</span>
+              <div class="soil-metric-bar-track"><div class="soil-metric-bar-fill" style="width:62%"></div></div>
             </div>
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
               <span class="text-slate-600 text-xs font-bold block mb-1">Available N-P-K</span>
               <strong class="text-emerald-700 text-sm sm:text-base font-black block">N:${nVal} • P:${pVal} • K:${kVal}</strong>
               <span class="text-xs text-slate-500 block font-semibold">kg/ha dosage ready</span>
+              <div class="soil-metric-bar-track"><div class="soil-metric-bar-fill" style="width:${Math.min(100, Math.max(25, Math.round((nVal / 140) * 100)))}%"></div></div>
             </div>
             <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-              <span class="text-slate-600 text-xs font-bold block mb-1">pH Level & Drainage</span>
+              <span class="text-slate-600 text-xs font-bold block mb-1">pH Level &amp; Drainage</span>
               <strong class="text-slate-900 text-sm sm:text-base font-black block">pH ${phVal} (Neutral)</strong>
               <span class="text-xs text-slate-500 block">${res.drainage || 'Good Natural Drainage'}</span>
+              <div class="soil-metric-bar-track"><div class="soil-metric-bar-fill" style="width:${Math.min(100, Math.max(20, Math.round((phVal / 9) * 100)))}%"></div></div>
             </div>
           </div>
 
@@ -4739,6 +5113,14 @@ function renderFarmStepView(container) {
             <option value="rainfed" class="bg-white text-slate-900" ${farmContext.irrigation === 'rainfed' ? 'selected' : ''}>Rainfed (ಮಳೆಯಾಶ್ರಿತ)</option>
           </select>
           <p class="text-[11px] text-slate-500">Irrigation method dictates crop water suitability and reduces deficit risks.</p>
+          <div class="pt-1">
+            <label class="block text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-1">Cropping Season</label>
+            <select id="select-farm-season" class="w-full px-3 py-2 text-sm font-bold border-2 border-slate-300 rounded-xl bg-white text-slate-900 focus:border-emerald-600 outline-none">
+              <option value="Kharif" class="bg-white text-slate-900" ${farmContext.season === 'Kharif' ? 'selected' : ''}>Kharif (Monsoon: Jun–Oct)</option>
+              <option value="Rabi" class="bg-white text-slate-900" ${farmContext.season === 'Rabi' ? 'selected' : ''}>Rabi (Winter: Nov–Feb)</option>
+              <option value="Zaid" class="bg-white text-slate-900" ${farmContext.season === 'Zaid' ? 'selected' : ''}>Zaid (Summer: Mar–May)</option>
+            </select>
+          </div>
         </div>
       </div>
     </div>
@@ -4764,6 +5146,7 @@ function bindFarmStepListeners() {
     slLand.oninput = () => {
       farmContext.land_acres = parseFloat(slLand.value);
       inLand.value = farmContext.land_acres;
+      updateFarmTelemetryStrip();
     };
   }
 
@@ -4771,16 +5154,27 @@ function bindFarmStepListeners() {
     inBud.oninput = () => {
       farmContext.budget_inr = parseFloat(inBud.value) || 20000;
       slBud.value = farmContext.budget_inr;
+      updateFarmTelemetryStrip();
     };
     slBud.oninput = () => {
       farmContext.budget_inr = parseFloat(slBud.value);
       inBud.value = farmContext.budget_inr;
+      updateFarmTelemetryStrip();
     };
   }
 
   if (selIrr) {
     selIrr.onchange = () => {
       farmContext.irrigation = selIrr.value;
+      updateFarmTelemetryStrip();
+    };
+  }
+
+  const selSeason = document.getElementById("select-farm-season");
+  if (selSeason) {
+    selSeason.onchange = () => {
+      farmContext.season = selSeason.value;
+      recommendData = null;
     };
   }
 }
@@ -4843,6 +5237,179 @@ function renderRotationStepView(container) {
 // ============================================================================
 // 12. Step 6: Recommendations & 30-Day Mandi Price Trends
 // ============================================================================
+function buildCropProcurementHtml(crop) {
+  if (!crop) return '';
+  const acres = Math.max(0.25, Number(farmContext.land_acres || 2.0));
+  const budget = Number(farmContext.budget_inr || 65000);
+  const totalCost = Math.max(12000, Number(crop.cultivation_cost_inr || 19000 * acres));
+  const perAcreCost = Math.round(totalCost / acres);
+  const netProfit = Number(crop.net_profit_inr || Math.round(totalCost * 0.45));
+  const grossRev = Number(crop.gross_revenue_inr || (totalCost + netProfit));
+  const roiRatio = (grossRev / Math.max(1, totalCost)).toFixed(2);
+  const diff = budget - totalCost;
+  const withinBudget = diff >= 0;
+
+  const cropKey = (crop.name || crop.display_name || 'ragi').toLowerCase();
+  const productCatalog = {
+    ragi: { seed: 'GPU-28 / Indaf-8 Certified Seed (5 kg/ac)', fert: 'Urea (25 kg/ac) + DAP (30 kg/ac) + MOP (15 kg/ac)', bio: 'Azospirillum + PSB Bio-Inoculant (2 kg/ac)', prot: 'Mancozeb 75% WP Blast Shield (400 g/ac)' },
+    maize: { seed: 'NAH-1137 / Pioneer Hybrid Seed (8 kg/ac)', fert: 'Urea (55 kg/ac) + DAP (45 kg/ac) + Zinc Sulphate (10 kg/ac)', bio: 'Mycorrhiza Root Booster + Humic Granules', prot: 'Emamectin Benzoate 5% SG Fall Armyworm Control' },
+    rice: { seed: 'Jaya / BPT-5204 Sona Masuri (20 kg/ac)', fert: 'Urea (50 kg/ac) + SSP (100 kg/ac) + MOP (25 kg/ac)', bio: 'Blue Green Algae + Azolla Bio-Culture', prot: 'Tricyclazole 75% WP Paddy Blast Control' },
+    cotton: { seed: 'BG-II Hybrid Bt Cotton (2 packets/ac)', fert: 'Urea (45 kg/ac) + DAP (50 kg/ac) + Potash (30 kg/ac)', bio: 'Trichoderma Viride Soil Enricher', prot: 'Imidacloprid 17.8% SL Sucking Pest Guard' },
+    chickpea: { seed: 'JG-11 Wilt-Resistant Gram (32 kg/ac)', fert: 'DAP (40 kg/ac) + Sulphur (10 kg/ac)', bio: 'Rhizobium + Trichoderma Seed Coat', prot: 'Indoxacarb 14.5% SC Pod Borer Shield' },
+    groundnut: { seed: 'TMV-2 / GPBD-4 Spanish Groundnut (45 kg/ac)', fert: 'Gypsum (200 kg/ac) + SSP (75 kg/ac)', bio: 'Rhizobium + Bacillus Megaterium', prot: 'Hexaconazole 5% EC Tikka Leaf Control' },
+    tomato: { seed: 'Arka Rakshak F1 Hybrid (60 g/ac Nursery)', fert: '19:19:19 NPK Water Soluble + Calcium Nitrate', bio: 'Seaweed Extract + Pseudomonas Fluorescens', prot: 'Azoxystrobin + Chlorothalonil Blight Shield' },
+  };
+  const matchedKey = Object.keys(productCatalog).find(k => cropKey.includes(k));
+  const prods = productCatalog[matchedKey] || {
+    seed: `${crop.display_name} High-Yield Certified Cultivar`,
+    fert: 'Balanced NPK (Urea + DAP + MOP Split Dose)',
+    bio: 'NPK Consortium + Humic Acid Bio-Stimulant',
+    prot: 'Broad-Spectrum Neem Oil 1500ppm + Fungicide'
+  };
+
+  const breakdown = [
+    { item: 'Seeds & Planting Material', pct: 0.16, status: 'Essential', badge: 'bg-emerald-100 text-emerald-800' },
+    { item: 'Fertilizers & Soil Nutrients', pct: 0.24, status: 'Recommended', badge: 'bg-sky-100 text-sky-800' },
+    { item: 'Bio-Boosters & Micronutrients', pct: 0.10, status: 'Yield Boost', badge: 'bg-lime-100 text-lime-900' },
+    { item: 'Crop Protection & IPM Sprays', pct: 0.14, status: 'Preventative', badge: 'bg-amber-100 text-amber-800' },
+    { item: 'Machinery, Tillage & Harvest', pct: 0.20, status: 'Operational', badge: 'bg-slate-100 text-slate-800' },
+    { item: 'Drip / Irrigation & Field Labor', pct: 0.16, status: 'Standard', badge: 'bg-emerald-50 text-emerald-900' },
+  ];
+
+  const vendors = [
+    { name: 'IFFCO Bazar (Govt Co-op)', tag: 'Subsidized Co-op', eta: '2–3 Days', stock: 'In Stock', disc: '12% OFF', mult: 0.90, url: `https://www.iffcobazar.in/en/search?q=${encodeURIComponent(crop.display_name)}` },
+    { name: 'Raitha Samparka Kendra (KSDA)', tag: 'Karnataka State Hub', eta: 'Same-Day Pickup', stock: 'In Stock', disc: '15% Subsidized', mult: 0.87, url: 'https://raitamitra.karnataka.gov.in/' },
+    { name: 'DeHaat Agri Store', tag: 'Verified Partner', eta: '2–4 Days', stock: 'In Stock', disc: '8% OFF', mult: 0.94, url: 'https://agrevolution.in/' },
+    { name: 'BigHaat Direct', tag: 'Direct Agri', eta: '3–5 Days', stock: 'In Stock', disc: '6% OFF', mult: 0.96, url: `https://www.bighaat.com/search?q=${encodeURIComponent(crop.display_name)}` },
+    { name: 'AgroStar Mart', tag: 'Doorstep Delivery', eta: '3–4 Days', stock: 'Limited Stock', disc: '5% OFF', mult: 0.98, url: 'https://www.agrostar.in/' },
+  ];
+  const packageBase = Math.round(totalCost * 0.64);
+
+  return `
+    <!-- Budget Health Banner & Quick ROI Summary -->
+    <div class="p-4 rounded-2xl border-2 ${withinBudget ? 'bg-[#f0fdf4] border-[#86efac]' : 'bg-amber-50 border-amber-300'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span class="w-10 h-10 rounded-xl ${withinBudget ? 'bg-emerald-700 text-white' : 'bg-amber-500 text-white'} flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid ${withinBudget ? 'fa-circle-check' : 'fa-triangle-exclamation'}"></i>
+        </span>
+        <div class="text-xs space-y-0.5">
+          <div class="font-black text-sm text-[#064e3b]">
+            ${withinBudget ? `Within Your Budget (₹${Math.abs(diff).toLocaleString()} Surplus)` : `Budget Gap of ₹${Math.abs(diff).toLocaleString()} Detected`}
+          </div>
+          <p class="text-[11px] text-slate-700">
+            Selected Crop: <strong>${crop.display_name}</strong> · Available Budget: <strong>₹${budget.toLocaleString()}</strong> vs Est. Cultivation Cost: <strong>₹${Math.round(totalCost).toLocaleString()}</strong> · Expected ROI: <strong>${roiRatio}x</strong>
+          </p>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-black ${withinBudget ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'} shrink-0">
+        ${withinBudget ? '✓ Capital Safe' : 'KCC Top-Up Eligible'}
+      </span>
+    </div>
+
+    <!-- Itemized Per-Acre & Total Cultivation Cost Table -->
+    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead class="bg-[#f0fdf4] text-[#064e3b] border-b border-[#bbf7d0]">
+          <tr>
+            <th class="py-2.5 px-3 font-black uppercase text-[11px]">Operational Cost Item</th>
+            <th class="py-2.5 px-3 font-black uppercase text-[11px]">Per-Acre Cost</th>
+            <th class="py-2.5 px-3 font-black uppercase text-[11px]">Total (${acres.toFixed(1)} Ac)</th>
+            <th class="py-2.5 px-3 font-black uppercase text-[11px]">Priority</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          ${breakdown.map(b => {
+            const pa = Math.round(perAcreCost * b.pct);
+            const tot = Math.round(totalCost * b.pct);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-3 font-bold text-slate-900">${b.item}</td>
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-700">₹${pa.toLocaleString()}</td>
+                <td class="py-2.5 px-3 font-mono font-black text-slate-900">₹${tot.toLocaleString()}</td>
+                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${b.badge}">${b.status}</span></td>
+              </tr>
+            `;
+          }).join('')}
+          <tr class="bg-emerald-50 border-t-2 border-emerald-300 font-black text-[#064e3b]">
+            <td class="py-2.5 px-3">TOTAL CULTIVATION BUDGET</td>
+            <td class="py-2.5 px-3 font-mono">₹${perAcreCost.toLocaleString()} / ac</td>
+            <td class="py-2.5 px-3 font-mono text-sm">₹${Math.round(totalCost).toLocaleString()}</td>
+            <td class="py-2.5 px-3"><span class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px]">Final Total</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4-Card Required Agricultural Products Suite -->
+    <div class="space-y-2">
+      <h4 class="text-xs font-black uppercase tracking-wider text-[#064e3b]">Required Agricultural Inputs &amp; Recommended Package</h4>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+          <span class="text-[10px] font-black uppercase text-emerald-700 block">🌱 Seeds &amp; Variety</span>
+          <strong class="text-slate-900 text-xs font-extrabold block">${prods.seed}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+          <span class="text-[10px] font-black uppercase text-emerald-700 block">🧪 Fertilizers &amp; Nutrients</span>
+          <strong class="text-slate-900 text-xs font-extrabold block">${prods.fert}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+          <span class="text-[10px] font-black uppercase text-emerald-700 block">🦠 Bio-Boosters</span>
+          <strong class="text-slate-900 text-xs font-extrabold block">${prods.bio}</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] space-y-1">
+          <span class="text-[10px] font-black uppercase text-emerald-700 block">🛡️ Crop Protection</span>
+          <strong class="text-slate-900 text-xs font-extrabold block">${prods.prot}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5-Vendor Online Agri Store & Co-op Price Comparison -->
+    <div class="space-y-2">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h4 class="text-xs font-black uppercase tracking-wider text-[#064e3b]">Compare Verified Input Stores &amp; Co-op Centers (Full Input Package)</h4>
+        <span class="text-[11px] text-slate-500 font-semibold">Indicative Seed + Fertilizer + Bio-Booster Bundle Prices</span>
+      </div>
+      <div class="overflow-x-auto rounded-2xl border border-slate-200">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 font-black uppercase text-[10px]">Agri Supplier</th>
+              <th class="py-2.5 px-3 font-black uppercase text-[10px]">Delivery / Pickup</th>
+              <th class="py-2.5 px-3 font-black uppercase text-[10px]">Availability</th>
+              <th class="py-2.5 px-3 font-black uppercase text-[10px]">Bundle Cost</th>
+              <th class="py-2.5 px-3 font-black uppercase text-[10px]">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${vendors.map(v => {
+              const price = Math.round(packageBase * v.mult);
+              return `
+                <tr class="hover:bg-emerald-50/40">
+                  <td class="py-2.5 px-3">
+                    <strong class="text-slate-900 font-extrabold block">${v.name}</strong>
+                    <span class="text-[10px] text-emerald-700 font-bold">${v.tag}</span>
+                  </td>
+                  <td class="py-2.5 px-3 font-semibold text-slate-700">${v.eta}</td>
+                  <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.stock === 'In Stock' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${v.stock}</span></td>
+                  <td class="py-2.5 px-3">
+                    <strong class="font-mono font-black text-[#064e3b]">₹${price.toLocaleString()}</strong>
+                    <span class="ml-1 text-[10px] font-black text-emerald-700">${v.disc}</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold transition">
+                      <span>Check Store</span> <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    </a>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 async function renderResultsStepView(container) {
   if (recommendData && container.dataset.rendered === "true" && container.children.length > 0) return;
   const t = I18N[currentLang];
@@ -5221,9 +5788,23 @@ async function renderResultsStepView(container) {
     `;
   };
 
+  const prevMountEl = document.getElementById("results3d-mount-target");
+  if (prevMountEl && typeof window.unmountAgroProfitResults3D === "function") {
+    try { window.unmountAgroProfitResults3D(prevMountEl); } catch (_e) {}
+  }
+
   container.innerHTML = `
     <div class="space-y-6">
-      
+      <!-- Upgraded 3D Crop Recommendation View (Lazy-loaded on Step 6 Open) -->
+      <div id="results3d-mount-target" class="w-full min-h-[540px] rounded-3xl overflow-hidden bg-black text-white flex items-center justify-center">
+        <div class="text-center space-y-2 p-8 text-white/75 text-sm">
+          <div class="text-2xl animate-spin text-[#A3E635]"><i class="fa-solid fa-circle-notch"></i></div>
+          <div>Loading 3D crop recommendation scene...</div>
+        </div>
+      </div>
+
+      <!-- Detailed Classic Cost, Store Comparison, Mandi Trends & Exports (Expandable via "Cost & Stores") -->
+      <div id="step6-classic-details" class="space-y-6 hidden">
       <!-- 1-Click Regional Language Audio Advisory Card -->
       <div class="p-5 sm:p-6 rounded-3xl bg-white border-2 border-emerald-300 shadow-md space-y-3.5 text-slate-900">
         <div class="flex items-center justify-between flex-wrap gap-2 border-b border-emerald-100 pb-2.5">
@@ -5285,6 +5866,28 @@ async function renderResultsStepView(container) {
         </div>
       </section>
 
+      <!-- Section A2: Interactive Crop Cost, Products & Store Price Comparison Suite -->
+      ${topCrops.length > 0 ? `
+      <section class="p-6 rounded-3xl bg-white border-2 border-[#86efac] shadow-md space-y-5 text-slate-900">
+        <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 pb-4">
+          <div>
+            <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider inline-block mb-1">OPERATIONS &amp; PROCUREMENT SUITE</span>
+            <h2 class="text-lg sm:text-xl font-black text-[#064e3b]">Select Crop to Inspect Cultivation Cost, Inputs &amp; Store Prices</h2>
+          </div>
+          <div id="step6-crop-switcher" class="flex items-center flex-wrap gap-2">
+            ${topCrops.map((c, idx) => `
+              <button type="button" data-crop-idx="${idx}" class="btn-step6-crop-tab px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer border-2 ${idx === selectedStep6CropIndex ? 'bg-emerald-700 border-emerald-800 text-white shadow-sm' : 'bg-white border-emerald-200 text-[#064e3b] hover:bg-emerald-50'}">
+                #${idx + 1} ${currentLang === 'kn' ? (c.kannada_name || c.display_name) : c.display_name}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div id="step6-procurement-dynamic" class="space-y-5">
+          ${buildCropProcurementHtml(topCrops[selectedStep6CropIndex] || topCrops[0])}
+        </div>
+      </section>
+      ` : ''}
+
       <!-- Section B: Top 3 for Current Weather -->
       <section class="space-y-4 pt-4 border-t border-slate-200">
         <div>
@@ -5335,7 +5938,7 @@ async function renderResultsStepView(container) {
           </div>
 
           <div class="text-xs text-slate-600 text-right">
-            <div>Mandi: <strong class="text-slate-900">${mandiTrendsData ? mandiTrendsData.nearest_mandi : 'Hubli APMC'}</strong></div>
+            <div>Mandi: <strong class="text-slate-900">${mandiTrendsData ? mandiTrendsData.nearest_mandi : 'Yeshwanthpur APMC Main Market Yard (Bengaluru Urban)'}</strong></div>
             <div>Latest Modal: <strong class="text-emerald-800 text-sm">₹${mandiTrendsData ? (mandiTrendsData.latest_price_inr || mandiTrendsData.modal_price) : '4850'}/qtl</strong></div>
           </div>
         </div>
@@ -5361,12 +5964,111 @@ async function renderResultsStepView(container) {
         </button>
       </div>
 
+      </div><!-- /#step6-classic-details -->
+
     </div>
   `;
 
   bindResultsStepListeners();
   const mandiPrices = mandiTrendsData ? (mandiTrendsData.historical_prices_30d || mandiTrendsData.trend_30d || []) : [];
   renderMandiChart(mandiPrices);
+  mountResults3DViewForStep6(topCrops);
+}
+
+async function mountResults3DViewForStep6(topCrops) {
+  const target = document.getElementById("results3d-mount-target");
+  if (!target) return;
+
+  try {
+    if (!document.getElementById("results3d-widget-css")) {
+      const link = document.createElement("link");
+      link.id = "results3d-widget-css";
+      link.rel = "stylesheet";
+      link.href = "/static/results3d/results3d-widget.css?v=55.0";
+      document.head.appendChild(link);
+    }
+
+    const mod = await import("/static/results3d/results3d-widget.js?v=55.0");
+    if (!document.getElementById("results3d-mount-target")) return;
+    const mountFn = mod.mountAgroProfitResults3D || (typeof window !== "undefined" ? window.mountAgroProfitResults3D : null);
+    if (typeof mountFn !== "function") {
+      throw new Error("mountAgroProfitResults3D export missing from results3d widget bundle");
+    }
+
+    const liveCur = (weatherData && weatherData.current) ? weatherData.current : (weatherData || null);
+    const liveTempRaw = liveCur && (liveCur.temperature !== undefined ? liveCur.temperature : weatherData?.temperature);
+    const liveTemp = (liveTempRaw !== undefined && liveTempRaw !== null && Number.isFinite(Number(liveTempRaw)))
+      ? Number(liveTempRaw)
+      : null;
+
+    let liveRainRaw = null;
+    if (weather5YrData && weather5YrData.five_year_averages && weather5YrData.five_year_averages.annual_rainfall_mm !== undefined) {
+      liveRainRaw = weather5YrData.five_year_averages.annual_rainfall_mm;
+    } else if (weatherData && weatherData.annual_rainfall_estimate !== undefined) {
+      liveRainRaw = weatherData.annual_rainfall_estimate;
+    } else if (weatherData && Array.isArray(weatherData.monthly_climate_12m) && weatherData.monthly_climate_12m.length > 0) {
+      liveRainRaw = weatherData.monthly_climate_12m.reduce((acc, m) => acc + (Number(m.rainfall_mm) || 0), 0);
+    }
+    const liveRain = (liveRainRaw !== null && Number.isFinite(Number(liveRainRaw))) ? Number(liveRainRaw) : null;
+
+    const resolvedSoil = (farmContext.soil_type && String(farmContext.soil_type).trim())
+      ? String(farmContext.soil_type).trim()
+      : ((soilReport && soilReport.soil_type) ? String(soilReport.soil_type).trim() : null);
+
+    const resolvedLoc = (farmContext.display_name && String(farmContext.display_name).trim())
+      ? String(farmContext.display_name).trim()
+      : (farmContext.village ? `${farmContext.village}${farmContext.district ? ', ' + farmContext.district : ''}` : null);
+
+    const resolvedPrevCrop = (farmContext.previous_crop && String(farmContext.previous_crop).trim() && String(farmContext.previous_crop).toLowerCase() !== "none")
+      ? String(farmContext.previous_crop).trim()
+      : null;
+
+    const inputs = {
+      locationName: resolvedLoc,
+      lat: Number.isFinite(Number(farmContext.lat)) ? Number(farmContext.lat) : null,
+      lon: Number.isFinite(Number(farmContext.lon)) ? Number(farmContext.lon) : null,
+      soilType: resolvedSoil,
+      soilFromPhoto: Boolean(farmContext.soil_from_photo || soilReport),
+      rainfallMm: liveRain,
+      temperatureC: liveTemp,
+      season: (farmContext.season && String(farmContext.season).trim())
+        ? String(farmContext.season).trim()
+        : ((weatherData && weatherData.season) ? String(weatherData.season).trim() : null),
+      farmSizeAcres: Number.isFinite(Number(farmContext.land_acres)) ? Number(farmContext.land_acres) : null,
+      waterAvailability: (farmContext.irrigation && String(farmContext.irrigation).trim())
+        ? String(farmContext.irrigation).trim()
+        : null,
+      previousCrop: resolvedPrevCrop
+    };
+
+    const backendCrops = (Array.isArray(topCrops) ? topCrops : []).map((c, idx) => ({
+      id: String(c.crop_id || c.name || c.display_name || "").toLowerCase(),
+      name: String(c.display_name || c.name || ""),
+      suitability_pct: typeof c.suitability_pct === "number" ? c.suitability_pct : undefined,
+      rank: idx + 1
+    }));
+
+    mountFn(target, {
+      inputs,
+      backendCrops,
+      onJumpToStep: (stepNum) => navigateToStep(stepNum),
+      onProceedToStep7: () => navigateToStep(7),
+      onOpenClassicView: () => {
+        const details = document.getElementById("step6-classic-details");
+        if (details) {
+          details.classList.toggle("hidden");
+          if (!details.classList.contains("hidden")) {
+            details.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+    });
+  } catch (err) {
+    console.error("3D Results widget load error:", err);
+    target.innerHTML = `<div class="p-6 text-center text-white text-sm">3D preview unavailable in this browser. Expand classic results below.</div>`;
+    const details = document.getElementById("step6-classic-details");
+    if (details) details.classList.remove("hidden");
+  }
 }
 
 // ============================================================================
@@ -5419,7 +6121,8 @@ async function fetchStep7LLMStatus() {
       }
     }
   } catch (e) {}
-  container.dataset.rendered = "true";
+  const step7Panel = document.getElementById("panel-step-7");
+  if (step7Panel) step7Panel.dataset.rendered = "true";
 }
 
 async function fetchStep7Prices(force = false) {
@@ -5475,7 +6178,7 @@ async function renderStep7MarketVerificationView(container) {
   }
 
   const crops = step7PriceData ? step7PriceData.crops : [];
-  const mandiName = step7PriceData ? step7PriceData.mandi_name : "Hubballi-Dharwad / Karnataka APMC Mandi Hub";
+  const mandiName = step7PriceData ? step7PriceData.mandi_name : "Yeshwanthpur APMC Main Market Yard (Bengaluru Urban)";
 
   container.innerHTML = `
     <div class="space-y-6 animate-fadeIn">
@@ -6462,6 +7165,27 @@ function bindResultsStepListeners() {
   if (btnGoStep7) {
     btnGoStep7.onclick = () => navigateToStep(7);
   }
+
+  // Interactive Step 6 Crop Selector Switcher (recalculates Costs, Inputs & Stores live)
+  document.querySelectorAll(".btn-step6-crop-tab").forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.getAttribute("data-crop-idx") || "0");
+      selectedStep6CropIndex = idx;
+      document.querySelectorAll(".btn-step6-crop-tab").forEach(b => {
+        const bIdx = parseInt(b.getAttribute("data-crop-idx") || "0");
+        if (bIdx === idx) {
+          b.className = "btn-step6-crop-tab px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer border-2 bg-emerald-700 border-emerald-800 text-white shadow-sm";
+        } else {
+          b.className = "btn-step6-crop-tab px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer border-2 bg-white border-emerald-200 text-[#064e3b] hover:bg-emerald-50";
+        }
+      });
+      const dyn = document.getElementById("step6-procurement-dynamic");
+      const crops = recommendData ? (recommendData.top_crops || []) : [];
+      if (dyn && crops[idx]) {
+        dyn.innerHTML = buildCropProcurementHtml(crops[idx]);
+      }
+    };
+  });
 }
 
 function renderMandiChart(prices) {
@@ -6750,7 +7474,7 @@ function bindShellListeners() {
   if (lKn) lKn.onclick = () => renderDashboardShell(document.getElementById("app"), 'kn');
   if (lHi) lHi.onclick = () => renderDashboardShell(document.getElementById("app"), 'hi');
 
-  // Performance / Turbo Mode Button
+  // Performance / Fast Mode Button (In-place toggle + instant visual speedup & toast feedback)
   const btnPerf = document.getElementById("btn-toggle-perf");
   if (btnPerf) {
     btnPerf.onclick = () => {
@@ -6758,12 +7482,201 @@ function bindShellListeners() {
       try {
         localStorage.setItem('fdd_perf_mode', isPerformanceMode ? 'true' : 'false');
       } catch (e) {}
-      if (isPerformanceMode) {
-        document.documentElement.classList.add('perf-mode');
-      } else {
-        document.documentElement.classList.remove('perf-mode');
+      document.documentElement.classList.toggle('perf-mode', isPerformanceMode);
+      if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.animation) {
+        Chart.defaults.animation.duration = isPerformanceMode ? 0 : 250;
       }
-      renderDashboardShell(document.getElementById("app"), currentLang);
+      if (earthGlobeInstance && typeof earthGlobeInstance.setFastMode === 'function') {
+        earthGlobeInstance.setFastMode(isPerformanceMode);
+      }
+
+      // Update button styling and label immediately without full shell reload
+      btnPerf.className = isPerformanceMode
+        ? "px-2.5 py-1.5 rounded-xl bg-[#A3E635] text-[#022c22] border-2 border-emerald-700 text-[11px] font-black flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0"
+        : "px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#064e3b] border-2 border-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer shadow-xs whitespace-nowrap shrink-0";
+      const iconEl = btnPerf.querySelector("i");
+      if (iconEl) {
+        iconEl.className = `fa-solid fa-bolt-lightning ${isPerformanceMode ? 'text-[#022c22]' : 'text-amber-600'}`;
+      }
+      const lblEl = document.getElementById("perf-mode-label");
+      if (lblEl) lblEl.innerText = isPerformanceMode ? 'Fast Mode ON' : 'Fast Mode';
+
+      if (isPerformanceMode) {
+        prefetchDashboardData(farmContext.lat, farmContext.lon);
+      }
+
+      // Crisp live status toast explaining what Fast Mode does
+      let toast = document.getElementById("perf-mode-toast");
+      if (toast) toast.remove();
+      toast = document.createElement("div");
+      toast.id = "perf-mode-toast";
+      toast.className = "fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-2xl border-2 text-xs font-black flex items-center gap-2.5 " +
+        (isPerformanceMode ? "bg-[#064e3b] text-white border-[#A3E635]" : "bg-white text-[#064e3b] border-emerald-400");
+      toast.innerHTML = isPerformanceMode
+        ? `<i class="fa-solid fa-bolt-lightning text-[#A3E635]"></i><span>Fast Mode ON: Instant 180ms 3D dive, zero-delay charts &amp; background data prefetch active.</span>`
+        : `<i class="fa-solid fa-wand-sparkles text-emerald-700"></i><span>Standard Visual Mode restored: Full 3D Earth rotation &amp; smooth transitions.</span>`;
+      document.body.appendChild(toast);
+      setTimeout(() => { if (toast && toast.parentNode) toast.remove(); }, 3200);
+    };
+  }
+
+  // Agronomist / Expert ML Sandbox Modal Controller
+  const btnExpert = document.getElementById("btn-toggle-expert-mode");
+  const modalExpert = document.getElementById("modal-expert-sandbox");
+  const btnCloseExpert = document.getElementById("btn-close-expert-sandbox");
+
+  const renderExpertStaticCharts = () => {
+    if (typeof Chart === 'undefined') return;
+    const benchCanvas = document.getElementById("expert-benchmark-chart");
+    if (benchCanvas) {
+      if (expertBenchmarkChart) expertBenchmarkChart.destroy();
+      expertBenchmarkChart = new Chart(benchCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['Random Forest', 'SVM (RBF)', 'Deep Neural Net'],
+          datasets: [{
+            label: '5-Fold CV Accuracy (%)',
+            data: [99.16, 98.40, 98.32],
+            backgroundColor: ['#047857', '#10b981', '#a3e635'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { min: 95, max: 100 } }
+        }
+      });
+    }
+    const featCanvas = document.getElementById("expert-feature-chart");
+    if (featCanvas) {
+      if (expertFeatureChart) expertFeatureChart.destroy();
+      expertFeatureChart = new Chart(featCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['Rainfall', 'Humidity', 'K', 'P', 'N', 'Temp', 'pH'],
+          datasets: [{
+            label: 'Importance %',
+            data: [22.13, 21.15, 17.57, 14.68, 11.50, 7.52, 5.45],
+            backgroundColor: '#059669',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, max: 25 } }
+        }
+      });
+    }
+  };
+
+  const runExpertSimulation = async () => {
+    const nVal = parseFloat(document.getElementById("exp-slider-n")?.value || 90);
+    const pVal = parseFloat(document.getElementById("exp-slider-p")?.value || 42);
+    const kVal = parseFloat(document.getElementById("exp-slider-k")?.value || 43);
+    const phVal = parseFloat(document.getElementById("exp-slider-ph")?.value || 6.5);
+    const tVal = parseFloat(document.getElementById("exp-slider-temp")?.value || 26);
+    const rVal = parseFloat(document.getElementById("exp-slider-rain")?.value || 140);
+    const algo = document.getElementById("expert-algo-select")?.value || 'rf';
+
+    const badge = document.getElementById("exp-sim-badge");
+    const out = document.getElementById("expert-sim-results");
+    if (badge) badge.innerText = "Running...";
+    try {
+      const resp = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat: farmContext.lat,
+          lon: farmContext.lon,
+          soil_n: nVal,
+          soil_p: pVal,
+          soil_k: kVal,
+          soil_ph: phVal,
+          temp_avg: tVal,
+          rainfall_mm: rVal,
+          land_acres: farmContext.land_acres || 2.0,
+          budget_inr: farmContext.budget_inr || 65000,
+          irrigation: farmContext.irrigation || "drip",
+          previous_crop: farmContext.previous_crop || "gram",
+          soil_type: farmContext.soil_type || "Red Soil"
+        })
+      });
+      if (resp.ok) {
+        const d = await resp.json();
+        const top3 = (d.top_crops || []).slice(0, 3);
+        if (badge) badge.innerText = `${algo.toUpperCase()} Ready`;
+        if (out && top3.length > 0) {
+          out.innerHTML = top3.map((c, i) => `
+            <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-between gap-2">
+              <div>
+                <span class="font-black text-[#064e3b]">#${i + 1} ${c.display_name}</span>
+                <span class="block text-[10px] text-slate-600">Net Profit: ₹${Math.round(c.net_profit_inr || 0).toLocaleString()}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[11px]">${Number(c.suitability_pct || 85).toFixed(0)}%</span>
+            </div>
+          `).join('');
+          return;
+        }
+      }
+    } catch (e) {}
+    // Fallback client inference if backend unavailable
+    const fallback = buildClientRecommendFallback(farmContext.lat, farmContext.lon, { soil_n: nVal, soil_p: pVal, soil_k: kVal, soil_ph: phVal });
+    if (badge) badge.innerText = `${algo.toUpperCase()} Local`;
+    if (out) {
+      out.innerHTML = (fallback.top_crops || []).slice(0, 3).map((c, i) => `
+        <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-between gap-2">
+          <div><span class="font-black text-[#064e3b]">#${i + 1} ${c.display_name}</span></div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[11px]">${Number(c.suitability_pct || 85).toFixed(0)}%</span>
+        </div>
+      `).join('');
+    }
+  };
+
+  if (btnExpert && modalExpert) {
+    btnExpert.onclick = () => {
+      modalExpert.classList.remove("hidden");
+      const nEl = document.getElementById("exp-slider-n");
+      const pEl = document.getElementById("exp-slider-p");
+      const kEl = document.getElementById("exp-slider-k");
+      const phEl = document.getElementById("exp-slider-ph");
+      if (nEl && farmContext.soil_n) { nEl.value = farmContext.soil_n; document.getElementById("exp-val-n").innerText = farmContext.soil_n; }
+      if (pEl && farmContext.soil_p) { pEl.value = farmContext.soil_p; document.getElementById("exp-val-p").innerText = farmContext.soil_p; }
+      if (kEl && farmContext.soil_k) { kEl.value = farmContext.soil_k; document.getElementById("exp-val-k").innerText = farmContext.soil_k; }
+      if (phEl && farmContext.soil_ph) { phEl.value = farmContext.soil_ph; document.getElementById("exp-val-ph").innerText = farmContext.soil_ph; }
+      setTimeout(renderExpertStaticCharts, 80);
+      runExpertSimulation();
+    };
+  }
+  if (btnCloseExpert && modalExpert) {
+    btnCloseExpert.onclick = () => modalExpert.classList.add("hidden");
+  }
+  [["exp-slider-n", "exp-val-n"], ["exp-slider-p", "exp-val-p"], ["exp-slider-k", "exp-val-k"], ["exp-slider-ph", "exp-val-ph"], ["exp-slider-temp", "exp-val-temp"], ["exp-slider-rain", "exp-val-rain"]].forEach(([sId, vId]) => {
+    const sl = document.getElementById(sId);
+    const vl = document.getElementById(vId);
+    if (sl && vl) {
+      sl.oninput = () => { vl.innerText = sl.value; };
+    }
+  });
+  const btnRunExpSim = document.getElementById("btn-run-expert-sim");
+  if (btnRunExpSim) btnRunExpSim.onclick = runExpertSimulation;
+
+  const btnApplyExpToPlot = document.getElementById("btn-apply-expert-to-plot");
+  if (btnApplyExpToPlot && modalExpert) {
+    btnApplyExpToPlot.onclick = () => {
+      farmContext.soil_n = parseFloat(document.getElementById("exp-slider-n")?.value || 90);
+      farmContext.soil_p = parseFloat(document.getElementById("exp-slider-p")?.value || 42);
+      farmContext.soil_k = parseFloat(document.getElementById("exp-slider-k")?.value || 43);
+      farmContext.soil_ph = parseFloat(document.getElementById("exp-slider-ph")?.value || 6.5);
+      recommendData = null;
+      try { localStorage.setItem('farmer_app_state', JSON.stringify(farmContext)); } catch (e) {}
+      updateFarmTelemetryStrip();
+      modalExpert.classList.add("hidden");
+      if (currentStep === 3 || currentStep === 6) renderCurrentStepView();
     };
   }
 
@@ -7034,6 +7947,8 @@ function bindShellListeners() {
       }
 
       if (runs.length === 0) {
+        const analyticsPanel = document.getElementById("history-analytics-panel");
+        if (analyticsPanel) analyticsPanel.classList.add("hidden");
         historyContent.innerHTML = `
           <div class="py-12 text-center space-y-3 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
             <div class="text-3xl text-slate-300"><i class="fa-solid fa-magnifying-glass"></i></div>
@@ -7042,6 +7957,64 @@ function bindShellListeners() {
           </div>
         `;
         return;
+      }
+
+      // Render KPI Summary & Analytics Charts inside History Modal
+      const analyticsPanel = document.getElementById("history-analytics-panel");
+      if (analyticsPanel) {
+        analyticsPanel.classList.remove("hidden");
+        const kpiTotal = document.getElementById("hist-kpi-total");
+        const kpiProfit = document.getElementById("hist-kpi-avg-profit");
+        const kpiTopCrop = document.getElementById("hist-kpi-top-crop");
+
+        const cropCounts = {};
+        let sumProfit = 0;
+        runs.forEach(r => {
+          sumProfit += Number(r.top_profit || 0);
+          const cn = r.top_crop || "Ragi";
+          cropCounts[cn] = (cropCounts[cn] || 0) + 1;
+        });
+        const sortedCrops = Object.entries(cropCounts).sort((a, b) => b[1] - a[1]);
+        if (kpiTotal) kpiTotal.innerText = runs.length;
+        if (kpiProfit) kpiProfit.innerText = `₹${Math.round(sumProfit / Math.max(1, runs.length)).toLocaleString()}`;
+        if (kpiTopCrop) kpiTopCrop.innerText = sortedCrops[0] ? `${sortedCrops[0][0]} (${sortedCrops[0][1]})` : "—";
+
+        if (typeof Chart !== 'undefined') {
+          const topCanvas = document.getElementById("history-top-crops-chart");
+          if (topCanvas) {
+            if (historyTopCropsChart) historyTopCropsChart.destroy();
+            historyTopCropsChart = new Chart(topCanvas, {
+              type: 'bar',
+              data: {
+                labels: sortedCrops.slice(0, 5).map(x => x[0]),
+                datasets: [{ label: 'Runs', data: sortedCrops.slice(0, 5).map(x => x[1]), backgroundColor: '#10b981', borderRadius: 4 }]
+              },
+              options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+          }
+
+          const actCanvas = document.getElementById("history-activity-chart");
+          if (actCanvas) {
+            if (historyActivityChart) historyActivityChart.destroy();
+            const dayMap = {};
+            for (let d = 6; d >= 0; d--) {
+              const dt = new Date(Date.now() - d * 86400000).toISOString().slice(5, 10);
+              dayMap[dt] = 0;
+            }
+            runs.forEach(r => {
+              const m = (r.timestamp || "").match(/\d{4}-(\d{2}-\d{2})/);
+              if (m && dayMap[m[1]] !== undefined) dayMap[m[1]] += 1;
+            });
+            historyActivityChart = new Chart(actCanvas, {
+              type: 'line',
+              data: {
+                labels: Object.keys(dayMap),
+                datasets: [{ label: 'Advisories', data: Object.values(dayMap), borderColor: '#047857', backgroundColor: 'rgba(163,230,53,0.25)', fill: true, tension: 0.3 }]
+              },
+              options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            });
+          }
+        }
       }
 
       const grouped = groupRuns(runs);

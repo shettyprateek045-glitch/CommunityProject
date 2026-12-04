@@ -237,6 +237,7 @@ export class Earth3DGlobe {
     this.animId = null;
     this.isDestroyed = false;
     this.isZooming = false;
+    this.fastMode = false;
     this.zoomProgress = 0;
     this.zoomStartTime = 0;
     this.zoomDuration = 2200; // 2.2s cinematic plunge
@@ -551,10 +552,92 @@ export class Earth3DGlobe {
     this.earthGroup.add(this.beaconGroup);
     this.updateBeaconPosition(this.options.initialLat, this.options.initialLon);
 
+    // H. India & Karnataka State Vector Outlines + APMC Mandi Pins
+    this.mandiPinGroup = new THREE.Group();
+    this.earthGroup.add(this.mandiPinGroup);
+    this.addGeoVectorOverlays();
+
     this.scene.add(this.earthGroup);
 
     this.bindEvents();
     this.animate();
+  }
+
+  // Crisp India & Karnataka State/District Glowing Vector Borders + Agro Hub Dots
+  addGeoVectorOverlays() {
+    if (!this.earthGroup) return;
+    this.geoOverlayGroup = new THREE.Group();
+
+    const makeBorderLoop = (coords, colorHex, opacity) => {
+      const pts = coords.map(([lat, lon]) => this.latLonToVector3(lat, lon, 1.006));
+      if (pts.length > 1) pts.push(pts[0].clone());
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity });
+      return new THREE.Line(geo, mat);
+    };
+
+    // Simplified India perimeter telemetry boundary
+    const indiaBoundary = [
+      [35.2, 74.2], [34.5, 78.2], [30.2, 79.8], [27.4, 88.1], [26.8, 92.5], [24.2, 93.8],
+      [21.6, 87.5], [16.5, 82.2], [13.0, 80.3], [8.1, 77.5], [10.0, 76.2], [13.0, 74.7],
+      [15.6, 73.8], [19.1, 72.8], [21.6, 69.5], [23.6, 68.4], [25.2, 70.1], [30.2, 71.4], [32.9, 73.6]
+    ];
+    this.geoOverlayGroup.add(makeBorderLoop(indiaBoundary, 0x34d399, 0.48));
+
+    // Highlighted Karnataka state boundary in signature #A3E635 lime
+    const karnatakaBoundary = [
+      [18.4, 77.3], [17.4, 77.6], [16.2, 77.5], [15.1, 76.9], [14.1, 77.5],
+      [13.1, 78.3], [12.8, 77.8], [11.8, 77.0], [12.1, 75.8], [12.8, 74.8],
+      [14.8, 74.1], [15.8, 74.3], [16.7, 74.4], [17.6, 76.0]
+    ];
+    this.geoOverlayGroup.add(makeBorderLoop(karnatakaBoundary, 0xa3e635, 0.85));
+
+    // Key Karnataka District Agro Nodes
+    const districtNodes = [
+      [12.9029, 77.5198], // Channasandra / Bengaluru South
+      [12.2958, 76.6394], // Mysuru
+      [12.5218, 76.8951], // Mandya
+      [15.4589, 75.0078], // Dharwad
+      [15.8497, 74.4977], // Belagavi
+      [13.0033, 76.1004], // Hassan
+      [16.2076, 77.3463], // Raichur
+      [13.9299, 75.5681], // Shivamogga
+    ];
+    const nodeGeo = new THREE.SphereGeometry(0.0055, 8, 8);
+    const nodeMat = new THREE.MeshBasicMaterial({ color: 0xa3e635 });
+    districtNodes.forEach(([lat, lon]) => {
+      const m = new THREE.Mesh(nodeGeo, nodeMat);
+      m.position.copy(this.latLonToVector3(lat, lon, 1.007));
+      this.geoOverlayGroup.add(m);
+    });
+
+    this.earthGroup.add(this.geoOverlayGroup);
+  }
+
+  // Plot nearby APMC Mandi & Storage 3D pins around active farm plot
+  updateFacilityPins(facilities = []) {
+    if (!this.mandiPinGroup) return;
+    while (this.mandiPinGroup.children.length > 0) {
+      this.mandiPinGroup.remove(this.mandiPinGroup.children[0]);
+    }
+    if (!Array.isArray(facilities) || facilities.length === 0) return;
+
+    const pinGeo = new THREE.SphereGeometry(0.0075, 10, 10);
+    const pinMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.6,
+      roughness: 0.25,
+    });
+    facilities.slice(0, 8).forEach(fac => {
+      const fLat = parseFloat(fac.lat ?? fac.latitude);
+      const fLon = parseFloat(fac.lon ?? fac.lng ?? fac.longitude);
+      if (!isNaN(fLat) && !isNaN(fLon)) {
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        pin.position.copy(this.latLonToVector3(fLat, fLon, 1.01));
+        this.mandiPinGroup.add(pin);
+      }
+    });
   }
 
   // Deep Space Multi-Layer Starfield & Nebula Cloud from EarthScene3D.tsx
@@ -728,7 +811,7 @@ export class Earth3DGlobe {
     this.isZooming = true;
     this.zoomProgress = 0;
     this.zoomStartTime = performance.now();
-    this.zoomDuration = 1200; // Ultra-fast 1.2s hypersonic descent into farm plot
+    this.zoomDuration = this.fastMode ? 180 : 1200; // Ultra-fast 180ms in Fast Mode or 1.2s orbital dive
     if (typeof onComplete === 'function') {
       this.onZoomProgressCallback = onProgressOrComplete;
       this.onZoomCompleteCallback = onComplete;
@@ -760,6 +843,11 @@ export class Earth3DGlobe {
     if (this.camera) {
       this.camera.position.set(0, 0.06, 3.25);
     }
+  }
+
+  setFastMode(enabled) {
+    this.fastMode = !!enabled;
+    this.zoomDuration = this.fastMode ? 180 : 1200;
   }
 
   bindEvents() {
@@ -919,8 +1007,8 @@ export class Earth3DGlobe {
         }
       }
     } else {
-      // Idle orbital auto-rotation
-      if (!this.isDragging && this.earthGroup) {
+      // Idle orbital auto-rotation (paused in Fast Mode to save GPU/CPU)
+      if (!this.isDragging && this.earthGroup && !this.fastMode) {
         const autoQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.options.autoRotateSpeed);
         this.earthGroup.quaternion.multiplyQuaternions(autoQuat, this.earthGroup.quaternion);
 
@@ -931,6 +1019,321 @@ export class Earth3DGlobe {
     }
 
     this.checkResize();
+
+    if (this.renderer && this.scene && this.camera) {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  destroy() {
+    this.isDestroyed = true;
+    if (this.animId) cancelAnimationFrame(this.animId);
+    window.removeEventListener('resize', this.onResize);
+    if (this.renderer && this.renderer.domElement && this.renderer.domElement.parentNode) {
+      this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    }
+  }
+}
+
+/**
+ * Interactive 3D Farm Plot Digital Twin Diorama
+ * Renders topographical soil terrain, scaled crop beds, drip irrigation flow,
+ * and live rainfall particles in WebGL inside Step 1.
+ */
+export class Field3DTwin {
+  constructor(containerEl, options = {}) {
+    this.container = typeof containerEl === 'string' ? document.getElementById(containerEl) : containerEl;
+    this.options = Object.assign({
+      acres: 2.0,
+      soilType: 'Red Soil',
+      irrigation: 'drip',
+      rainChance: 25,
+      cropName: 'Ragi / Maize',
+    }, options);
+
+    this.scene = null;
+    this.camera = null;
+    this.renderer = null;
+    this.plotGroup = null;
+    this.rainPoints = null;
+    this.dripBeads = [];
+    this.cropMeshes = [];
+    this.animId = null;
+    this.isDestroyed = false;
+    this.isDragging = false;
+    this.prevMouse = { x: 0, y: 0 };
+    this.yaw = 0.6;
+    this.pitch = 0.55;
+
+    this.init();
+  }
+
+  getSoilPalette(soilType) {
+    const s = (soilType || '').toLowerCase();
+    if (s.includes('black')) return { base: 0x2f2b29, ridge: 0x44403c };
+    if (s.includes('alluvial')) return { base: 0x8d7b68, ridge: 0xa4907c };
+    if (s.includes('laterite')) return { base: 0x9a3412, ridge: 0xc2410c };
+    if (s.includes('sandy')) return { base: 0xc2a375, ridge: 0xd6ba8a };
+    if (s.includes('clay')) return { base: 0x6b4c35, ridge: 0x855e42 };
+    return { base: 0x8c3b28, ridge: 0xa64b35 }; // Karnataka Red Loam default
+  }
+
+  init() {
+    if (!this.container || typeof THREE === 'undefined') return;
+    const rect = this.container.getBoundingClientRect();
+    const width = (rect.width > 0 ? rect.width : this.container.clientWidth) || 760;
+    const height = (rect.height > 0 ? rect.height : this.container.clientHeight) || 440;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0xf0fdf4);
+
+    this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    this.updateCameraOrbit();
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer.setSize(width, height, false);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+
+    this.container.innerHTML = '';
+    const canvas = this.renderer.domElement;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    this.container.appendChild(canvas);
+
+    // Daylight Agronomic Lighting
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x365314, 0.9);
+    this.scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.35);
+    sun.position.set(6, 10, 5);
+    sun.castShadow = true;
+    this.scene.add(sun);
+
+    this.plotGroup = new THREE.Group();
+    this.scene.add(this.plotGroup);
+
+    this.buildTerrainAndCrops();
+    this.buildWeatherParticles();
+    this.bindEvents();
+    this.animate();
+  }
+
+  buildTerrainAndCrops() {
+    if (!this.plotGroup) return;
+    while (this.plotGroup.children.length > 0) {
+      this.plotGroup.remove(this.plotGroup.children[0]);
+    }
+    this.dripBeads = [];
+    this.cropMeshes = [];
+
+    const pal = this.getSoilPalette(this.options.soilType);
+    const sizeScale = Math.min(1.35, Math.max(0.75, Math.sqrt((this.options.acres || 2) / 2)));
+    const terrainSize = 5.4 * sizeScale;
+
+    // 1. Displaced Topographical Soil Slab
+    const geo = new THREE.PlaneGeometry(terrainSize, terrainSize, 36, 36);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const furrow = Math.sin(z * 6.5) * 0.045;
+      const hill = (Math.sin(x * 0.7) * Math.cos(z * 0.6)) * 0.14;
+      pos.setY(i, hill + furrow);
+    }
+    geo.computeVertexNormals();
+
+    const soilMat = new THREE.MeshStandardMaterial({
+      color: pal.base,
+      roughness: 0.92,
+      metalness: 0.02,
+      flatShading: true,
+    });
+    const terrainMesh = new THREE.Mesh(geo, soilMat);
+    terrainMesh.receiveShadow = true;
+    this.plotGroup.add(terrainMesh);
+
+    // 2. Sub-surface Soil Base Slab (Cross-section strata look)
+    const baseGeo = new THREE.BoxGeometry(terrainSize, 0.35, terrainSize);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.95 });
+    const baseSlab = new THREE.Mesh(baseGeo, baseMat);
+    baseSlab.position.y = -0.22;
+    this.plotGroup.add(baseSlab);
+
+    // 3. Plot Boundary Fence Posts & Perimeter Wire (Emerald/Lime Survey Border)
+    const half = terrainSize * 0.48;
+    const borderPts = [
+      new THREE.Vector3(-half, 0.25, -half),
+      new THREE.Vector3(half, 0.25, -half),
+      new THREE.Vector3(half, 0.25, half),
+      new THREE.Vector3(-half, 0.25, half),
+      new THREE.Vector3(-half, 0.25, -half),
+    ];
+    const borderGeo = new THREE.BufferGeometry().setFromPoints(borderPts);
+    const borderLine = new THREE.Line(borderGeo, new THREE.LineBasicMaterial({ color: 0xa3e635, linewidth: 2 }));
+    this.plotGroup.add(borderLine);
+
+    // 4. Scaled Crop Rows & Drip Irrigation Lines
+    const rows = Math.max(4, Math.min(8, Math.round(4 * sizeScale)));
+    const cols = Math.max(6, Math.min(11, Math.round(7 * sizeScale)));
+    const stemGeo = new THREE.ConeGeometry(0.085, 0.32, 6);
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
+    const topGeo = new THREE.SphereGeometry(0.075, 6, 6);
+    const topMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.55 });
+    const dripPipeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+    const beadGeo = new THREE.SphereGeometry(0.038, 8, 8);
+    const beadMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    const isDripOrSprinkler = (this.options.irrigation || '').toLowerCase() !== 'rainfed';
+
+    for (let r = 0; r < rows; r++) {
+      const z = -half * 0.8 + (r / (rows - 1 || 1)) * (half * 1.6);
+
+      if (isDripOrSprinkler) {
+        const pipeGeo = new THREE.CylinderGeometry(0.018, 0.018, terrainSize * 0.82, 8);
+        pipeGeo.rotateZ(Math.PI / 2);
+        const pipe = new THREE.Mesh(pipeGeo, dripPipeMat);
+        pipe.position.set(0, 0.06, z);
+        this.plotGroup.add(pipe);
+
+        const bead = new THREE.Mesh(beadGeo, beadMat);
+        bead.position.set(-half * 0.75, 0.09, z);
+        bead.userData = { rowZ: z, span: half * 1.5, phase: r * 0.45 };
+        this.plotGroup.add(bead);
+        this.dripBeads.push(bead);
+      }
+
+      for (let c = 0; c < cols; c++) {
+        const x = -half * 0.78 + (c / (cols - 1 || 1)) * (half * 1.56);
+        const yBase = (Math.sin(x * 0.7) * Math.cos(z * 0.6)) * 0.14 + 0.02;
+
+        const plant = new THREE.Group();
+        const cone = new THREE.Mesh(stemGeo, stemMat);
+        cone.position.y = 0.16;
+        const crown = new THREE.Mesh(topGeo, topMat);
+        crown.position.y = 0.30;
+        plant.add(cone);
+        plant.add(crown);
+        plant.position.set(x, yBase, z);
+        plant.userData = { baseRotZ: (Math.random() - 0.5) * 0.08, phase: x + z };
+        this.plotGroup.add(plant);
+        this.cropMeshes.push(plant);
+      }
+    }
+  }
+
+  buildWeatherParticles() {
+    const rainCount = this.options.rainChance > 45 ? 320 : 90;
+    const positions = new Float32Array(rainCount * 3);
+    for (let i = 0; i < rainCount; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 7.5;
+      positions[i * 3 + 1] = 0.5 + Math.random() * 5.0;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 7.5;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color: this.options.rainChance > 45 ? 0x0284c7 : 0xfacc15,
+      size: this.options.rainChance > 45 ? 0.065 : 0.05,
+      transparent: true,
+      opacity: this.options.rainChance > 45 ? 0.65 : 0.45,
+    });
+    this.rainPoints = new THREE.Points(geo, mat);
+    this.scene.add(this.rainPoints);
+  }
+
+  updatePlot(options = {}) {
+    Object.assign(this.options, options);
+    this.buildTerrainAndCrops();
+    if (this.rainPoints) {
+      this.scene.remove(this.rainPoints);
+      this.buildWeatherParticles();
+    }
+  }
+
+  updateCameraOrbit() {
+    if (!this.camera) return;
+    const dist = 7.6;
+    const clampedPitch = Math.max(0.22, Math.min(1.25, this.pitch));
+    this.camera.position.set(
+      dist * Math.cos(clampedPitch) * Math.sin(this.yaw),
+      dist * Math.sin(clampedPitch),
+      dist * Math.cos(clampedPitch) * Math.cos(this.yaw)
+    );
+    this.camera.lookAt(0, 0.15, 0);
+  }
+
+  bindEvents() {
+    const el = this.renderer.domElement;
+    const down = (e) => {
+      this.isDragging = true;
+      this.prevMouse = { x: e.clientX || (e.touches && e.touches[0].clientX) || 0, y: e.clientY || (e.touches && e.touches[0].clientY) || 0 };
+    };
+    const move = (e) => {
+      if (!this.isDragging) return;
+      const cx = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+      const cy = e.clientY || (e.touches && e.touches[0].clientY) || 0;
+      this.yaw -= (cx - this.prevMouse.x) * 0.008;
+      this.pitch += (cy - this.prevMouse.y) * 0.006;
+      this.updateCameraOrbit();
+      this.prevMouse = { x: cx, y: cy };
+    };
+    const up = () => { this.isDragging = false; };
+
+    el.addEventListener('mousedown', down);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    el.addEventListener('touchstart', down, { passive: true });
+    window.addEventListener('touchmove', move, { passive: true });
+    window.addEventListener('touchend', up, { passive: true });
+
+    this.onResize = () => {
+      if (!this.container || !this.renderer || !this.camera) return;
+      const r = this.container.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        this.camera.aspect = r.width / r.height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(r.width, r.height, false);
+      }
+    };
+    window.addEventListener('resize', this.onResize);
+  }
+
+  animate() {
+    if (this.isDestroyed) return;
+    this.animId = requestAnimationFrame(() => this.animate());
+
+    const t = performance.now() * 0.001;
+    if (!this.isDragging) {
+      this.yaw += 0.0022;
+      this.updateCameraOrbit();
+    }
+
+    // Gentle crop wind sway
+    for (let i = 0; i < this.cropMeshes.length; i++) {
+      const m = this.cropMeshes[i];
+      m.rotation.z = m.userData.baseRotZ + Math.sin(t * 2.1 + m.userData.phase) * 0.045;
+    }
+
+    // Drip irrigation pulse beads traveling down pipes
+    for (let i = 0; i < this.dripBeads.length; i++) {
+      const b = this.dripBeads[i];
+      const frac = ((t * 0.35 + b.userData.phase) % 1);
+      b.position.x = -b.userData.span * 0.5 + frac * b.userData.span;
+    }
+
+    // Rainfall / pollen particle drift
+    if (this.rainPoints) {
+      const attr = this.rainPoints.geometry.attributes.position;
+      const speed = this.options.rainChance > 45 ? 0.09 : 0.015;
+      for (let i = 0; i < attr.count; i++) {
+        let y = attr.getY(i) - speed;
+        if (y < 0.05) y = 4.8;
+        attr.setY(i, y);
+      }
+      attr.needsUpdate = true;
+    }
 
     if (this.renderer && this.scene && this.camera) {
       this.renderer.render(this.scene, this.camera);

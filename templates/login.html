@@ -96,7 +96,7 @@
 
       <!-- Quick Guest Mode Button -->
       <div>
-        <a href="/api/auth/guest" id="btn-guest-mode" class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-emerald-300/70 bg-emerald-900/30 hover:bg-emerald-800/40 text-emerald-100 font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs cursor-pointer backdrop-blur-sm">
+        <a href="/api/auth/guest" id="btn-guest-mode" onclick="try{sessionStorage.setItem('agroprofit_post_login_leaf','1')}catch(e){}" class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-emerald-300/70 bg-emerald-900/30 hover:bg-emerald-800/40 text-emerald-100 font-bold text-xs flex items-center justify-center gap-2 transition shadow-xs cursor-pointer backdrop-blur-sm">
           <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
           <span>Continue as Guest (Instant Preview / Demo)</span>
         </a>
@@ -376,6 +376,7 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
         if (data.access_token) {
           localStorage.setItem('access_token', data.access_token);
         }
+        try { sessionStorage.setItem('agroprofit_post_login_leaf', '1'); } catch (_) {}
         window.location.href = nextParam;
       } catch (err) {
         showError(err.message);
@@ -403,6 +404,7 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
         if (data.access_token) {
           localStorage.setItem('access_token', data.access_token);
         }
+        try { sessionStorage.setItem('agroprofit_post_login_leaf', '1'); } catch (_) {}
         window.location.href = nextParam;
       } catch (err) {
         showError(err.message);

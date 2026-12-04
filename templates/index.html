@@ -7,14 +7,16 @@
   
   <!-- High-Speed Preloads for Lightning-Fast Loading -->
   <link rel="preload" href="/static/js/three.min.js" as="script">
-  <link rel="modulepreload" href="/static/js/app.js?v=50.0">
-  <link rel="modulepreload" href="/static/js/earth3d.js?v=50.0">
+  <link rel="modulepreload" href="/static/js/app.js?v=55.0">
+  <link rel="modulepreload" href="/static/js/earth3d.js?v=54.0">
+  <link rel="modulepreload" href="/static/js/leafTransition.js?v=54.0">
   <link rel="preload" href="/static/img/earth_day.jpg" as="image">
   <link rel="preload" href="/static/img/earth_clouds.jpg" as="image">
   <link rel="preload" href="/static/img/overview_farmer.jpg" as="image">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -22,7 +24,12 @@
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: {
+            heading: ["'Instrument Serif'", 'serif'],
+            body: ["'Barlow'", 'sans-serif'],
+          },
           colors: {
+            leaf: { DEFAULT: '#A3E635', soft: 'rgba(163,230,53,0.15)' },
             forest: {
               50: '#f1f8e9', 100: '#dcedc8', 200: '#c5e1a5', 300: '#aed581',
               400: '#9ccc65', 500: '#7cb342', 600: '#558b2f', 700: '#33691e',
@@ -65,7 +72,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles & PWA Manifest with Cache Buster -->
-  <link rel="stylesheet" href="/static/css/styles.css?v=50.0" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=55.0" />
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#ffffff" />
 
@@ -120,24 +127,38 @@
       z-index: 10 !important;
     }
 
-    /* All Pages Light Green Theme */
+    /* All Pages Light Green Theme with Unified Editorial Typography */
     body {
       background: #eefaf2 !important;
       background-attachment: fixed !important;
       color: #064e3b !important;
+      font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif !important;
       font-size: 16px !important;
       -webkit-font-smoothing: antialiased !important;
       -moz-osx-font-smoothing: grayscale !important;
       text-rendering: optimizeLegibility !important;
     }
+    .font-editorial {
+      font-family: 'Instrument Serif', Georgia, serif !important;
+      font-style: italic !important;
+      font-weight: 400 !important;
+      letter-spacing: -0.02em !important;
+    }
+    .leaf-pill {
+      background: #A3E635 !important;
+      color: #022c22 !important;
+      font-weight: 800 !important;
+    }
 
     /* Header, Stepper, and Footer Light Green Styling */
-    header {
+    #app > header {
       background: #e6f7ec !important;
       border-bottom: 2px solid #86efac !important;
       color: #064e3b !important;
     }
-    header h1, header h2, header h3 {
+    #app > header h1,
+    #app > header h2,
+    #app > header h3 {
       color: #064e3b !important;
       font-weight: 900 !important;
     }
@@ -145,42 +166,42 @@
       background: #f0fdf4 !important;
       border-bottom: 2px solid #86efac !important;
     }
-    footer {
+    #app > footer {
       background: #e6f7ec !important;
       border-top: 2px solid #86efac !important;
       color: #064e3b !important;
     }
 
-    /* Whatever was black is now changed to pure white cards */
-    .step-panel .bg-white,
-    .step-panel .bg-slate-50,
-    .step-panel .bg-slate-900,
-    .step-panel .bg-slate-950,
-    .step-panel .bg-emerald-50,
-    .step-panel .bg-amber-50,
-    .step-panel .bg-earth-50,
-    .step-panel .bg-black\/40,
-    .step-panel .bg-black\/50,
-    .step-panel .bg-black\/55,
-    .step-panel .bg-black\/60,
-    .step-panel .bg-black\/65,
-    .step-panel .bg-black\/70,
-    .step-panel .bg-black\/75,
-    .step-panel .bg-black\/80,
-    .step-panel .bg-black\/85,
-    .step-panel .bg-emerald-950\/70,
-    .step-panel .bg-emerald-950\/95,
+    /* Whatever was black is now changed to pure white cards (excluding Step 3 dark-emerald & 3D Results) */
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-900,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-950,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-emerald-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-amber-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-earth-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/40,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/55,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/60,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/65,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/70,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/75,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/80,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-black\/85,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-emerald-950\/70,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-emerald-950\/95,
+    #step6-classic-details .bg-white,
+    #step6-classic-details .bg-slate-50,
+    #step6-classic-details .bg-earth-50,
     .crop-card,
-    #soilgrids-preview-card,
-    #soil-report-box > div,
-    #fertilizer-calc-results > div,
     #banner-weather-alerts-container,
     #banner-weather-alerts-container > div,
     .weather-alert-banner,
-    .bg-rose-50,
-    .bg-rose-100,
-    .bg-red-50,
-    .bg-blue-50 {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-rose-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-rose-100,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-red-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-blue-50 {
       background: #ffffff !important;
       border: 2px solid #86efac !important;
       border-radius: 1.5rem !important;
@@ -189,33 +210,35 @@
       transition: all 0.25s ease !important;
     }
 
-    .step-panel .bg-white:hover,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white:hover,
     .crop-card:hover {
       border-color: #4ade80 !important;
       box-shadow: 0 16px 30px -5px rgba(5, 150, 105, 0.14) !important;
     }
 
     /* Inner Sub-Cards & Metric Stat Boxes: Crisp White with Light Green Outline */
-    .step-panel .bg-slate-50,
-    .step-panel .bg-white\/10,
-    .step-panel .grid > div:not(.crop-card) {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-50,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white\/10,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .grid > div:not(.crop-card) {
       background: #ffffff !important;
       border: 1.5px solid #bbf7d0 !important;
       border-radius: 1rem !important;
     }
 
     /* ALL LETTERS CLEARLY VISIBLE: High-Contrast, Bold, Pitch-Dark Text */
-    .step-panel, .step-panel * {
+    .step-panel:not(#panel-step-3):not(#panel-step-6), .step-panel:not(#panel-step-3):not(#panel-step-6) * {
       text-shadow: none !important;
     }
 
-    .step-panel h1, .step-panel h2, .step-panel h3, .step-panel h4, .step-panel h5, .step-panel h6 {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) h1, .step-panel:not(#panel-step-3):not(#panel-step-6) h2, .step-panel:not(#panel-step-3):not(#panel-step-6) h3, .step-panel:not(#panel-step-3):not(#panel-step-6) h4, .step-panel:not(#panel-step-3):not(#panel-step-6) h5, .step-panel:not(#panel-step-3):not(#panel-step-6) h6,
+    #step6-classic-details h2, #step6-classic-details h3, #step6-classic-details h4 {
       color: #064e3b !important;
       font-weight: 900 !important;
       letter-spacing: -0.01em !important;
     }
 
-    .step-panel label {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) label,
+    #step6-classic-details label {
       font-size: 1.05rem !important;
       font-weight: 800 !important;
       letter-spacing: 0.01em !important;
@@ -224,43 +247,49 @@
       margin-bottom: 0.25rem !important;
     }
 
-    .step-panel p {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) p,
+    #step6-classic-details p {
       font-size: 1.02rem !important;
       line-height: 1.65 !important;
       color: #0f172a !important;
       font-weight: 600 !important;
     }
 
-    .step-panel span:not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span):not(#btn-run-fertilizer-calc span),
-    .step-panel li, .step-panel td, .step-panel th,
-    .step-panel div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]) {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) span:not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span),
+    .step-panel:not(#panel-step-3):not(#panel-step-6) li, .step-panel:not(#panel-step-3):not(#panel-step-6) td, .step-panel:not(#panel-step-3):not(#panel-step-6) th,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]),
+    #step6-classic-details span:not(.leaf-pill),
+    #step6-classic-details td,
+    #step6-classic-details th {
       color: #0f172a !important;
       font-weight: 600 !important;
     }
 
     /* Deep Obsidian Emerald for Metrics & Numbers */
-    .step-panel strong {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) strong,
+    #step6-classic-details strong {
       color: #022c22 !important;
       font-weight: 900 !important;
     }
 
     /* Override Faint / Washed Out Classes on Light Green */
-    .step-panel .text-slate-400,
-    .step-panel .text-slate-500,
-    .step-panel .text-slate-600,
-    .step-panel .text-sky-200,
-    .step-panel .text-sky-300,
-    .step-panel .text-purple-200,
-    .step-panel .text-purple-300,
-    .step-panel .text-emerald-200,
-    .step-panel .text-emerald-100,
-    .step-panel .text-amber-300 {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-400,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-500,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-600,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-200,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-300,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-200,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-300,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-200,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-100,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-amber-300 {
       color: #064e3b !important;
       font-weight: 700 !important;
     }
 
     /* Crisp Form Inputs with Bold Light Green Border & Pitch Dark Text */
-    .step-panel input, .step-panel select, .step-panel textarea {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) input, .step-panel:not(#panel-step-3):not(#panel-step-6) select, .step-panel:not(#panel-step-3):not(#panel-step-6) textarea,
+    #step6-classic-details input, #step6-classic-details select {
       font-size: 1.05rem !important;
       font-weight: 700 !important;
       padding: 0.75rem 1rem !important;
@@ -270,19 +299,22 @@
       border-radius: 0.85rem !important;
       box-shadow: 0 1px 3px 0 rgba(5, 150, 105, 0.08) !important;
     }
-    .step-panel input:focus, .step-panel select:focus, .step-panel textarea:focus {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) input:focus, .step-panel:not(#panel-step-3):not(#panel-step-6) select:focus, .step-panel:not(#panel-step-3):not(#panel-step-6) textarea:focus {
       border-color: #047857 !important;
       box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25) !important;
       outline: none !important;
     }
-    .step-panel input::placeholder {
+    .step-panel:not(#panel-step-3):not(#panel-step-6) input::placeholder {
       color: #4b5563 !important;
       font-weight: 500 !important;
     }
 
-    /* Primary Action Buttons: Solid Deep Emerald with Bright Crisp White Letters */
+    /* Primary Action Buttons & White Text Badges: Solid Deep Emerald / Indigo with Bright Crisp White Letters */
+    button.bg-emerald-600, button.bg-emerald-600 *,
     button.bg-emerald-700, button.bg-emerald-700 *,
     button.bg-emerald-800, button.bg-emerald-800 *,
+    button.bg-blue-600, button.bg-blue-600 *,
+    .step-panel:not(#panel-step-3):not(#panel-step-6) .text-white, .step-panel:not(#panel-step-3):not(#panel-step-6) .text-white *,
     #btn-step-next, #btn-step-next *,
     #btn-use-browser-gps, #btn-use-browser-gps *,
     #btn-run-fertilizer-calc, #btn-run-fertilizer-calc *,
@@ -301,6 +333,166 @@
     }
     #btn-step-prev:hover, #btn-retake-soil:hover {
       background: #dcfce7 !important;
+    }
+
+    /* =========================================================================
+       STEP 3: Soil Type Detection Dark-Emerald Glass Aesthetic (soil_type_detection)
+       Preserves 100% of original words/content while ensuring maximum clarity
+       ========================================================================= */
+    #panel-step-3 > div:first-child {
+      background: radial-gradient(ellipse at 50% 15%, #0d2e1d 0%, #061a10 60%, #030e08 100%) !important;
+      border: 1.5px solid rgba(74, 222, 128, 0.48) !important;
+      box-shadow: 0 24px 60px rgba(2, 16, 9, 0.55), inset 0 1px 0 rgba(163, 230, 53, 0.25) !important;
+      color: #ecfdf5 !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    #panel-step-3 > div:first-child::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(2px 2px at 14% 18%, rgba(250, 204, 21, 0.38), transparent),
+        radial-gradient(2px 2px at 78% 12%, rgba(163, 230, 53, 0.35), transparent),
+        radial-gradient(1.5px 1.5px at 32% 45%, rgba(253, 224, 71, 0.28), transparent),
+        radial-gradient(2px 2px at 88% 58%, rgba(74, 222, 128, 0.32), transparent),
+        radial-gradient(1.5px 1.5px at 18% 82%, rgba(250, 204, 21, 0.28), transparent),
+        radial-gradient(2px 2px at 66% 86%, rgba(163, 230, 53, 0.28), transparent);
+      z-index: 0;
+    }
+    #panel-step-3 > div:first-child > * {
+      position: relative;
+      z-index: 1;
+    }
+    #panel-step-3 .bg-white,
+    #panel-step-3 .bg-slate-50,
+    #panel-step-3 .bg-slate-100,
+    #panel-step-3 .bg-emerald-50,
+    #panel-step-3 #soilgrids-preview-card,
+    #panel-step-3 #soil-report-box > div,
+    #panel-step-3 #fertilizer-calc-results > div {
+      background: rgba(11, 40, 25, 0.86) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1.5px solid rgba(74, 222, 128, 0.42) !important;
+      color: #ecfdf5 !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    }
+    #panel-step-3 #soil-upload-empty .bg-emerald-50 {
+      background: rgba(16, 185, 129, 0.18) !important;
+      border: 1.5px solid #a3e635 !important;
+      color: #a3e635 !important;
+    }
+    #panel-step-3 #soil-upload-empty .bg-emerald-50 i {
+      color: #a3e635 !important;
+    }
+    #panel-step-3 #soil-upload-empty .bg-emerald-700,
+    #panel-step-3 #soil-upload-empty .bg-emerald-700 * {
+      color: #ffffff !important;
+    }
+    #panel-step-3 .grid > div {
+      background: rgba(7, 29, 18, 0.9) !important;
+      border: 1.5px solid rgba(52, 211, 153, 0.36) !important;
+      color: #ecfdf5 !important;
+    }
+    #panel-step-3 h1, #panel-step-3 h2, #panel-step-3 h3, #panel-step-3 h4, #panel-step-3 h5, #panel-step-3 h6,
+    #panel-step-3 h1 *, #panel-step-3 h2 *, #panel-step-3 h3 *, #panel-step-3 h4 * {
+      color: #ffffff !important;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4) !important;
+    }
+    #panel-step-3 label,
+    #panel-step-3 label > span {
+      color: #fde047 !important;
+      letter-spacing: 0.03em !important;
+    }
+    #panel-step-3 strong {
+      color: #ffffff !important;
+    }
+    #panel-step-3 p,
+    #panel-step-3 li,
+    #panel-step-3 td,
+    #panel-step-3 th,
+    #panel-step-3 span:not(.text-white):not(.leaf-pill),
+    #panel-step-3 div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]):not([class*="bg-gradient"]) {
+      color: #d1fae5 !important;
+    }
+    #panel-step-3 .text-emerald-700,
+    #panel-step-3 .text-emerald-800,
+    #panel-step-3 .text-emerald-900,
+    #panel-step-3 .text-slate-900 {
+      color: #a3e635 !important;
+    }
+    #panel-step-3 .text-slate-400,
+    #panel-step-3 .text-slate-500,
+    #panel-step-3 .text-slate-600,
+    #panel-step-3 .text-slate-700,
+    #panel-step-3 .text-slate-800 {
+      color: #bbf7d0 !important;
+    }
+    #panel-step-3 input,
+    #panel-step-3 select,
+    #panel-step-3 textarea {
+      background: rgba(4, 21, 12, 0.94) !important;
+      border: 1.5px solid #34d399 !important;
+      color: #ffffff !important;
+    }
+    #panel-step-3 input::placeholder {
+      color: rgba(187, 247, 208, 0.6) !important;
+    }
+    #panel-step-3 option {
+      background: #062113 !important;
+      color: #ffffff !important;
+    }
+    #panel-step-3 button#btn-toggle-npk-guide,
+    #panel-step-3 button#btn-retake-soil {
+      background: rgba(16, 185, 129, 0.16) !important;
+      border: 1.5px solid #4ade80 !important;
+      color: #ffffff !important;
+    }
+    #panel-step-3 button#btn-toggle-npk-guide *,
+    #panel-step-3 button#btn-retake-soil * {
+      color: #ffffff !important;
+    }
+    #panel-step-3 #soil-rejection-alert {
+      background: rgba(127, 29, 29, 0.85) !important;
+      border-color: rgba(251, 113, 133, 0.65) !important;
+    }
+    #panel-step-3 #soil-rejection-alert * {
+      color: #ffe4e6 !important;
+    }
+    #panel-step-3 #soil-uncertain-alert {
+      background: rgba(120, 53, 15, 0.85) !important;
+      border-color: rgba(251, 191, 36, 0.65) !important;
+    }
+    #panel-step-3 #soil-uncertain-alert * {
+      color: #fef3c7 !important;
+    }
+    .soil-metric-bar-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .soil-metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4ade80 0%, #a3e635 65%, #fbbf24 100%);
+    }
+    .soil-viewfinder-frame {
+      position: relative;
+      display: inline-block;
+      padding: 6px;
+      border-radius: 1.15rem;
+    }
+    .soil-viewfinder-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: #4ade80;
+      border-style: solid;
+      pointer-events: none;
     }
   </style>
 </head>
@@ -352,7 +544,15 @@
     </main>
   </div>
 
+  <!-- Post-Login 3-Second Cinematic Tea-Leaf Breeze Transition -->
+  <script type="module">
+    import { shouldPlayPostLoginLeafTransition, playPostLoginLeafTransition } from '/static/js/leafTransition.js?v=54.0';
+    if (shouldPlayPostLoginLeafTransition()) {
+      playPostLoginLeafTransition();
+    }
+  </script>
+
   <!-- Client Application Script (Pure TypeScript/JavaScript bundle) -->
-  <script type="module" src="/static/js/app.js?v=50.0"></script>
+  <script type="module" src="/static/js/app.js?v=55.0"></script>
 </body>
 </html>
