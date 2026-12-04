@@ -1,6 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { motion, MotionConfig } from 'framer-motion';
 import { ChevronDown, ChevronUp, Sprout } from 'lucide-react';
+import { getLabels3D, Lang3D } from './i18n3d';
 import {
   BackendCropInput,
   computeTop3Recommendations,
@@ -20,6 +21,7 @@ export interface Results3DViewProps {
   onJumpToStep?: (step: number) => void;
   onProceedToStep7?: () => void;
   onOpenClassicView?: () => void;
+  lang?: Lang3D;
 }
 
 function detectWebGLSupport(): boolean {
@@ -73,7 +75,11 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
   onJumpToStep,
   onProceedToStep7,
   onOpenClassicView,
+  lang = 'en',
 }) => {
+  const t3d = getLabels3D(lang);
+  const fitText = (label: RankedCropResult['fitLabel']) =>
+    label === 'Strong fit' ? t3d.strongFit : label === 'Possible fit' ? t3d.possibleFit : t3d.weakFit;
   const isDevEnv =
     import.meta.env.DEV ||
     (typeof window !== 'undefined' &&
@@ -131,7 +137,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       onClick={() => jumpStep(step)}
       className="text-xs font-medium text-leaf hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf rounded cursor-pointer"
     >
-      Add this in step {step}
+      {t3d.addInStep} {step}
     </button>
   );
 
@@ -142,7 +148,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       aria-label={`Edit ${label} in step ${step}`}
       className="text-[11px] font-medium text-white/65 hover:text-leaf underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf rounded px-1 cursor-pointer shrink-0"
     >
-      Edit
+      {t3d.edit}
     </button>
   );
 
@@ -151,7 +157,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       {/* Location */}
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-wider text-white/60">Location</div>
+          <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.location}</div>
           {effectiveInputs.locationName ? (
             <div className="text-white font-medium leading-snug break-words">{effectiveInputs.locationName}</div>
           ) : (
@@ -164,13 +170,13 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       {/* Soil */}
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-wider text-white/60">Soil</div>
+          <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.soil}</div>
           {effectiveInputs.soilType ? (
             <div className="flex items-center flex-wrap gap-1.5 mt-0.5">
               <span className="text-white font-medium">{effectiveInputs.soilType}</span>
               {effectiveInputs.soilFromPhoto && (
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-leaf/20 text-leaf border border-leaf/40">
-                  from your soil photo
+                  {t3d.fromSoilPhoto}
                 </span>
               )}
             </div>
@@ -185,7 +191,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
         <div className="grid grid-cols-2 gap-3 flex-1">
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-white/60">Rainfall</div>
+            <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.rainfall}</div>
             {effectiveInputs.rainfallMm !== null ? (
               <div className="text-white font-medium">{Math.round(effectiveInputs.rainfallMm)} mm</div>
             ) : (
@@ -193,7 +199,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
             )}
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-white/60">Temperature</div>
+            <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.temperature}</div>
             {effectiveInputs.temperatureC !== null ? (
               <div className="text-white font-medium">{Math.round(effectiveInputs.temperatureC)}°C</div>
             ) : (
@@ -208,7 +214,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       {/* Season, Water Availability, Farm Size */}
       <div className="flex items-start justify-between gap-2 pb-2 border-b border-white/10">
         <div className="space-y-1 flex-1">
-          <div className="text-[11px] uppercase tracking-wider text-white/60">Season &amp; Farm Profile</div>
+          <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.seasonFarmProfile}</div>
           {effectiveInputs.season || effectiveInputs.waterAvailability ? (
             <div className="text-white font-medium flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
               <span>{effectiveInputs.season || '—'}</span>
@@ -231,7 +237,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
       {/* Last crop */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] uppercase tracking-wider text-white/60">Last Crop</div>
+          <div className="text-[11px] uppercase tracking-wider text-white/60">{t3d.lastCrop}</div>
           {effectiveInputs.previousCrop ? (
             <div className="text-white font-medium capitalize">{effectiveInputs.previousCrop}</div>
           ) : (
@@ -346,8 +352,8 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
               className="w-full flex items-center justify-between text-left min-[901px]:cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf rounded"
             >
               <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] text-leaf font-semibold">Read-Only Summary</div>
-                <h2 className="font-heading italic text-2xl text-white leading-tight">Your field today</h2>
+                <div className="text-[10px] uppercase tracking-[0.14em] text-leaf font-semibold">{t3d.readOnlySummary}</div>
+                <h2 className="font-heading italic text-2xl text-white leading-tight">{t3d.yourFieldToday}</h2>
               </div>
               <span className="min-[901px]:hidden text-white/80">
                 {mobileFieldOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -370,8 +376,8 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] text-white/60">Best Fit For This Field</div>
-                <h2 className="font-heading italic text-2xl text-white leading-tight">Top 3 recommended crops</h2>
+                <div className="text-[10px] uppercase tracking-[0.14em] text-white/60">{t3d.bestFitTitle}</div>
+                <h2 className="font-heading italic text-2xl text-white leading-tight">{t3d.top3Crops}</h2>
               </div>
             </div>
 
@@ -395,7 +401,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                       <span className="font-heading italic text-4xl text-white leading-none">{card1.name}</span>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${FIT_BADGE_STYLE[card1.fitLabel]}`}>
-                      {card1.fitLabel}
+                      {fitText(card1.fitLabel)}
                     </span>
                   </div>
                   <div className="mt-3 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
@@ -428,7 +434,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                           <span className="text-[11px] font-semibold text-white/60">#{idx + 2}</span>
                           <span className="font-heading italic text-2xl text-white leading-none">{crop.name}</span>
                         </div>
-                        <span className="text-xs font-medium text-white/85">{crop.fitLabel}</span>
+                        <span className="text-xs font-medium text-white/85">{fitText(crop.fitLabel)}</span>
                       </div>
                       <div className="mt-2 h-1 w-full rounded-full bg-white/15 overflow-hidden">
                         <div
@@ -446,7 +452,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
             {selectedCrop && (
               <div className="pt-2 border-t border-white/15 space-y-2.5">
                 <div className="text-xs uppercase tracking-wider text-white/65 font-semibold">
-                  Why this crop ({selectedCrop.name})
+                  {t3d.whyThisCrop} ({selectedCrop.name})
                 </div>
                 <ul className="space-y-1.5 text-xs text-white/90">
                   {selectedCrop.reasons.map((r, i) => (
@@ -459,7 +465,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
 
                 {selectedCrop.lastCropNote && (
                   <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-white/85">
-                    <span className="text-leaf font-semibold">Last crop: </span>
+                    <span className="text-leaf font-semibold">{t3d.lastCrop}: </span>
                     {selectedCrop.lastCropNote}
                   </div>
                 )}
@@ -468,7 +474,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
 
             {/* Honest Disclaimer Line */}
             <p className="text-[11px] text-white/65 leading-relaxed pt-1 border-t border-white/10">
-              Recommendations are based on your soil, weather and season data. Always confirm with your local agriculture office before planting.
+              {t3d.disclaimer}
             </p>
 
             {/* Optional Next Action / Existing Economics Drawer Links */}
@@ -480,7 +486,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                     onClick={onProceedToStep7}
                     className="flex-1 py-2 px-3 rounded-xl bg-leaf hover:bg-lime-300 text-black font-semibold text-xs transition cursor-pointer"
                   >
-                    30-Day Mandi &amp; AI Verify &rarr;
+                    {t3d.mandiAiVerify}
                   </button>
                 )}
                 {onOpenClassicView && (
@@ -489,7 +495,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                     onClick={onOpenClassicView}
                     className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium border border-white/20 transition cursor-pointer"
                   >
-                    Cost &amp; Stores
+                    {t3d.costStores}
                   </button>
                 )}
               </div>

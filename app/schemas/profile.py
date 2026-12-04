@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List
 
 class UserProfile(BaseModel):
@@ -13,8 +13,7 @@ class UserProfile(BaseModel):
     experience_years: int = 0
     is_active: bool = True
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class FarmBase(BaseModel):
     name: Optional[str] = None
@@ -36,12 +35,10 @@ class FarmUpdate(FarmBase):
 class FarmOut(FarmBase):
     id: int
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ProfileResponse(BaseModel):
     user: UserProfile
     farms: List[FarmOut] = []
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)

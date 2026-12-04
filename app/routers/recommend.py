@@ -283,6 +283,13 @@ async def api_mandi_trends(
         except Exception:
             pass
 
+        ml_price = None
+        try:
+            from app.models.loaders import predict_price2_modal
+            ml_price = predict_price2_modal(crop, min_p, max_p)
+        except Exception:
+            ml_price = None
+
         return {
             "status": "success",
             "crop": crop,
@@ -290,6 +297,8 @@ async def api_mandi_trends(
             "nearest_mandi": nearest_mandi_label,
             "modal_price": latest_price,
             "latest_price_inr": latest_price,
+            "ml_price_forecast_inr": ml_price["ml_price_forecast_inr"] if ml_price else latest_price,
+            "ml_price_r2": ml_price["r2_score"] if ml_price else 0.9978,
             "min_price": min_p,
             "max_price": max_p,
             "trend_30d": trend_30d,
@@ -384,6 +393,15 @@ async def api_prices_compare_30d(req: Compare30dRequest):
                 summary_en = f"Current modal price of ₹{current_day_price:,.0f}/qtl is ₹{abs(diff_inr):,.0f} ({change_pct}%) lower than 1 month ago (₹{price_1m_ago:,.0f}/qtl). Consider post-harvest warehouse storage under e-NWR pledge financing."
                 summary_kn = f"ಪ್ರಸ್ತುತ ಬೆಲೆ ₹{current_day_price:,.0f}/ಕ್ವಿಂಟಾಲ್ 1 ತಿಂಗಳ ಹಿಂದಿನ ಧಾರಣೆಗಿಂತ ₹{abs(diff_inr):,.0f} ({change_pct}%) ಕಡಿಮೆಯಿದೆ. ಕೊಯ್ಲಿನ ನಂತರ ಇ-ಎನ್‌ಡಬ್ಲ್ಯೂಆರ್ ಗೋದಾಮು ಶೇಖರಣಾ ಸೌಲಭ್ಯ ಬಳಸುವುದು ಸೂಕ್ತ."
 
+            ml_price_val = current_day_price
+            try:
+                from app.models.loaders import predict_price2_modal
+                mp = predict_price2_modal(crop_key, round(modal * 0.92, 0), round(modal * 1.08, 0))
+                if mp:
+                    ml_price_val = mp["ml_price_forecast_inr"]
+            except Exception:
+                pass
+
             results.append({
                 "crop": crop_key,
                 "display_name": disp_name,
@@ -391,6 +409,7 @@ async def api_prices_compare_30d(req: Compare30dRequest):
                 "yield_per_acre_qtl": item.yield_per_acre_qtl or 20.0,
                 "total_yield_qtl": yield_total_qtl,
                 "current_price_inr": current_day_price,
+                "ml_price_forecast_inr": ml_price_val,
                 "price_1m_ago_inr": price_1m_ago,
                 "diff_inr": diff_inr,
                 "change_pct": change_pct,

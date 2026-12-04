@@ -1,4 +1,14 @@
-export type SupportedCropId = 'rice' | 'wheat' | 'maize' | 'cotton' | 'sugarcane';
+export type SupportedCropId =
+  | 'rice'
+  | 'wheat'
+  | 'maize'
+  | 'cotton'
+  | 'sugarcane'
+  | 'ragi'
+  | 'chickpea'
+  | 'groundnut'
+  | 'banana'
+  | 'tomato';
 export type FitLabel = 'Strong fit' | 'Possible fit' | 'Weak fit';
 export type ReasonTone = 'green' | 'yellow' | 'red';
 
@@ -41,7 +51,7 @@ export interface TestScenario {
 interface CropAgronomySpec {
   id: SupportedCropId;
   name: string;
-  family: 'cereal' | 'fiber' | 'cash_grass';
+  family: 'cereal' | 'fiber' | 'cash_grass' | 'legume';
   rainIdeal: [number, number];
   rainFalloff: number;
   tempIdeal: [number, number];
@@ -105,6 +115,61 @@ const CROP_SPECS: CropAgronomySpec[] = [
     tempFalloff: 10,
     soilScores: { alluvial: 0.9, clay: 0.88, black: 0.8, red: 0.7, laterite: 0.5, sandy: 0.3 },
     seasonScores: { kharif: 0.85, rabi: 0.65, zaid: 0.6 },
+  },
+  {
+    id: 'ragi',
+    name: 'Finger Millet (Ragi)',
+    family: 'cereal',
+    rainIdeal: [500, 950],
+    rainFalloff: 500,
+    tempIdeal: [20, 32],
+    tempFalloff: 10,
+    soilScores: { red: 1.0, laterite: 0.85, alluvial: 0.8, sandy: 0.75, clay: 0.7, black: 0.55 },
+    seasonScores: { kharif: 1.0, rabi: 0.7, zaid: 0.6 },
+  },
+  {
+    id: 'chickpea',
+    name: 'Chickpea (Gram)',
+    family: 'legume' as unknown as 'cereal',
+    rainIdeal: [350, 700],
+    rainFalloff: 450,
+    tempIdeal: [15, 28],
+    tempFalloff: 10,
+    soilScores: { black: 0.95, alluvial: 0.9, clay: 0.85, red: 0.75, sandy: 0.55, laterite: 0.4 },
+    seasonScores: { rabi: 1.0, kharif: 0.45, zaid: 0.35 },
+  },
+  {
+    id: 'groundnut',
+    name: 'Groundnut (Peanut)',
+    family: 'legume' as unknown as 'cereal',
+    rainIdeal: [500, 900],
+    rainFalloff: 450,
+    tempIdeal: [22, 33],
+    tempFalloff: 9,
+    soilScores: { red: 1.0, sandy: 0.95, alluvial: 0.85, laterite: 0.65, black: 0.6, clay: 0.55 },
+    seasonScores: { kharif: 1.0, rabi: 0.7, zaid: 0.8 },
+  },
+  {
+    id: 'banana',
+    name: 'Banana',
+    family: 'cash_grass',
+    rainIdeal: [1100, 1900],
+    rainFalloff: 700,
+    tempIdeal: [22, 34],
+    tempFalloff: 9,
+    soilScores: { alluvial: 1.0, clay: 0.9, red: 0.8, black: 0.7, laterite: 0.65, sandy: 0.4 },
+    seasonScores: { kharif: 0.95, rabi: 0.85, zaid: 0.75 },
+  },
+  {
+    id: 'tomato',
+    name: 'Tomato',
+    family: 'cash_grass',
+    rainIdeal: [550, 950],
+    rainFalloff: 500,
+    tempIdeal: [18, 29],
+    tempFalloff: 9,
+    soilScores: { red: 0.98, alluvial: 0.92, sandy: 0.82, clay: 0.75, black: 0.68, laterite: 0.6 },
+    seasonScores: { kharif: 0.9, rabi: 0.95, zaid: 0.75 },
   },
 ];
 
@@ -228,6 +293,11 @@ export function mapBackendCropId(rawName: string): SupportedCropId | null {
   if (n.includes('maize') || n.includes('corn')) return 'maize';
   if (n.includes('cotton')) return 'cotton';
   if (n.includes('sugarcane')) return 'sugarcane';
+  if (n.includes('ragi') || n.includes('millet') || n.includes('jowar') || n.includes('bajra')) return 'ragi';
+  if (n.includes('chickpea') || n.includes('gram') || n.includes('lentil') || n.includes('pigeon') || n.includes('mung') || n.includes('bean')) return 'chickpea';
+  if (n.includes('groundnut') || n.includes('peanut') || n.includes('soy') || n.includes('sunflower')) return 'groundnut';
+  if (n.includes('banana') || n.includes('papaya') || n.includes('coconut')) return 'banana';
+  if (n.includes('tomato') || n.includes('chilli') || n.includes('potato')) return 'tomato';
   return null;
 }
 

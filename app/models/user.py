@@ -1,10 +1,15 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, ForeignKey
 from sqlalchemy.orm import relationship
 
 from .database import Base
+
+
+def _utc_now():
+    return datetime.now(timezone.utc)
+
 
 class User(Base):
     __tablename__ = "users"
@@ -22,8 +27,8 @@ class User(Base):
     taluk = Column(String, nullable=True)
     village = Column(String, nullable=True)
     experience_years = Column(Integer, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now)
+    updated_at = Column(DateTime, default=_utc_now, onupdate=_utc_now)
     is_active = Column(Boolean, default=True)
     failed_login_count = Column(Integer, default=0)
     locked_until = Column(DateTime, nullable=True)
@@ -45,7 +50,7 @@ class Farm(Base):
     lon = Column(Float, nullable=True)
     land_acres = Column(Float, default=1.0)
     irrigation = Column(String, default="rainfed")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now)
 
     owner = relationship("User", back_populates="farms")
 
@@ -57,6 +62,6 @@ class RefreshToken(Base):
     token_hash = Column(String, unique=True, nullable=False)
     expires_at = Column(DateTime, nullable=False)
     revoked = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utc_now)
 
     user = relationship("User", back_populates="refresh_tokens")

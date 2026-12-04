@@ -21,5 +21,12 @@
   </head>
   <body class="bg-black text-white font-body selection:bg-leaf selection:text-black">
     <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/static/sw.js?v=63.0').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

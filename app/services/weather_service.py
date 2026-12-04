@@ -1001,6 +1001,23 @@ async def calculate_irrigation_and_sowing_advice(
         "end_date": last_date
     }
 
+    ml_irri = None
+    try:
+        from app.models.loaders import predict_irrigation_ml
+        cur_w = weather.get("current", {})
+        ml_irri = predict_irrigation_ml(
+            temp_c=float(cur_w.get("temperature", 26.5)),
+            humidity=float(cur_w.get("humidity", 65.0)),
+            rainfall_mm=float(total_rain_mm),
+            soil_type=soil_type,
+            crop=crop,
+            stage=stage,
+            irrigation_type=irrigation,
+            acres=acres,
+        )
+    except Exception:
+        ml_irri = None
+
     return {
         "status": "success",
         "crop": crop,
@@ -1018,7 +1035,8 @@ async def calculate_irrigation_and_sowing_advice(
         "daily_schedule": schedule,
         "sowing_window": sow_win,
         "sowing_window_advice": sow_win,
-        "data_source": "Open-Meteo Satellite Forecast & FAO-56 Penman-Monteith Evapotranspiration",
+        "ml_irrigation_assessment": ml_irri,
+        "data_source": "Open-Meteo Satellite Forecast, FAO-56 Penman-Monteith & PyTorch Irri1/Irri2 Models",
         "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "disclaimer": "Advice is guidance only. Consult your local agriculture officer or Krishi Vigyan Kendra (KVK) for field-specific water management."
     }

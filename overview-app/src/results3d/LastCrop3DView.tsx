@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { detectWebGL } from './scenePrimitives';
+import { getLabels3D, Lang3D } from './i18n3d';
 import type { RotationCropOption } from './LastCrop3DScene';
 
 const LazyLastCrop3DScene = lazy(() =>
@@ -11,6 +12,7 @@ export interface LastCrop3DViewProps {
   selectedCropKey: string;
   contextSummary: string;
   onSelectCrop: (cropKey: string) => void;
+  lang?: Lang3D;
 }
 
 class LastCropErrorBoundary extends Component<
@@ -35,7 +37,9 @@ export const LastCrop3DView: React.FC<LastCrop3DViewProps> = ({
   selectedCropKey,
   contextSummary,
   onSelectCrop,
+  lang = 'en',
 }) => {
+  const t3d = getLabels3D(lang);
   const [webgl] = useState<boolean>(() => detectWebGL());
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -67,12 +71,12 @@ export const LastCrop3DView: React.FC<LastCrop3DViewProps> = ({
       <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between flex-wrap gap-2 pointer-events-none">
         <div className="liquid-glass-strong rounded-full px-3.5 py-1.5 text-xs font-semibold text-white flex items-center gap-2 border border-leaf/40">
           <span className="text-leaf">✔</span>
-          <span>Previous crop:</span>
+          <span>{t3d.previousCrop}</span>
           <strong className="text-leaf">{selectedObj ? `${selectedObj.icon} ${selectedObj.name}` : selectedCropKey}</strong>
         </div>
 
         <div className="hidden sm:block liquid-glass rounded-full px-3 py-1 text-[10px] text-white/75">
-          Click any 3D crop card to select
+          {t3d.clickCardHint}
         </div>
       </div>
 
@@ -103,7 +107,7 @@ export const LastCrop3DView: React.FC<LastCrop3DViewProps> = ({
       {/* Bottom Farm Context Chip + Lower-Left Step Tag */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between flex-wrap gap-2 pointer-events-none">
         <div className="liquid-glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/95 truncate">
-          <span className="text-leaf font-bold">STEP 5 OF 7</span> &middot; Last Crop &middot; Previous crop &amp; soil rotation impact
+          {t3d.step5Badge}
         </div>
         {contextSummary && (
           <div className="hidden md:block liquid-glass rounded-full px-3 py-1 text-[10px] text-emerald-200 truncate max-w-[440px]">

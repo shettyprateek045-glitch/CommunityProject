@@ -46,7 +46,10 @@ uploads/*
 
 # SQLite database files
 *.db
+*.db-wal
+*.db-shm
 data/*.db
+data/*.db-*
 
 # Node dependencies and build artifacts
 node_modules/

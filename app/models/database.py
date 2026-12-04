@@ -15,6 +15,9 @@ def init_db():
         try:
             with engine.connect() as conn:
                 from sqlalchemy import text
+                conn.execute(text("PRAGMA journal_mode=WAL"))
+                conn.execute(text("PRAGMA synchronous=NORMAL"))
+                conn.execute(text("PRAGMA busy_timeout=5000"))
                 res = conn.execute(text("PRAGMA table_info(users)"))
                 columns = [row[1] for row in res.fetchall()]
                 if columns:

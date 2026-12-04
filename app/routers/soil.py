@@ -58,7 +58,7 @@ async def api_post_soilgrids(request: Request):
 # ============================================================================
 # Government Soil Health Card (SHC) Auto-Fill & Scanning Endpoints
 # ============================================================================
-from app.services.shc_service import SHC_REGIONAL_PRESETS, parse_shc_text
+from app.services.shc_service import SHC_REGIONAL_PRESETS, parse_shc_text, extract_shc_from_bytes
 
 class SHCPresetRequest(BaseModel):
     preset_key: Optional[str] = "karnataka_red_loam"
@@ -91,11 +91,7 @@ async def api_scan_shc(
         target = file or photo
         if target:
             contents = await target.read()
-            try:
-                raw_text = contents.decode("utf-8", errors="ignore")
-            except Exception:
-                raw_text = target.filename or "sample soil health card"
-            return parse_shc_text(raw_text)
+            return await extract_shc_from_bytes(contents, target.filename or "")
 
         return {"success": True, **SHC_REGIONAL_PRESETS["karnataka_red_loam"]}
     except Exception as e:

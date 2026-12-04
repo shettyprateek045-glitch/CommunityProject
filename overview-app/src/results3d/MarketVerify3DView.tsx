@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { detectWebGL } from './scenePrimitives';
+import { getLabels3D, Lang3D } from './i18n3d';
 import type { MarketCameraFocus, Step7CropPriceDatum } from './MarketVerify3DScene';
 
 const LazyMarketVerify3DScene = lazy(() =>
@@ -17,6 +18,7 @@ export interface MarketVerify3DViewProps {
   onQuickChip?: (text: string) => void;
   onChooseUpload?: () => void;
   onPrint?: () => void;
+  lang?: Lang3D;
 }
 
 class MarketErrorBoundary extends Component<
@@ -43,7 +45,9 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
   onQuickChip,
   onChooseUpload,
   onPrint,
+  lang = 'en',
 }) => {
+  const t3d = getLabels3D(lang);
   const safeCrops: Step7CropPriceDatum[] = crops && crops.length > 0
     ? crops
     : [
@@ -106,9 +110,9 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
 
         <div className="liquid-glass rounded-full p-0.5 flex items-center gap-1 pointer-events-auto">
           {[
-            { id: 'all', label: 'All View' },
-            { id: 'market', label: 'Price Towers' },
-            { id: 'ai', label: 'AI Core' },
+            { id: 'all', label: t3d.allView },
+            { id: 'market', label: t3d.priceTowers },
+            { id: 'ai', label: t3d.aiCore },
           ].map((b) => (
             <button
               key={b.id}
@@ -129,9 +133,9 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
         <div className="hidden md:block absolute top-14 right-3 z-20 w-[265px] xl:w-[320px] pointer-events-auto">
           <div className="liquid-glass-strong rounded-2xl p-3.5 space-y-2.5 text-[11px] border border-emerald-400/35">
             <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-              <div className="font-bold text-white">🤖 AI Crop &amp; Market Verification Agent</div>
+              <div className="font-bold text-white">{t3d.aiAgentTitle}</div>
               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-leaf border border-leaf/40 shrink-0">
-                {llmStatus.connected ? llmStatus.provider_name : 'Verification Ready'}
+                {llmStatus.connected ? llmStatus.provider_name : t3d.verificationReady}
               </span>
             </div>
             <p className="text-[11px] leading-relaxed text-white/90 line-clamp-3">
@@ -146,7 +150,7 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
                     onClick={() => onQuickChip('Verify 1-month price trend & best selling time')}
                     className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 text-[10px] border border-white/15 cursor-pointer"
                   >
-                    Verify 30d Trend
+                    {t3d.verify30dTrend}
                   </button>
                 )}
                 {onChooseUpload && (
@@ -155,7 +159,7 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
                     onClick={onChooseUpload}
                     className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-300 text-[10px] border border-white/15 cursor-pointer"
                   >
-                    Upload Photo/Doc
+                    {t3d.uploadPhotoDoc}
                   </button>
                 )}
                 {onPrint && (
@@ -164,7 +168,7 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
                     onClick={onPrint}
                     className="px-2 py-1 rounded-lg bg-leaf text-black font-bold text-[10px] cursor-pointer"
                   >
-                    Print Advisory
+                    {t3d.printAdvisory}
                   </button>
                 )}
               </div>
@@ -200,10 +204,10 @@ export const MarketVerify3DView: React.FC<MarketVerify3DViewProps> = ({
       {/* Lower-Left Step Tag */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
         <div className="liquid-glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/95 truncate">
-          <span className="text-leaf font-bold">STEP 7 OF 7</span> &middot; Market &amp; Verification &middot; 30-day Mandi prices &middot; AI verification agent
+          {t3d.step7Badge}
         </div>
         <div className="hidden sm:block liquid-glass rounded-full px-3 py-1 text-[10px] text-white/70">
-          Drag to orbit &middot; Scroll to zoom
+          {t3d.dragHint}
         </div>
       </div>
     </div>

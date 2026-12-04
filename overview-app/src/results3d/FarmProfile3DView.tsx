@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { detectWebGL } from './scenePrimitives';
+import { getLabels3D, Lang3D } from './i18n3d';
 import type { FarmCameraFocus, FarmProfile3DData } from './FarmProfile3DScene';
 
 const LazyFarmProfile3DScene = lazy(() =>
@@ -8,6 +9,7 @@ const LazyFarmProfile3DScene = lazy(() =>
 
 export interface FarmProfile3DViewProps {
   data: FarmProfile3DData;
+  lang?: Lang3D;
 }
 
 class FarmErrorBoundary extends Component<
@@ -27,7 +29,8 @@ class FarmErrorBoundary extends Component<
   }
 }
 
-export const FarmProfile3DView: React.FC<FarmProfile3DViewProps> = ({ data }) => {
+export const FarmProfile3DView: React.FC<FarmProfile3DViewProps> = ({ data, lang = 'en' }) => {
+  const t3d = getLabels3D(lang);
   const [focus, setFocus] = useState<FarmCameraFocus>('aerial');
   const [webgl] = useState<boolean>(() => detectWebGL());
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
@@ -59,24 +62,24 @@ export const FarmProfile3DView: React.FC<FarmProfile3DViewProps> = ({ data }) =>
       <div className="absolute top-3 left-3 right-3 z-20 flex items-start justify-between flex-wrap gap-2 pointer-events-none">
         <div className="flex items-center flex-wrap gap-2 pointer-events-auto">
           <div className="liquid-glass rounded-xl px-3 py-1.5 text-[11px]">
-            <div className="text-[9px] uppercase tracking-wider text-white/65">Land Size (Acres)</div>
+            <div className="text-[9px] uppercase tracking-wider text-white/65">{t3d.landSize}</div>
             <div className="font-bold text-white">{data.landAcres} Acres</div>
           </div>
           <div className="liquid-glass rounded-xl px-3 py-1.5 text-[11px]">
-            <div className="text-[9px] uppercase tracking-wider text-white/65">Cultivation Budget</div>
+            <div className="text-[9px] uppercase tracking-wider text-white/65">{t3d.cultivationBudget}</div>
             <div className="font-bold text-amber-300">₹{Math.round(data.budgetInr).toLocaleString('en-IN')}</div>
           </div>
           <div className="liquid-glass rounded-xl px-3 py-1.5 text-[11px]">
-            <div className="text-[9px] uppercase tracking-wider text-white/65">Irrigation System</div>
+            <div className="text-[9px] uppercase tracking-wider text-white/65">{t3d.irrigationSystem}</div>
             <div className="font-bold text-emerald-300 capitalize">{data.irrigation}</div>
           </div>
         </div>
 
         <div className="liquid-glass rounded-full p-0.5 flex items-center gap-1 pointer-events-auto">
           {[
-            { id: 'aerial', label: 'Aerial' },
-            { id: 'plot', label: 'Plot & Canal' },
-            { id: 'budget', label: 'Budget & Season' },
+            { id: 'aerial', label: t3d.aerial },
+            { id: 'plot', label: t3d.plotCanal },
+            { id: 'budget', label: t3d.budgetSeason },
           ].map((b) => (
             <button
               key={b.id}
@@ -114,10 +117,10 @@ export const FarmProfile3DView: React.FC<FarmProfile3DViewProps> = ({ data }) =>
       {/* Lower-Left Step Tag */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
         <div className="liquid-glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/95 truncate">
-          <span className="text-leaf font-bold">STEP 4 OF 7</span> &middot; Farm Profile &middot; Land size &middot; Budget &middot; Irrigation &middot; Season
+          {t3d.step4Badge}
         </div>
         <div className="hidden sm:block liquid-glass rounded-full px-3 py-1 text-[10px] text-white/70">
-          Drag to orbit &middot; Scroll to zoom
+          {t3d.dragHint}
         </div>
       </div>
     </div>

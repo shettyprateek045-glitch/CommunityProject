@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { detectWebGL } from './scenePrimitives';
+import { getLabels3D, Lang3D } from './i18n3d';
 import type {
   FiveYearTabMode,
   FiveYearWeatherInput,
@@ -17,6 +18,7 @@ export interface Weather3DViewProps {
   monthlyClimate: MonthlyClimateDatum[];
   fiveYearData?: FiveYearWeatherInput | null;
   heightClassName?: string;
+  lang?: Lang3D;
 }
 
 class WeatherErrorBoundary extends Component<
@@ -50,7 +52,9 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
   monthlyClimate,
   fiveYearData = null,
   heightClassName = 'h-[340px] sm:h-[380px]',
+  lang = 'en',
 }) => {
+  const t3d = getLabels3D(lang);
   const [mode, setMode] = useState<WeatherStageMode>(initialMode);
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
   const [webgl] = useState<boolean>(() => detectWebGL());
@@ -125,10 +129,10 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
           ) : (
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-white/95">
-                <span className="w-2.5 h-2.5 rounded-sm bg-blue-500" /> Rainfall (mm)
+                <span className="w-2.5 h-2.5 rounded-sm bg-blue-500" /> {t3d.rainfallMm}
               </span>
               <span className="inline-flex items-center gap-1.5 text-amber-300">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> Avg Temp (°C)
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> {t3d.avgTempC}
               </span>
             </div>
           )}
@@ -143,7 +147,7 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
               mode === 'monthly' ? 'bg-leaf text-black' : 'text-white/80 hover:text-white'
             }`}
           >
-            Monthly 3D
+            {t3d.monthly3d}
           </button>
           {fiveYearData && (
             <>
@@ -154,7 +158,7 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
                   mode === 'history' ? 'bg-leaf text-black' : 'text-white/80 hover:text-white'
                 }`}
               >
-                5-Year 3D
+                {t3d.fiveYr3d}
               </button>
               <button
                 type="button"
@@ -163,7 +167,7 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
                   mode === 'tour' ? 'bg-leaf text-black' : 'text-white/80 hover:text-white'
                 }`}
               >
-                Fly-Through
+                {t3d.flyThrough}
               </button>
             </>
           )}
@@ -209,10 +213,10 @@ export const Weather3DView: React.FC<Weather3DViewProps> = ({
       {/* Lower-Left Step Badge & Interaction Hint */}
       <div className="absolute bottom-2.5 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
         <div className="liquid-glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/95 truncate">
-          <span className="text-leaf font-bold">STEP 2 OF 7</span> &middot; Weather &middot; Rainfall &middot; Temperature &middot; 5-year history
+          {t3d.step2Badge}
         </div>
         <div className="hidden sm:block liquid-glass rounded-full px-3 py-1 text-[10px] text-white/70">
-          Drag to orbit &middot; Scroll to zoom
+          {t3d.dragHint}
         </div>
       </div>
     </div>

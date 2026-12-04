@@ -469,11 +469,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=62.0";
+    link.href = "/static/results3d/results3d-widget.css?v=63.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=62.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=63.0");
   }
   return await _agro3dModulePromise;
 }
@@ -1999,9 +1999,15 @@ export function renderDashboardShell(container, lang) {
             <span id="strip-farm-soil">${farmContext.soil_type || 'Red Loam (Auto)'}</span>
           </span>
         </div>
-        <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[11px] hidden sm:inline-flex items-center gap-1">
-          <span>●</span> Live Context Synced
-        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="strip-profile-completeness" class="px-2.5 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-emerald-300 text-[#064e3b] font-extrabold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs" title="Click to jump to next incomplete field step">
+            <span id="strip-completeness-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="strip-completeness-text">Calculating...</span>
+          </button>
+          <span class="leaf-pill px-2.5 py-0.5 rounded-full text-[11px] hidden sm:inline-flex items-center gap-1">
+            <span>●</span> Live Context Synced
+          </span>
+        </div>
       </div>
     </div>
 
@@ -3591,6 +3597,20 @@ function renderLocationDisplayCards() {
   updateFarmTelemetryStrip();
 }
 
+function computeProfileCompleteness() {
+  const checks = [
+    { step: 1, done: Boolean(farmContext.lat && farmContext.lon && farmContext.display_name) },
+    { step: 2, done: Boolean(weatherData && (weatherData.current || weatherData.temperature !== undefined)) },
+    { step: 3, done: Boolean(farmContext.soil_type && Number.isFinite(Number(farmContext.soil_n)) && Number.isFinite(Number(farmContext.soil_p)) && Number.isFinite(Number(farmContext.soil_k))) },
+    { step: 4, done: Boolean(Number(farmContext.land_acres) > 0 && Number(farmContext.budget_inr) > 0 && farmContext.irrigation) },
+    { step: 5, done: Boolean(farmContext.previous_crop && String(farmContext.previous_crop).toLowerCase() !== "none") },
+  ];
+  const doneCount = checks.filter((c) => c.done).length;
+  const pct = Math.round((doneCount / checks.length) * 100);
+  const firstMissing = checks.find((c) => !c.done);
+  return { pct, doneCount, total: checks.length, nextMissingStep: firstMissing ? firstMissing.step : null };
+}
+
 function updateFarmTelemetryStrip() {
   const sLoc = document.getElementById("strip-farm-loc");
   const sAcres = document.getElementById("strip-farm-acres");
@@ -3603,6 +3623,26 @@ function updateFarmTelemetryStrip() {
   if (sBudget) sBudget.innerText = `₹${Number(farmContext.budget_inr || 65000).toLocaleString()}`;
   if (sWater) sWater.innerText = farmContext.irrigation || 'drip';
   if (sSoil) sSoil.innerText = farmContext.soil_type || 'Red Loam (Auto)';
+
+  const compBtn = document.getElementById("strip-profile-completeness");
+  const compDot = document.getElementById("strip-completeness-dot");
+  const compTxt = document.getElementById("strip-completeness-text");
+  if (compBtn && compTxt) {
+    const info = computeProfileCompleteness();
+    if (info.pct >= 100) {
+      compBtn.className = "px-2.5 py-0.5 rounded-full bg-emerald-700 text-white border border-emerald-800 font-black text-[11px] inline-flex items-center gap-1.5 transition cursor-default shadow-2xs";
+      if (compDot) compDot.className = "w-2 h-2 rounded-full bg-[#A3E635]";
+      compTxt.innerText = "✓ 100% Inputs Complete";
+      compBtn.onclick = null;
+    } else {
+      compBtn.className = "px-2.5 py-0.5 rounded-full bg-white hover:bg-emerald-50 border border-amber-300 text-[#064e3b] font-extrabold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs";
+      if (compDot) compDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      compTxt.innerText = `${info.pct}% Complete · Fill Step ${info.nextMissingStep}`;
+      compBtn.onclick = () => {
+        if (info.nextMissingStep) navigateToStep(info.nextMissingStep);
+      };
+    }
+  }
 }
 
 // ============================================================================
@@ -4072,7 +4112,8 @@ async function renderClimateChart(data) {
         fiveYearTab: weather5YrActiveTab || "rainfall",
         monthlyClimate: normalizeMonthlyClimateFor3D(data),
         fiveYearData: weather5YrData || null,
-        heightClassName: "h-[340px] sm:h-[380px]"
+        heightClassName: "h-[340px] sm:h-[380px]",
+        lang: currentLang
       });
     }
   } catch (err) {
@@ -4092,7 +4133,8 @@ async function render5YearWeatherChart() {
         fiveYearTab: weather5YrActiveTab || "rainfall",
         monthlyClimate: normalizeMonthlyClimateFor3D(weatherData?.monthly_climate_12m),
         fiveYearData: weather5YrData,
-        heightClassName: "h-[350px] sm:h-[390px]"
+        heightClassName: "h-[350px] sm:h-[390px]",
+        lang: currentLang
       });
       const step2Panel = document.getElementById("panel-step-2");
       if (step2Panel) {
@@ -4635,7 +4677,8 @@ async function syncStep3Soil3DStage(triggerDrop = false) {
         mopBags: Number(comm.mop_bags !== undefined ? comm.mop_bags : 2),
         fymTons: Number(comm.fym_organic_tons !== undefined ? comm.fym_organic_tons : (comm.fym_tons !== undefined ? comm.fym_tons : 4)),
         dropSeq: step3FertDropSeq
-      }
+      },
+      lang: currentLang
     });
   } catch (err) {
     console.warn("3D Soil & Fertilizer stage load error:", err);
@@ -5398,7 +5441,8 @@ async function syncStep4Farm3DStage() {
           budgetInr: Number(farmContext.budget_inr || 65000),
           irrigation: String(farmContext.irrigation || "drip"),
           season: String(farmContext.season || "Rabi")
-        }
+        },
+        lang: currentLang
       });
     }
   } catch (err) {
@@ -5543,7 +5587,8 @@ async function syncStep5LastCrop3DStage(cropsList, onSelectCrop) {
         crops: cropsList,
         selectedCropKey: farmContext.previous_crop || "gram",
         contextSummary: summary,
-        onSelectCrop
+        onSelectCrop,
+        lang: currentLang
       });
     }
   } catch (err) {
@@ -6360,6 +6405,7 @@ async function mountResults3DViewForStep6(topCrops) {
     mountFn(target, {
       inputs,
       backendCrops,
+      lang: currentLang,
       onJumpToStep: (stepNum) => navigateToStep(stepNum),
       onProceedToStep7: () => navigateToStep(7),
       onOpenClassicView: () => {
@@ -6736,6 +6782,7 @@ async function syncStep7Market3DStage() {
       mountFn(mountEl, {
         crops,
         mandiName,
+        lang: currentLang,
         llmStatus: {
           connected: Boolean(step7LLMStatus.connected),
           provider_name: step7LLMStatus.provider_name || "Local Agronomic Verification Engine",
@@ -7738,6 +7785,7 @@ export function updateDynamicStepBackground(step) {
 export function navigateToStep(step) {
   currentStep = step;
   updateDynamicStepBackground(currentStep);
+  updateFarmTelemetryStrip();
 
   const t = I18N[currentLang] || I18N['en'];
   const stepTitles = [
@@ -9435,14 +9483,18 @@ function bootstrapApp() {
   if (appContainer) {
     renderDashboardShell(appContainer, currentLang);
   }
+  updateFarmTelemetryStrip();
 
   // Initialize dynamic background video for steps 5 & 6, and soil background for step 3
   initStepBackgroundVideo();
   updateDynamicStepBackground(currentStep);
 
-  // Warm 3D module & prefetch telemetry asynchronously right after first paint
+  // Warm 3D module & register offline Service Worker asynchronously right after first paint
   const warmUp = () => {
     try { ensureAgro3DWidgetLoaded(); } catch (_e) {}
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/static/sw.js?v=63.0").catch(() => {});
+    }
   };
   if (typeof window.requestIdleCallback === "function") {
     window.requestIdleCallback(warmUp, { timeout: 300 });

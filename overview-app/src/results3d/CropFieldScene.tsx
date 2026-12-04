@@ -113,6 +113,92 @@ function buildCropGeometry(cropId: SupportedCropId): THREE.BufferGeometry {
     const tassel = new THREE.ConeGeometry(0.03, 0.10, 4);
     tassel.translate(0, 0.66, 0);
     parts.push(paintGeo(tassel, '#fde047'));
+  } else if (cropId === 'ragi') {
+    // Finger Millet: 3 clustered stalks topped with radiating reddish-amber finger ears
+    const stemOffsets = [[-0.03, 0.02], [0.03, -0.02], [0, 0.04]];
+    stemOffsets.forEach(([ox, oz], idx) => {
+      const h = 0.44 + idx * 0.04;
+      const stalk = new THREE.CylinderGeometry(0.015, 0.02, h, 4);
+      stalk.translate(ox, h * 0.5, oz);
+      parts.push(paintGeo(stalk, '#65a30d'));
+
+      for (let f = 0; f < 4; f++) {
+        const ang = (f / 4) * Math.PI * 2 + idx;
+        const finger = new THREE.CylinderGeometry(0.012, 0.015, 0.09, 4);
+        finger.rotateZ(0.45);
+        finger.rotateY(ang);
+        finger.translate(ox + Math.cos(ang) * 0.025, h + 0.02, oz - Math.sin(ang) * 0.025);
+        parts.push(paintGeo(finger, '#b45309'));
+      }
+    });
+  } else if (cropId === 'chickpea') {
+    // Bushy legume stems + emerald foliage clusters + golden chick-pea pods
+    const stem = new THREE.CylinderGeometry(0.016, 0.024, 0.22, 4);
+    stem.translate(0, 0.11, 0);
+    parts.push(paintGeo(stem, '#4d7c0f'));
+
+    const crown = new THREE.DodecahedronGeometry(0.14, 0);
+    crown.translate(0, 0.25, 0);
+    parts.push(paintGeo(crown, '#22c55e'));
+
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      const pod = new THREE.SphereGeometry(0.03, 5, 4);
+      pod.scale(1.4, 0.85, 0.85);
+      pod.translate(Math.cos(a) * 0.09, 0.22 + (p % 2) * 0.05, Math.sin(a) * 0.09);
+      parts.push(paintGeo(pod, '#eab308'));
+    }
+  } else if (cropId === 'groundnut') {
+    // Low spreading trifoliate foliage mound close to topsoil
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const leaf = new THREE.SphereGeometry(0.075, 5, 4);
+      leaf.scale(1.2, 0.5, 1.0);
+      leaf.translate(Math.cos(a) * 0.075, 0.08 + (i % 2) * 0.03, Math.sin(a) * 0.075);
+      parts.push(paintGeo(leaf, i % 2 === 0 ? '#16a34a' : '#4ade80'));
+    }
+    const centerShoot = new THREE.ConeGeometry(0.04, 0.12, 4);
+    centerShoot.translate(0, 0.11, 0);
+    parts.push(paintGeo(centerShoot, '#84cc16'));
+  } else if (cropId === 'banana') {
+    // Sturdy tropical pseudostem + 4 arched broad paddle leaves + golden bunch tip
+    const stem = new THREE.CylinderGeometry(0.035, 0.05, 0.5, 6);
+    stem.translate(0, 0.25, 0);
+    parts.push(paintGeo(stem, '#4d7c0f'));
+
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.3;
+      const paddle = new THREE.BoxGeometry(0.28, 0.02, 0.11);
+      paddle.rotateZ(-0.35);
+      paddle.rotateY(a);
+      paddle.translate(Math.cos(a) * 0.13, 0.50 + (i % 2) * 0.04, -Math.sin(a) * 0.13);
+      parts.push(paintGeo(paddle, i % 2 === 0 ? '#22c55e' : '#16a34a'));
+    }
+    const bunch = new THREE.ConeGeometry(0.04, 0.11, 5);
+    bunch.rotateX(Math.PI);
+    bunch.translate(0.05, 0.41, 0);
+    parts.push(paintGeo(bunch, '#facc15'));
+  } else if (cropId === 'tomato') {
+    // Staked leafy vegetable bush with glossy bright red tomato fruits
+    const stake = new THREE.CylinderGeometry(0.012, 0.014, 0.48, 4);
+    stake.translate(0, 0.24, 0);
+    parts.push(paintGeo(stake, '#78350f'));
+
+    const bush = new THREE.DodecahedronGeometry(0.15, 0);
+    bush.translate(0, 0.26, 0);
+    parts.push(paintGeo(bush, '#15803d'));
+
+    const fruits: [number, number, number][] = [
+      [-0.08, 0.27, 0.09],
+      [0.09, 0.31, 0.06],
+      [-0.04, 0.34, -0.09],
+      [0.07, 0.21, -0.08],
+    ];
+    for (const [fx, fy, fz] of fruits) {
+      const fruit = new THREE.IcosahedronGeometry(0.035, 0);
+      fruit.translate(fx, fy, fz);
+      parts.push(paintGeo(fruit, '#ef4444'));
+    }
   } else {
     // Sugarcane: clusters of tall segmented stalks + top leafy plumes
     const caneOffsets = [

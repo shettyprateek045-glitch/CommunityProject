@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from typing import List
 
-from app.models.loaders import get_soil_model, SOIL_CLASSES
+from app.models.loaders import get_soil_model, get_soil1_cnn_model, SOIL_CLASSES
 
 router = APIRouter(prefix="/api", tags=["soil-inference"])
 
@@ -26,22 +26,22 @@ class Soil2Output(BaseModel):
 
 @router.post("/soil1/predict", response_model=Soil1Output)
 async def predict_soil1(data: Soil1Input):
-    model, _ = get_soil_model()
-    if model is None:
-        raise HTTPException(status_code=503, detail="Soil model not available")
-    # Convert the nested list to a torch tensor (batch of 150 bands, flatten spatial dims)
+    bundle = get_soil1_cnn_model()
+    if bundle is None:
+        raise HTTPException(status_code=503, detail="Soil1 hyperspectral CNN model not available")
+    import numpy as np
     import torch
     try:
-        cube = torch.tensor(data.cube, dtype=torch.float32)
-        # Shape (150, H, W) -> flatten spatial dimensions
-        b, h, w = cube.shape
-        cube = cube.view(b, -1).transpose(0, 1)  # (H*W, 150)
+        cube = np.array(data.cube, dtype=np.float32)  # (150, H, W)
+        if cube.ndim != 3 or cube.shape[0] != 150:
+            raise ValueError("Expected hyperspectral cube shape (150, H, W)")
+        mean_spec = cube.reshape(150, -1).mean(axis=1)
+        x_norm = (mean_spec - bundle["x_mean"]) / bundle["x_std"]
+        inp = torch.from_numpy(x_norm.astype(np.float32)).unsqueeze(0)  # (1, 150)
         with torch.no_grad():
-            preds = model(cube).cpu().numpy().squeeze()
-        # Expect four regression outputs
-        if preds.shape[-1] != 4:
-            raise ValueError("Model output size mismatch")
-        p, k, mg, ph = preds.tolist()
+            preds_norm = bundle["model"](inp).cpu().numpy().squeeze()
+        preds = preds_norm * bundle["y_std"] + bundle["y_mean"]
+        p, k, mg, ph = [round(float(v), 3) for v in preds.tolist()[:4]]
         return Soil1Output(p=p, k=k, mg=mg, ph=ph)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode, Suspense, lazy, useEffect, useState } from 'react';
 import { detectWebGL } from './scenePrimitives';
+import { getLabels3D, Lang3D } from './i18n3d';
 import type { SoilFertilizer3DData, SoilFocusMode } from './SoilFertilizer3DScene';
 
 const LazySoilFertilizer3DScene = lazy(() =>
@@ -8,6 +9,7 @@ const LazySoilFertilizer3DScene = lazy(() =>
 
 export interface SoilFertilizer3DViewProps {
   data: SoilFertilizer3DData;
+  lang?: Lang3D;
 }
 
 class SoilErrorBoundary extends Component<
@@ -27,7 +29,8 @@ class SoilErrorBoundary extends Component<
   }
 }
 
-export const SoilFertilizer3DView: React.FC<SoilFertilizer3DViewProps> = ({ data }) => {
+export const SoilFertilizer3DView: React.FC<SoilFertilizer3DViewProps> = ({ data, lang = 'en' }) => {
+  const t3d = getLabels3D(lang);
   const [focusMode, setFocusMode] = useState<SoilFocusMode>('tour');
   const [webgl] = useState<boolean>(() => detectWebGL());
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
@@ -65,10 +68,10 @@ export const SoilFertilizer3DView: React.FC<SoilFertilizer3DViewProps> = ({ data
 
         <div className="liquid-glass rounded-full p-0.5 flex items-center flex-wrap gap-1 pointer-events-auto">
           {[
-            { id: 'tour', label: 'Auto Tour' },
-            { id: 'soil', label: 'Soil & SoilGrids' },
-            { id: 'npk', label: 'N-P-K Tubes' },
-            { id: 'fertilizer', label: 'Fertilizer Bags' },
+            { id: 'tour', label: t3d.autoTour },
+            { id: 'soil', label: t3d.soilGridsTab },
+            { id: 'npk', label: t3d.npkTubesTab },
+            { id: 'fertilizer', label: t3d.fertBagsTab },
           ].map((btn) => (
             <button
               key={btn.id}
@@ -89,21 +92,21 @@ export const SoilFertilizer3DView: React.FC<SoilFertilizer3DViewProps> = ({ data
         <div className="hidden md:block absolute top-14 right-3 z-20 w-[235px] pointer-events-none">
           <div className="liquid-glass-strong rounded-2xl p-3 space-y-1.5 text-[11px] border border-emerald-400/35">
             <div className="font-bold text-white tracking-wide flex items-center justify-between">
-              <span>ISRIC SOILGRIDS 2.0 ESTIMATE</span>
+              <span>{t3d.soilGridsTitle}</span>
             </div>
             <div className="text-[10px] font-mono text-emerald-300">
               {data.lat.toFixed(4)}° N, {data.lon.toFixed(4)}° E
             </div>
             <div className="grid grid-cols-2 gap-x-2 gap-y-1 pt-1 border-t border-white/10">
-              <span className="text-white/70">pH Level</span>
+              <span className="text-white/70">{t3d.phLevel}</span>
               <span className="text-right font-bold text-amber-300">{data.soilPh.toFixed(1)}</span>
-              <span className="text-white/70">Sand %</span>
+              <span className="text-white/70">{t3d.sandPct}</span>
               <span className="text-right font-bold text-white">{data.sandPct}%</span>
-              <span className="text-white/70">Clay %</span>
+              <span className="text-white/70">{t3d.clayPct}</span>
               <span className="text-right font-bold text-white">{data.clayPct}%</span>
-              <span className="text-white/70">Org. Carbon</span>
+              <span className="text-white/70">{t3d.orgCarbon}</span>
               <span className="text-right font-bold text-emerald-300">{data.orgCarbon} g/kg</span>
-              <span className="text-white/70">Soil Class</span>
+              <span className="text-white/70">{t3d.soilClass}</span>
               <span className="text-right font-bold text-leaf">{data.soilGridsClass}</span>
             </div>
           </div>
@@ -136,10 +139,10 @@ export const SoilFertilizer3DView: React.FC<SoilFertilizer3DViewProps> = ({ data
       {/* Lower-Left Step Indicator & Controls Hint */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
         <div className="liquid-glass rounded-full px-3 py-1 text-[11px] font-semibold text-white/95 truncate">
-          <span className="text-leaf font-bold">STEP 3 OF 7</span> &middot; Soil &amp; Fertilizer &middot; SoilGrids &middot; Soil Health Card &middot; Fertilizer plan
+          {t3d.step3Badge}
         </div>
         <div className="hidden sm:block liquid-glass rounded-full px-3 py-1 text-[10px] text-white/70">
-          Drag to orbit &middot; Scroll to zoom
+          {t3d.dragHint}
         </div>
       </div>
     </div>

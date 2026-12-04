@@ -7,10 +7,11 @@
   
   <!-- High-Speed Preloads for Lightning-Fast Loading -->
   <link rel="preload" href="/static/js/three.min.js" as="script">
-  <link rel="modulepreload" href="/static/js/app.js?v=62.0">
-  <link rel="modulepreload" href="/static/results3d/results3d-widget.js?v=62.0">
+  <link rel="preload" href="/static/css/tailwind.built.css?v=63.0" as="style">
+  <link rel="modulepreload" href="/static/js/app.js?v=63.0">
+  <link rel="modulepreload" href="/static/results3d/results3d-widget.js?v=63.0">
   <link rel="modulepreload" href="/static/results3d/chunks/vendor-gsap-Cv7Rbbxj.js">
-  <link rel="modulepreload" href="/static/results3d/chunks/vendor-three-BQpmthsi.js">
+  <link rel="modulepreload" href="/static/results3d/chunks/vendor-three-Df8q4vYY.js">
   <link rel="modulepreload" href="/static/js/earth3d.js?v=54.0">
   <link rel="modulepreload" href="/static/js/leafTransition.js?v=54.0">
   <link rel="preload" href="/static/img/earth_day.jpg" as="image">
@@ -21,38 +22,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
   
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            heading: ["'Instrument Serif'", 'serif'],
-            body: ["'Barlow'", 'sans-serif'],
-          },
-          colors: {
-            leaf: { DEFAULT: '#A3E635', soft: 'rgba(163,230,53,0.15)' },
-            forest: {
-              50: '#f1f8e9', 100: '#dcedc8', 200: '#c5e1a5', 300: '#aed581',
-              400: '#9ccc65', 500: '#7cb342', 600: '#558b2f', 700: '#33691e',
-              800: '#2e7d32', 900: '#1b5e20', 950: '#0d3810',
-            },
-            earth: {
-              50: '#fdfbf7', 100: '#f7f2ea', 200: '#ebdccb', 300: '#dec2a7',
-              400: '#cca280', 500: '#b8855d', 600: '#9e6945', 700: '#7e4f35',
-              800: '#643f2d', 900: '#4e3226',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Precompiled Zero-JIT Tailwind CSS -->
+  <link rel="stylesheet" href="/static/css/tailwind.built.css?v=63.0" />
 
   <!-- Resource Preconnections & DNS Prefetching for Ultra-Fast FDS & Low Latency -->
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link rel="dns-prefetch" href="https://api.open-meteo.com">
   <link rel="dns-prefetch" href="https://nominatim.openstreetmap.org">
@@ -556,6 +530,6 @@
   </script>
 
   <!-- Client Application Script (Pure TypeScript/JavaScript bundle) -->
-  <script type="module" src="/static/js/app.js?v=62.0"></script>
+  <script type="module" src="/static/js/app.js?v=63.0"></script>
 </body>
 </html>
