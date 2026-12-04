@@ -467,11 +467,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=58.0";
+    link.href = "/static/results3d/results3d-widget.css?v=60.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=58.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=60.0");
   }
   return await _agro3dModulePromise;
 }
@@ -5194,6 +5194,9 @@ function renderFarmStepView(container) {
         <p class="text-xs text-slate-600 mt-0.5">Configure land parcel scale and financial constraints.</p>
       </div>
 
+      <!-- 3D Interactive Farm Profile Parcel Twin (WebGL) -->
+      <div id="farm3d-stage-mount" class="w-full min-h-[340px] sm:min-h-[390px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-400/35"></div>
+
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Land size -->
         <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-slate-900 shadow-xs">
@@ -5246,8 +5249,30 @@ function renderFarmStepView(container) {
   `;
 
   bindFarmStepListeners();
+  syncStep4Farm3DStage();
   setupVoiceInput("input-farm-land", "mic-farm-land");
   setupVoiceInput("input-farm-budget", "mic-farm-budget");
+}
+
+async function syncStep4Farm3DStage() {
+  const mountEl = document.getElementById("farm3d-stage-mount");
+  if (!mountEl) return;
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitFarm3D || (typeof window !== "undefined" ? window.mountAgroProfitFarm3D : null);
+    if (typeof mountFn === "function" && document.getElementById("farm3d-stage-mount")) {
+      mountFn(mountEl, {
+        data: {
+          landAcres: Number(farmContext.land_acres || 2.0),
+          budgetInr: Number(farmContext.budget_inr || 65000),
+          irrigation: String(farmContext.irrigation || "drip"),
+          season: String(farmContext.season || "Rabi")
+        }
+      });
+    }
+  } catch (err) {
+    console.warn("3D Farm Profile stage error:", err);
+  }
 }
 
 function bindFarmStepListeners() {
@@ -5261,11 +5286,14 @@ function bindFarmStepListeners() {
     inLand.oninput = () => {
       farmContext.land_acres = parseFloat(inLand.value) || 1.0;
       slLand.value = farmContext.land_acres;
+      updateFarmTelemetryStrip();
+      syncStep4Farm3DStage();
     };
     slLand.oninput = () => {
       farmContext.land_acres = parseFloat(slLand.value);
       inLand.value = farmContext.land_acres;
       updateFarmTelemetryStrip();
+      syncStep4Farm3DStage();
     };
   }
 
@@ -5274,11 +5302,13 @@ function bindFarmStepListeners() {
       farmContext.budget_inr = parseFloat(inBud.value) || 20000;
       slBud.value = farmContext.budget_inr;
       updateFarmTelemetryStrip();
+      syncStep4Farm3DStage();
     };
     slBud.oninput = () => {
       farmContext.budget_inr = parseFloat(slBud.value);
       inBud.value = farmContext.budget_inr;
       updateFarmTelemetryStrip();
+      syncStep4Farm3DStage();
     };
   }
 
@@ -5286,6 +5316,7 @@ function bindFarmStepListeners() {
     selIrr.onchange = () => {
       farmContext.irrigation = selIrr.value;
       updateFarmTelemetryStrip();
+      syncStep4Farm3DStage();
     };
   }
 
@@ -5294,6 +5325,7 @@ function bindFarmStepListeners() {
     selSeason.onchange = () => {
       farmContext.season = selSeason.value;
       recommendData = null;
+      syncStep4Farm3DStage();
     };
   }
 }
@@ -5330,6 +5362,9 @@ function renderRotationStepView(container) {
         <p class="text-xs text-slate-600 mt-0.5">Select previous standing crop to adjust available nutrients and prevent pathogen cycles.</p>
       </div>
 
+      <!-- 3D Interactive Last Crop Wall (WebGL) -->
+      <div id="lastcrop3d-stage-mount" class="w-full min-h-[340px] sm:min-h-[390px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-400/35"></div>
+
       <div class="space-y-3">
         <label class="block text-xs font-bold text-slate-800 uppercase tracking-wider">${t.lbl_select_previous}</label>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="rotation-crop-chips">
@@ -5344,13 +5379,45 @@ function renderRotationStepView(container) {
     </div>
   `;
 
+  const applySelectedPreviousCrop = (cropKey) => {
+    farmContext.previous_crop = cropKey;
+    document.querySelectorAll(".rotation-chip").forEach(chip => {
+      const isSelected = chip.getAttribute("data-crop") === cropKey;
+      chip.className = `rotation-chip p-3.5 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center justify-center gap-2 ${isSelected ? 'bg-emerald-700 text-white border-emerald-800 shadow-md ring-2 ring-emerald-500/50' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100'}`;
+      const labelSpan = chip.querySelector("span:last-child");
+      if (labelSpan) {
+        labelSpan.className = `text-[11px] font-bold leading-tight ${isSelected ? 'text-white' : 'text-slate-800'}`;
+      }
+    });
+    syncStep5LastCrop3DStage(cropsList, applySelectedPreviousCrop);
+  };
+
   document.querySelectorAll(".rotation-chip").forEach(btn => {
-    btn.onclick = () => {
-      farmContext.previous_crop = btn.getAttribute("data-crop");
-      container.dataset.rendered = "false";
-      renderRotationStepView(container);
-    };
+    btn.onclick = () => applySelectedPreviousCrop(btn.getAttribute("data-crop"));
   });
+
+  syncStep5LastCrop3DStage(cropsList, applySelectedPreviousCrop);
+}
+
+async function syncStep5LastCrop3DStage(cropsList, onSelectCrop) {
+  const mountEl = document.getElementById("lastcrop3d-stage-mount");
+  if (!mountEl) return;
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitLastCrop3D || (typeof window !== "undefined" ? window.mountAgroProfitLastCrop3D : null);
+    if (typeof mountFn === "function" && document.getElementById("lastcrop3d-stage-mount")) {
+      const locLabel = farmContext.village ? `${farmContext.village}, ${farmContext.district || 'Karnataka'}` : (farmContext.display_name || 'Karnataka');
+      const summary = `${locLabel} · ${Number(farmContext.land_acres || 2).toFixed(1)} Acres · ₹${Number(farmContext.budget_inr || 65000).toLocaleString()} · ${farmContext.irrigation || 'drip'} · ${farmContext.soil_type || 'Red Loam'}`;
+      mountFn(mountEl, {
+        crops: cropsList,
+        selectedCropKey: farmContext.previous_crop || "gram",
+        contextSummary: summary,
+        onSelectCrop
+      });
+    }
+  } catch (err) {
+    console.warn("3D Last Crop stage error:", err);
+  }
 }
 
 // ============================================================================
@@ -6320,6 +6387,9 @@ async function renderStep7MarketVerificationView(container) {
         </div>
       </div>
 
+      <!-- 3D Interactive Market Price Towers & AI Verification Core (WebGL) -->
+      <div id="step7-3d-stage-mount" class="w-full min-h-[380px] sm:min-h-[430px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-400/35"></div>
+
       <!-- SECTION 1: Recommended Crops 30-Day Market Price History (Crisp White Card) -->
       <section class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6 text-slate-900">
         <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 pb-4">
@@ -6517,8 +6587,46 @@ async function renderStep7MarketVerificationView(container) {
 
   bindStep7Listeners(container);
   renderStep7ComparisonChart(crops);
-  fetchStep7LLMStatus();
+  syncStep7Market3DStage();
+  fetchStep7LLMStatus().then(() => syncStep7Market3DStage());
   container.dataset.rendered = "true";
+}
+
+async function syncStep7Market3DStage() {
+  const mountEl = document.getElementById("step7-3d-stage-mount");
+  if (!mountEl) return;
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitMarket3D || (typeof window !== "undefined" ? window.mountAgroProfitMarket3D : null);
+    if (typeof mountFn === "function" && document.getElementById("step7-3d-stage-mount")) {
+      const crops = step7PriceData && Array.isArray(step7PriceData.crops) ? step7PriceData.crops : [];
+      const mandiName = step7PriceData ? step7PriceData.mandi_name : "Yeshwanthpur APMC Main Market Yard (Bengaluru Urban)";
+      const greetingMsg = step7VerificationHistory.length > 0 ? step7VerificationHistory[step7VerificationHistory.length - 1].text : "";
+      mountFn(mountEl, {
+        crops,
+        mandiName,
+        llmStatus: {
+          connected: Boolean(step7LLMStatus.connected),
+          provider_name: step7LLMStatus.provider_name || "Local Agronomic Verification Engine",
+          greeting: greetingMsg
+        },
+        onQuickChip: (txt) => {
+          const inp = document.getElementById("input-step7-msg");
+          const form = document.getElementById("form-step7-verify");
+          if (inp && form) {
+            inp.value = txt;
+            form.dispatchEvent(new Event("submit", { cancelable: true }));
+          }
+        },
+        onChooseUpload: () => {
+          document.getElementById("btn-step7-choose-upload")?.click();
+        },
+        onPrint: () => window.print()
+      });
+    }
+  } catch (err) {
+    console.warn("3D Market Verification stage error:", err);
+  }
 }
 
 function renderStep7ComparisonChart(crops) {
