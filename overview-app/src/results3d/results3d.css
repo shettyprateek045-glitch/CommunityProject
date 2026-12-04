@@ -7,6 +7,32 @@
   color: #ffffff !important;
 }
 
+#app .results3d-root .bg-leaf {
+  background-color: #a3e635 !important;
+  color: #022c22 !important;
+}
+
+#app .results3d-root .text-leaf {
+  color: #a3e635 !important;
+}
+
+#app .results3d-root .text-amber-300 {
+  color: #fcd34d !important;
+}
+
+#app .results3d-root .text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+
+#app .results3d-root .text-white {
+  color: #ffffff !important;
+}
+
+#app .results3d-root .grid > div {
+  background: transparent !important;
+  border: none !important;
+}
+
 .results3d-root .font-heading {
   font-family: 'Instrument Serif', serif !important;
 }

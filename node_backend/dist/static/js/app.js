@@ -458,6 +458,23 @@ let weather5YrData = null;
 let weather5YrLoading = false;
 let weather5YrError = null;
 let weather5YrActiveTab = 'rainfall';
+let step3LastFertPlan = null;
+let step3FertDropSeq = 0;
+let _agro3dModulePromise = null;
+
+async function ensureAgro3DWidgetLoaded() {
+  if (!document.getElementById("results3d-widget-css")) {
+    const link = document.createElement("link");
+    link.id = "results3d-widget-css";
+    link.rel = "stylesheet";
+    link.href = "/static/results3d/results3d-widget.css?v=58.0";
+    document.head.appendChild(link);
+  }
+  if (!_agro3dModulePromise) {
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=58.0");
+  }
+  return await _agro3dModulePromise;
+}
 
 // Cached API responses
 let weatherData = null;
@@ -3535,6 +3552,13 @@ async function renderWeatherStepView(container) {
   const pastRain = weatherData.past_7d_rainfall_actual !== undefined ? weatherData.past_7d_rainfall_actual : 0;
   const nextRain = weatherData.forecast_7d_rainfall !== undefined ? weatherData.forecast_7d_rainfall : (weatherData.rainfall_7d_total || 0);
 
+  if (typeof window.unmountAgroProfitWeather3D === "function") {
+    ["weather3d-monthly-mount", "weather3d-5yr-mount"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) try { window.unmountAgroProfitWeather3D(el); } catch (_e) {}
+    });
+  }
+
   container.innerHTML = `
     <!-- Step 2: Clean Modern White Container -->
     <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6 text-slate-900">
@@ -3748,9 +3772,7 @@ async function renderWeatherStepView(container) {
           <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">${t.heading_historical_climate}</h3>
           <span class="text-xs text-slate-500 font-semibold">Annual Est: <strong class="text-slate-800">${(weatherData.annual_rainfall_estimate || 850).toFixed(0)} mm</strong></span>
         </div>
-        <div class="h-56 w-full rounded-2xl border border-slate-200 p-3 bg-slate-50">
-          <canvas id="chart-climate-canvas"></canvas>
-        </div>
+        <div id="weather3d-monthly-mount" class="w-full h-[340px] sm:h-[380px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-500/30"></div>
       </div>
 
       <!-- 5-Year Historical Weather Analysis (2021–2025) -->
@@ -3781,7 +3803,7 @@ async function renderWeatherStepView(container) {
         </div>
 
         <!-- Chart Container with Loading/Error states -->
-        <div id="container-5yr-chart-body" class="rounded-2xl border border-slate-200 p-4 bg-slate-50 min-h-[300px] flex flex-col justify-center">
+        <div id="container-5yr-chart-body" class="rounded-2xl border border-slate-200 p-2 sm:p-3 bg-slate-50 min-h-[340px] flex flex-col justify-center">
           ${weather5YrLoading ? `
             <div class="py-16 text-center space-y-3">
               <div class="text-3xl text-emerald-600 animate-spin"><i class="fa-solid fa-spinner"></i></div>
@@ -3797,9 +3819,7 @@ async function renderWeatherStepView(container) {
               </button>
             </div>
           ` : `
-            <div class="h-64 sm:h-72 w-full">
-              <canvas id="chart-5yr-weather-canvas"></canvas>
-            </div>
+            <div id="weather3d-5yr-mount" class="w-full h-[350px] sm:h-[390px] rounded-2xl overflow-hidden bg-[#031109]"></div>
           `}
         </div>
 
@@ -3892,50 +3912,69 @@ async function renderWeatherStepView(container) {
   render5YearWeatherChart();
 }
 
-function renderClimateChart(data) {
-  const canvas = document.getElementById("chart-climate-canvas");
-  if (!canvas || !data || typeof Chart === 'undefined') return;
-
-  if (climateChartInstance) {
-    climateChartInstance.destroy();
+function normalizeMonthlyClimateFor3D(data) {
+  const defaultMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const raw = Array.isArray(data) ? data : (weatherData && Array.isArray(weatherData.monthly_climate_12m) ? weatherData.monthly_climate_12m : []);
+  if (!raw.length) {
+    return defaultMonths.map((m, i) => ({
+      month: m,
+      rainfall_mm: [2, 0, 5, 5, 85, 105, 95, 190, 128, 97, 68, 5][i],
+      temp_c: [23.5, 25.8, 28.9, 31.5, 31.2, 27.8, 26.2, 25.9, 26.4, 26.5, 24.8, 23.2][i]
+    }));
   }
-
-  climateChartInstance = new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels: data.map(d => d.month),
-      datasets: [
-        {
-          label: 'Rainfall (mm)',
-          data: data.map(d => (d.rain_mm !== undefined ? d.rain_mm : (d.rainfall_mm !== undefined ? d.rainfall_mm : 0))),
-          backgroundColor: '#3b82f6',
-          borderRadius: 4,
-          yAxisID: 'y'
-        },
-        {
-          label: 'Avg Temp (°C)',
-          data: data.map(d => (d.temp_avg !== undefined ? d.temp_avg : (d.temp_c !== undefined ? d.temp_c : 25))),
-          borderColor: '#f59e0b',
-          backgroundColor: '#f59e0b',
-          type: 'line',
-          yAxisID: 'y1'
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 10 } } } },
-      scales: {
-        y: { type: 'linear', position: 'left', title: { display: true, text: 'Rain (mm)', font: { size: 9 } } },
-        y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Temp (°C)', font: { size: 9 } } }
-      }
-    }
-  });
+  return raw.map((d, i) => ({
+    month: d.month || defaultMonths[i] || `M${i + 1}`,
+    rainfall_mm: Number(d.rain_mm !== undefined ? d.rain_mm : (d.rainfall_mm !== undefined ? d.rainfall_mm : 0)),
+    temp_c: Number(d.temp_avg !== undefined ? d.temp_avg : (d.temp_c !== undefined ? d.temp_c : 25))
+  }));
 }
 
-function render5YearWeatherChart() {
-  const canvas = document.getElementById("chart-5yr-weather-canvas");
+async function renderClimateChart(data) {
+  const mountEl = document.getElementById("weather3d-monthly-mount");
+  if (!mountEl) return;
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitWeather3D || (typeof window !== "undefined" ? window.mountAgroProfitWeather3D : null);
+    if (typeof mountFn === "function" && document.getElementById("weather3d-monthly-mount")) {
+      mountFn(mountEl, {
+        initialMode: "monthly",
+        fiveYearTab: weather5YrActiveTab || "rainfall",
+        monthlyClimate: normalizeMonthlyClimateFor3D(data),
+        fiveYearData: weather5YrData || null,
+        heightClassName: "h-[340px] sm:h-[380px]"
+      });
+    }
+  } catch (err) {
+    console.warn("3D Monthly Weather Chart load error:", err);
+  }
+}
+
+async function render5YearWeatherChart() {
+  const mountEl = document.getElementById("weather3d-5yr-mount");
+  if (!mountEl || !weather5YrData) return;
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitWeather3D || (typeof window !== "undefined" ? window.mountAgroProfitWeather3D : null);
+    if (typeof mountFn === "function" && document.getElementById("weather3d-5yr-mount")) {
+      mountFn(mountEl, {
+        initialMode: "history",
+        fiveYearTab: weather5YrActiveTab || "rainfall",
+        monthlyClimate: normalizeMonthlyClimateFor3D(weatherData?.monthly_climate_12m),
+        fiveYearData: weather5YrData,
+        heightClassName: "h-[350px] sm:h-[390px]"
+      });
+      const step2Panel = document.getElementById("panel-step-2");
+      if (step2Panel) {
+        step2Panel.dataset.renderedCoord = `${farmContext.lat.toFixed(3)},${farmContext.lon.toFixed(3)}`;
+      }
+    }
+  } catch (err) {
+    console.warn("3D 5-Year Weather Chart load error:", err);
+  }
+}
+
+async function _unusedLegacyChartSkip() {
+  const canvas = null;
   if (!canvas || !weather5YrData || typeof Chart === 'undefined') return;
 
   if (weather5YrChartInstance) {
@@ -4165,6 +4204,9 @@ function renderSoilStepView(container) {
           </span>
         </div>
       </div>
+
+      <!-- 3D Interactive Soil & Fertilizer Lab (WebGL) -->
+      <div id="soil3d-stage-mount" class="w-full min-h-[360px] sm:min-h-[420px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-400/35"></div>
 
       <!-- ISRIC SoilGrids 2.0 Pre-Fill Card (Crisp White / Slate Card) -->
       <div id="soilgrids-preview-card" class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-slate-900 shadow-xs">
@@ -4399,10 +4441,74 @@ function renderSoilStepView(container) {
   `;
 
   bindSoilStepListeners();
+  syncStep3Soil3DStage(false);
   setupVoiceInput("input-soil-n", "mic-soil-n");
   setupVoiceInput("input-soil-p", "mic-soil-p");
   setupVoiceInput("input-soil-k", "mic-soil-k");
   setupVoiceInput("input-soil-ph", "mic-soil-ph");
+}
+
+async function syncStep3Soil3DStage(triggerDrop = false) {
+  const mountEl = document.getElementById("soil3d-stage-mount");
+  if (!mountEl) return;
+  if (triggerDrop) step3FertDropSeq += 1;
+
+  try {
+    const mod = await ensureAgro3DWidgetLoaded();
+    const mountFn = mod.mountAgroProfitSoil3D || (typeof window !== "undefined" ? window.mountAgroProfitSoil3D : null);
+    if (typeof mountFn !== "function" || !document.getElementById("soil3d-stage-mount")) return;
+
+    const nInput = parseFloat(document.getElementById("input-soil-n")?.value);
+    const pInput = parseFloat(document.getElementById("input-soil-p")?.value);
+    const kInput = parseFloat(document.getElementById("input-soil-k")?.value);
+    const phInput = parseFloat(document.getElementById("input-soil-ph")?.value);
+    const typeSelectVal = document.getElementById("input-soil-type-select")?.value;
+    const sizeVal = parseFloat(document.getElementById("input-fert-size")?.value);
+    const cropSelect = document.getElementById("select-fert-crop");
+    const targetCropLabel = cropSelect?.options?.[cropSelect.selectedIndex]?.text || cropSelect?.value || "Maize (Corn)";
+
+    const sgPh = soilgridsData && soilgridsData.soil_ph !== undefined ? Number(soilgridsData.soil_ph) : 6.8;
+    const sgSand = soilgridsData && soilgridsData.sand_pct !== undefined ? Number(soilgridsData.sand_pct) : 38;
+    const sgClay = soilgridsData && soilgridsData.clay_pct !== undefined ? Number(soilgridsData.clay_pct) : 32;
+    const sgOrg = soilgridsData && soilgridsData.organic_carbon_g_kg !== undefined ? Number(soilgridsData.organic_carbon_g_kg) : 12.4;
+    const sgClass = (soilgridsData && soilgridsData.soil_texture_class) ? String(soilgridsData.soil_texture_class) : "Clay Loam";
+
+    const soilN = Number.isFinite(nInput) ? nInput : (farmContext.soil_n !== null && farmContext.soil_n !== undefined ? Number(farmContext.soil_n) : 80);
+    const soilP = Number.isFinite(pInput) ? pInput : (farmContext.soil_p !== null && farmContext.soil_p !== undefined ? Number(farmContext.soil_p) : 40);
+    const soilK = Number.isFinite(kInput) ? kInput : (farmContext.soil_k !== null && farmContext.soil_k !== undefined ? Number(farmContext.soil_k) : 45);
+    const soilPh = Number.isFinite(phInput) ? phInput : (farmContext.soil_ph !== null && farmContext.soil_ph !== undefined ? Number(farmContext.soil_ph) : sgPh);
+    const resolvedSoilType = (typeSelectVal && typeSelectVal.trim())
+      ? typeSelectVal.trim()
+      : ((farmContext.soil_type && String(farmContext.soil_type).trim()) ? String(farmContext.soil_type).trim() : sgClass);
+
+    const comm = (step3LastFertPlan && step3LastFertPlan.commercial_fertilizers) ? step3LastFertPlan.commercial_fertilizers : {};
+    const acres = Number.isFinite(sizeVal) && sizeVal > 0 ? sizeVal : Number(farmContext.land_acres || 2.0);
+
+    mountFn(mountEl, {
+      data: {
+        lat: Number(farmContext.lat || 12.9029),
+        lon: Number(farmContext.lon || 77.5198),
+        soilType: resolvedSoilType,
+        soilPh,
+        soilN,
+        soilP,
+        soilK,
+        sandPct: sgSand,
+        clayPct: sgClay,
+        orgCarbon: sgOrg,
+        soilGridsClass: sgClass,
+        acres,
+        targetCrop: targetCropLabel,
+        ureaBags: Number(comm.urea_bags !== undefined ? comm.urea_bags : 4),
+        dapBags: Number(comm.dap_bags !== undefined ? comm.dap_bags : 2),
+        mopBags: Number(comm.mop_bags !== undefined ? comm.mop_bags : 2),
+        fymTons: Number(comm.fym_organic_tons !== undefined ? comm.fym_organic_tons : (comm.fym_tons !== undefined ? comm.fym_tons : 4)),
+        dropSeq: step3FertDropSeq
+      }
+    });
+  } catch (err) {
+    console.warn("3D Soil & Fertilizer stage load error:", err);
+  }
 }
 
 function bindSoilStepListeners() {
@@ -4443,6 +4549,7 @@ function bindSoilStepListeners() {
         if (pIn) pIn.value = farmContext.soil_p;
         if (kIn) kIn.value = farmContext.soil_k;
         updateFarmTelemetryStrip();
+        syncStep3Soil3DStage(false);
         alert("Adopted ISRIC SoilGrids estimates into soil parameters!");
       };
 
@@ -4456,15 +4563,16 @@ function bindSoilStepListeners() {
     };
   }
 
-  // Sync inputs to farmContext
+  // Sync inputs to farmContext & live 3D Soil Lab
   ["input-soil-n", "input-soil-p", "input-soil-k", "input-soil-ph"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
-      el.onchange = () => {
+      el.oninput = el.onchange = () => {
         farmContext.soil_n = parseFloat(document.getElementById("input-soil-n").value) || 85.0;
         farmContext.soil_p = parseFloat(document.getElementById("input-soil-p").value) || 45.0;
         farmContext.soil_k = parseFloat(document.getElementById("input-soil-k").value) || 42.0;
         farmContext.soil_ph = parseFloat(document.getElementById("input-soil-ph").value) || 6.8;
+        syncStep3Soil3DStage(false);
       };
     }
   });
@@ -4474,8 +4582,16 @@ function bindSoilStepListeners() {
     soilTypeSelect.onchange = () => {
       farmContext.soil_type = soilTypeSelect.value;
       updateFarmTelemetryStrip();
+      syncStep3Soil3DStage(false);
     };
   }
+
+  ["input-fert-size", "select-fert-crop"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("change", () => syncStep3Soil3DStage(false));
+    }
+  });
 
   // Soil Photo Upload handler
   const soilFileInput = document.getElementById("input-soil-file");
@@ -4593,7 +4709,8 @@ function bindSoilStepListeners() {
       reportBox.classList.remove("hidden");
     }
 
-    // Proactively compute whole-farm fertilizer plan
+    // Proactively compute whole-farm fertilizer plan & sync 3D Soil Lab
+    syncStep3Soil3DStage(false);
     setTimeout(() => {
       const calcBtn = document.getElementById("btn-run-fertilizer-calc");
       if (calcBtn) calcBtn.click();
@@ -4795,6 +4912,8 @@ function bindSoilStepListeners() {
 }
 
 function renderFertilizerPlanResults(container, plan) {
+  step3LastFertPlan = plan;
+  syncStep3Soil3DStage(true);
   const comm = plan.commercial_fertilizers || {};
   const gap = plan.nutrient_gap_kg_per_acre || {};
   const farmGap = plan.whole_farm_nutrient_gap_kg || {};
@@ -5980,15 +6099,7 @@ async function mountResults3DViewForStep6(topCrops) {
   if (!target) return;
 
   try {
-    if (!document.getElementById("results3d-widget-css")) {
-      const link = document.createElement("link");
-      link.id = "results3d-widget-css";
-      link.rel = "stylesheet";
-      link.href = "/static/results3d/results3d-widget.css?v=55.0";
-      document.head.appendChild(link);
-    }
-
-    const mod = await import("/static/results3d/results3d-widget.js?v=55.0");
+    const mod = await ensureAgro3DWidgetLoaded();
     if (!document.getElementById("results3d-mount-target")) return;
     const mountFn = mod.mountAgroProfitResults3D || (typeof window !== "undefined" ? window.mountAgroProfitResults3D : null);
     if (typeof mountFn !== "function") {

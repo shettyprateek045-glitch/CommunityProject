@@ -93,10 +93,10 @@ body {
 #panel-step-5 .bg-white,
 #step6-classic-details .bg-white,
 #panel-step-7 .bg-white,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-50,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-earth-50,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .grid > div:not(.crop-card) {
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-white:not(.results3d-root):not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-slate-50:not(.results3d-root):not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .bg-earth-50:not(.results3d-root):not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .grid > div:not(.crop-card):not(.results3d-root):not(.results3d-root *) {
   background: #ffffff !important;
   border: 1.5px solid #bbf7d0 !important;
   border-radius: 1rem !important;
@@ -107,17 +107,17 @@ body {
    ALL LETTERS CLEARLY VISIBLE: High-Contrast Dark Green & Black Typography
    ============================================================================ */
 .step-panel:not(#panel-step-3):not(#panel-step-6),
-.step-panel:not(#panel-step-3):not(#panel-step-6) * {
+.step-panel:not(#panel-step-3):not(#panel-step-6) *:not(.results3d-root):not(.results3d-root *) {
   text-shadow: none !important;
 }
 
-/* Headings: Deep, bold, crisp Forest Black/Green (excluding Step 3 dark-emerald & 3D Results) */
-.step-panel:not(#panel-step-3):not(#panel-step-6) h1,
-.step-panel:not(#panel-step-3):not(#panel-step-6) h2,
-.step-panel:not(#panel-step-3):not(#panel-step-6) h3,
-.step-panel:not(#panel-step-3):not(#panel-step-6) h4,
-.step-panel:not(#panel-step-3):not(#panel-step-6) h5,
-.step-panel:not(#panel-step-3):not(#panel-step-6) h6,
+/* Headings: Deep, bold, crisp Forest Black/Green (excluding Step 3 dark-emerald & 3D Views) */
+.step-panel:not(#panel-step-3):not(#panel-step-6) h1:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) h2:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) h3:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) h4:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) h5:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) h6:not(.results3d-root *),
 #step6-classic-details h2,
 #step6-classic-details h3,
 #step6-classic-details h4 {
@@ -127,7 +127,7 @@ body {
 }
 
 /* Labels: Big, bold, pitch dark green */
-.step-panel:not(#panel-step-3):not(#panel-step-6) label,
+.step-panel:not(#panel-step-3):not(#panel-step-6) label:not(.results3d-root *),
 #step6-classic-details label {
   font-size: 1.05rem !important;
   font-weight: 800 !important;
@@ -138,7 +138,7 @@ body {
 }
 
 /* Paragraphs & Descriptions: Deep Obsidian Slate */
-.step-panel:not(#panel-step-3):not(#panel-step-6) p,
+.step-panel:not(#panel-step-3):not(#panel-step-6) p:not(.results3d-root *),
 #step6-classic-details p {
   font-size: 1.02rem !important;
   line-height: 1.65 !important;
@@ -147,11 +147,11 @@ body {
 }
 
 /* Spans, Lists, Table cells */
-.step-panel:not(#panel-step-3):not(#panel-step-6) span:not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span),
-.step-panel:not(#panel-step-3):not(#panel-step-6) li,
-.step-panel:not(#panel-step-3):not(#panel-step-6) td,
-.step-panel:not(#panel-step-3):not(#panel-step-6) th,
-.step-panel:not(#panel-step-3):not(#panel-step-6) div:not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]),
+.step-panel:not(#panel-step-3):not(#panel-step-6) span:not(.results3d-root *):not(.step-btn span):not(button.bg-emerald-700 span):not(button.bg-emerald-800 span):not(#btn-step-next span):not(#btn-use-browser-gps span),
+.step-panel:not(#panel-step-3):not(#panel-step-6) li:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) td:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) th:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) div:not(.results3d-root):not(.results3d-root *):not([class*="bg-emerald-700"]):not([class*="bg-emerald-800"]),
 #step6-classic-details span:not(.leaf-pill),
 #step6-classic-details td,
 #step6-classic-details th {
@@ -160,26 +160,26 @@ body {
 }
 
 /* Metric numbers, bag counts, revenue figures */
-.step-panel:not(#panel-step-3):not(#panel-step-6) strong,
+.step-panel:not(#panel-step-3):not(#panel-step-6) strong:not(.results3d-root *),
 #step6-classic-details strong {
   color: #022c22 !important;
   font-weight: 900 !important;
 }
 
 /* Override any faint or washed-out classes */
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-900,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-800,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-700,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-600,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-500,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-400,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-200,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-300,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-200,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-300,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-200,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-100,
-.step-panel:not(#panel-step-3):not(#panel-step-6) .text-amber-300 {
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-900:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-800:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-700:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-600:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-500:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-slate-400:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-200:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-sky-300:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-200:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-purple-300:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-200:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-emerald-100:not(.results3d-root *),
+.step-panel:not(#panel-step-3):not(#panel-step-6) .text-amber-300:not(.results3d-root *) {
   color: #064e3b !important;
   font-weight: 700 !important;
 }
