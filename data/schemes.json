@@ -142,5 +142,25 @@
     "official_portal_url": "https://fruits.karnataka.gov.in",
     "last_verified": "2026-11-20",
     "status": "Active"
+  },
+  {
+    "id": "raitha-siri",
+    "name": "Karnataka Raitha Siri Scheme (Millet Promotion Incentive)",
+    "name_kn": "ಕರ್ನಾಟಕ ರೈತ ಸಿರಿ ಯೋಜನೆ (ಸಿರಿಧಾನ್ಯ ಪ್ರೋತ್ಸಾಹ ಧನ)",
+    "name_hi": "कर्नाटक रैथा सिरी योजना (मोटा अनाज प्रोत्साहन)",
+    "ministry": "Department of Agriculture, Government of Karnataka",
+    "category": "Millet Cash Incentive",
+    "state": "Karnataka",
+    "max_acres": 5.0,
+    "benefit": "Direct cash assistance of ₹10,000 per hectare (₹4,000/acre) via DBT for farmers cultivating Ragi, Foxtail Millet, Little Millet, and Kodo Millet.",
+    "benefit_kn": "ರಾಗಿ, ನವಣೆ, ಸಾಮೆ ಮುಂತಾದ ಸಿರಿಧಾನ್ಯ ಬೆಳೆಯುವ ರೈತರಿಗೆ ಪ್ರತಿ ಹೆಕ್ಟೇರ್‌ಗೆ ₹10,000 ನೇರ ನಗದು ಪ್ರೋತ್ಸಾಹಧನ.",
+    "benefit_hi": "रागी और मोटे अनाज उगाने वाले किसानों को प्रति हेक्टेयर ₹10,000 की सीधी नकद सहायता।",
+    "eligibility": "Karnataka farmers registered on FRUITS portal growing notified minor millets or Ragi.",
+    "eligibility_kn": "FRUITS ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ನೋಂದಾಯಿತ ಕರ್ನಾಟಕದ ಸಿರಿಧಾನ್ಯ ಬೆಳೆಗಾರರು.",
+    "eligibility_hi": "FRUITS पोर्टल पर पंजीकृत कर्नाटक के मोटे अनाज उत्पादक किसान।",
+    "portal_url": "https://raitamitra.karnataka.gov.in",
+    "official_portal_url": "https://raitamitra.karnataka.gov.in",
+    "last_verified": "2026-11-20",
+    "status": "Active"
   }
 ]

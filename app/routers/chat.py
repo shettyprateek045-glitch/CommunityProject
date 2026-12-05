@@ -34,13 +34,50 @@ class ChatAction(BaseModel):
 class ChatResponse(BaseModel):
     status: str = "success"
     reply: str
+    provider_name: str = "Local Agronomic Rule Engine"
     action: Optional[ChatAction] = None
     suggestions: List[str] = []
+
+
+def get_active_llm_provider() -> Dict[str, Any]:
+    """Resolves the configured LLM verification provider directly from environment/config."""
+    from app.config import settings
+    groq_key = (os.environ.get("GROQ_API_KEY") or settings.groq_api_key or "").strip()
+    gemini_key = (os.environ.get("GEMINI_API_KEY") or settings.gemini_api_key or "").strip()
+    openai_key = (os.environ.get("OPENAI_API_KEY") or settings.openai_api_key or "").strip()
+    if groq_key:
+        return {
+            "connected": True,
+            "provider": "groq_gpt_oss",
+            "provider_name": "Groq GPT-OSS (openai/gpt-oss-20b)",
+            "message": "Live connection active to Groq GPT-OSS (openai/gpt-oss-20b).",
+        }
+    if gemini_key:
+        return {
+            "connected": True,
+            "provider": "google_gemini",
+            "provider_name": "Google Gemini (gemini-1.5-flash)",
+            "message": "Live connection active to Google Gemini API.",
+        }
+    if openai_key:
+        return {
+            "connected": True,
+            "provider": "openai",
+            "provider_name": "OpenAI (gpt-4o-mini)",
+            "message": "Live connection active to OpenAI API.",
+        }
+    return {
+        "connected": False,
+        "provider": "local_engine",
+        "provider_name": "Local Agronomic Rule Engine",
+        "message": "Operating in Local Agronomic Rule Engine mode. Configure GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in .env for cloud inference.",
+    }
+
 
 SYSTEM_PROMPT_TEMPLATE = """You are "Krishi Mitra" (ಕೃಷಿ ಮಿತ್ರ), a friendly, expert agronomy and agricultural planning AI assistant for the Farmer Decision Dashboard.
 
 WEBSITE OVERVIEW & WORKFLOW:
-The application is a precision agricultural decision platform running 6 sequential planning steps:
+The application is a precision agricultural decision platform running 7 sequential planning steps:
 1. Location: Pinpoint field using GPS or map pinning. Automatically detects reverse-geocoded village, district, state, and coordinates.
 2. Weather: Real-time satellite micro-climate from Open-Meteo, 7-day FAO-56 irrigation scheduler, 12-month climate baseline, and 5-Year Historical Weather Analysis (2021-2025) with monthly rainfall/temp charts and extreme trends.
 3. Soil & Fertilizer: Soil test entry (N, P, K, pH) or AI mobile soil photo scanner with automatic nutrient estimation, plus custom fertilizer calculator (Urea, DAP, MOP bag counts and split-dosage formula).
@@ -173,11 +210,12 @@ def generate_intelligent_fallback_response(query: str, lang: str, context: Optio
         return reply, action, ["Which fertilizer for maize?", "Share my result", "Open history"]
 
     # 10. Connection / Identity / Greeting
-    if any(k in q for k in ["hi", "hello", "hey", "gpt", "chatgpt", "gemini", "connected", "have you connected", "are you connected", "who are you", "ಹಾಯ್", "ನಮಸ್ಕಾರ", "ಸಂಪರ್ಕ"]):
+    if any(k in q for k in ["hi", "hello", "hey", "gpt", "chatgpt", "gemini", "groq", "connected", "have you connected", "are you connected", "who are you", "ಹಾಯ್", "ನಮಸ್ಕಾರ", "ಸಂಪರ್ಕ"]):
+        active_prov = get_active_llm_provider()["provider_name"]
         if is_kn:
-            reply = "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ Krishi Mitra AI ಕೃಷಿ ಸಹಾಯಕ. ಪ್ರಸ್ತುತ ಸ್ಥಳೀಯ ಕೃಷಿ ಇಂಟೆಲಿಜೆನ್ಸ್ ಮೋಡ್‌ನಲ್ಲಿದ್ದೇನೆ. ಲೈವ್ Google Gemini ಅಥವಾ ChatGPT ಗೆ ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ .env ಫೈಲ್‌ನಲ್ಲಿ GEMINI_API_KEY ಅಥವಾ OPENAI_API_KEY ಸೇರಿಸಿ ಸರ್ವರ್ ರೀಸ್ಟಾರ್ಟ್ ಮಾಡಿ."
+            reply = f"ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ Krishi Mitra AI ಕೃಷಿ ಸಹಾಯಕ. ಸಕ್ರಿಯ ಪೂರೈಕೆದಾರ: {active_prov}."
         else:
-            reply = "Hello! I am your Krishi Mitra AI Agronomic Assistant. Currently operating on the local Agronomic Intelligence Engine (offline mode). To connect live to Google Gemini or OpenAI ChatGPT, simply add GEMINI_API_KEY or OPENAI_API_KEY in your .env file and restart."
+            reply = f"Hello! I am Krishi Mitra, your agronomic assistant. Active provider: {active_prov}."
         return reply, None, ["What is the weather this week?", "Show last year's rainfall", "Which fertilizer for maize?"]
 
     # 11. Uncertain / Consult Agricultural Officer Fallback
@@ -233,7 +271,7 @@ async def api_assistant(req: ChatRequest):
                     data = res.json()
                     text = data["choices"][0]["message"]["content"].strip()
                     _, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
-                    return ChatResponse(reply=text, action=action, suggestions=suggestions)
+                    return ChatResponse(reply=text, provider_name="Groq GPT-OSS (openai/gpt-oss-20b)", action=action, suggestions=suggestions)
         except Exception as e:
             print(f"[ASSISTANT GROQ ERROR] {e}")
 
@@ -251,7 +289,7 @@ async def api_assistant(req: ChatRequest):
                     data = res.json()
                     text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
                     _, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
-                    return ChatResponse(reply=text, action=action, suggestions=suggestions)
+                    return ChatResponse(reply=text, provider_name="Google Gemini (gemini-1.5-flash)", action=action, suggestions=suggestions)
         except Exception as e:
             print(f"[ASSISTANT GEMINI ERROR] {e}")
 
@@ -277,13 +315,13 @@ async def api_assistant(req: ChatRequest):
                     data = res.json()
                     text = data["choices"][0]["message"]["content"].strip()
                     _, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
-                    return ChatResponse(reply=text, action=action, suggestions=suggestions)
+                    return ChatResponse(reply=text, provider_name="OpenAI (gpt-4o-mini)", action=action, suggestions=suggestions)
         except Exception as e:
             print(f"[ASSISTANT OPENAI ERROR] {e}")
 
     # Fallback to Agronomic Knowledge Engine
     reply, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
-    return ChatResponse(reply=reply, action=action, suggestions=suggestions)
+    return ChatResponse(reply=reply, provider_name=get_active_llm_provider()["provider_name"], action=action, suggestions=suggestions)
 
 class VerificationRequest(BaseModel):
     message: Optional[str] = "Verify the recommended crops and 30-day market prices"
@@ -306,45 +344,15 @@ class VerificationResponse(BaseModel):
 
 @router.get("/verify/status")
 async def api_verify_status():
-    """Returns the live connection status of Google Gemini / OpenAI ChatGPT models."""
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if groq_key:
-        return {
-            "connected": True,
-            "provider": "groq_gpt_oss",
-            "provider_name": "Groq GPT-OSS (openai/gpt-oss-20b)",
-            "message": "Live ultra-fast connection active to Groq GPT-OSS engine."
-        }
-    elif gemini_key:
-        return {
-            "connected": True,
-            "provider": "google_gemini",
-            "provider_name": "Google Gemini 1.5 Flash",
-            "message": "Live connection active to Google Gemini API."
-        }
-    elif openai_key:
-        return {
-            "connected": True,
-            "provider": "openai_chatgpt",
-            "provider_name": "OpenAI ChatGPT (gpt-4o-mini)",
-            "message": "Live connection active to OpenAI ChatGPT API."
-        }
-    else:
-        return {
-            "connected": False,
-            "provider": "local_engine",
-            "provider_name": "Local Agronomic Verification Engine",
-            "message": "Local mode. Set GEMINI_API_KEY or OPENAI_API_KEY in .env for live cloud LLM."
-        }
+    """Returns the active configured LLM/verification provider straight from config/.env."""
+    return get_active_llm_provider()
 
 @router.post("/verify/agent", response_model=VerificationResponse)
 async def api_verify_agent(req: VerificationRequest):
     """
     POST /api/verify/agent:
-    Step 7 AI Verification Agent connecting to Groq (openai/gpt-oss-20b), Google Gemini or OpenAI ChatGPT,
-    with multi-modal text, voice, and document/photo upload capabilities.
+    Step 7 Verification Agent delegating to the configured provider in .env/config
+    with fallback to the deterministic Local Agronomic Rule Engine.
     """
     is_kn = (req.lang == "kn")
     user_msg = (req.message or "").strip()
@@ -544,42 +552,29 @@ Answer in {'Kannada' if is_kn else 'English'}. Keep your answer concise (under 9
     ]) and not any(k in q_lower for k in ["price", "mandi", "fertilizer", "yield", "rate", "cost"])
 
     if is_greeting_or_status:
+        active_info = get_active_llm_provider()
         if openai_error_detail and "credit" in openai_error_detail.lower():
             if is_kn:
                 reply_txt = (
-                    f"ನಿಮ್ಮ OpenAI ChatGPT ಕೀಯನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಸಂಪರ್ಕಿಸಲಾಗಿದೆ!\n\n"
-                    f"ಆದರೆ ನಿಮ್ಮ OpenAI ಖಾತೆಯಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಮುಗಿದಿದೆ (HTTP 429: credit_balance_exhausted).\n\n"
-                    f"ಪರಿಹಾರ:\n"
-                    f"1. OpenAI ಬಿಲ್ಲಿಂಗ್‌ನಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಸೇರಿಸಿ (platform.openai.com/settings/organization/billing), ಅಥವಾ\n"
-                    f"2. ಸಂಪೂರ್ಣ ಉಚಿತ Google Gemini ಕೀಯನ್ನು ಬಳಸಿ (aistudio.google.com/app/apikey).\n\n"
-                    f"ಪ್ರಸ್ತುತ, ಸ್ಥಳೀಯ ಕೃಷಿ ಪರಿಶೀಲನಾ ಎಂಜಿನ್ ಸಕ್ರಿಯವಾಗಿದ್ದು {top_name} ಬೆಳೆ ಮತ್ತು 30 ದಿನಗಳ ಮಂಡಿ ಧಾರಣೆಯನ್ನು ನಿಖರವಾಗಿ ಪರಿಶೀಲಿಸುತ್ತಿದೆ!"
+                    f"ನಿಮ್ಮ OpenAI ಖಾತೆಯಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಮಿತಿ ಮುಗಿದಿದೆ (HTTP 429). "
+                    f"ಪ್ರಸ್ತುತ ಸಕ್ರಿಯ ಪೂರೈಕೆದಾರ: Local Agronomic Rule Engine ({top_name} ಮತ್ತು 30 ದಿನಗಳ ಮಂಡಿ ಧಾರಣೆ ಪರಿಶೀಲನೆ)."
                 )
             else:
                 reply_txt = (
-                    f"OpenAI ChatGPT API Key Connected Successfully!\n\n"
-                    f"However, OpenAI returned a quota limitation (HTTP 429: Credit balance exhausted):\n"
-                    f"\"{openai_error_detail}\"\n\n"
-                    f"Next Steps to activate live responses:\n"
-                    f"• Option 1: Add credits to your OpenAI account at https://platform.openai.com/settings/organization/billing\n"
-                    f"• Option 2: Use a 100% free Google Gemini key from https://aistudio.google.com/app/apikey (generous free tier, no credit card required).\n\n"
-                    f"In the meantime, the Local Agronomic Intelligence Engine is actively verifying your recommended crop ({top_name}) and 30-day Mandi market price trends!"
+                    f"OpenAI returned HTTP 429 credit limit. Fallback provider active: Local Agronomic Rule Engine "
+                    f"(actively validating {top_name} and 30-day Mandi trends)."
                 )
         elif is_kn:
             reply_txt = (
-                f"ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ AI ಕೃಷಿ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನಾ ಸಹಾಯಕ.\n\n"
-                f"ಸಂಪರ್ಕ ಸ್ಥಿತಿ: ಪ್ರಸ್ತುತ ಸ್ಥಳೀಯ ಕೃಷಿ ಇಂಟೆಲಿಜೆನ್ಸ್ ಎಂಜಿನ್ (ಆಫ್‌ಲೈನ್ ಮೋಡ್) ನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದ್ದೇನೆ. "
-                f"ಲೈವ್ Google Gemini ಅಥವಾ ChatGPT ಗೆ ಸಂಪರ್ಕಿಸಲು ನಿಮ್ಮ .env ಫೈಲ್‌ನಲ್ಲಿ GEMINI_API_KEY ಅಥವಾ OPENAI_API_KEY ಸೇರಿಸಿ ಸರ್ವರ್ ರೀಸ್ಟಾರ್ಟ್ ಮಾಡಿ.\n\n"
-                f"ಪ್ರಸ್ತುತ, ನಾನು {top_name} ಬೆಳೆಯ ಸೂಕ್ತತೆ, 30 ದಿನಗಳ ಮಂಡಿ ಧಾರಣೆ (₹{cur_p:,.0f} vs ₹{prev_p:,.0f}) ಮತ್ತು ನೀವು ಅಪ್‌ಲೋಡ್ ಮಾಡುವ ಫೋಟೋಗಳನ್ನು ನಿಖರವಾಗಿ ಪರಿಶೀಲಿಸಬಲ್ಲೆ!"
+                f"ನಮಸ್ಕಾರ! ನಾನು ಕೃಷಿ ಮಿತ್ರ (Krishi Mitra) ಪರಿಶೀಲನಾ ಸಹಾಯಕ. "
+                f"ಸಕ್ರಿಯ ಪೂರೈಕೆದಾರ: {active_info['provider_name']}. "
+                f"ನಿಮ್ಮ {top_name} ಬೆಳೆಯ ಸೂಕ್ತತೆ ಮತ್ತು ₹{cur_p:,.0f}/ಕ್ವಿಂಟಾಲ್ (30 ದಿನಗಳ ಹಿಂದೆ ₹{prev_p:,.0f}) ಧಾರಣೆಯನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇನೆ."
             )
         else:
             reply_txt = (
-                f"Hello! I am your AI Agronomic & Market Verification Agent.\n\n"
-                f"Connection Status: Currently operating on the built-in Local Agronomic Intelligence Engine (Offline Mode) because GEMINI_API_KEY or OPENAI_API_KEY is not yet configured in your .env file.\n\n"
-                f"To connect me live to Google Gemini or OpenAI ChatGPT:\n"
-                f"1. Open the .env file in your project folder\n"
-                f"2. Add your GEMINI_API_KEY or OPENAI_API_KEY\n"
-                f"3. Restart the server.\n\n"
-                f"Even in local engine mode, I can verify your recommended crop ({top_name}), analyze 30-day Mandi market price trends (₹{cur_p:,.0f}/qtl vs ₹{prev_p:,.0f}/qtl), and inspect uploaded farm photos!"
+                f"Namaskara! I am Krishi Mitra, your agronomic & market verification assistant. "
+                f"Configured provider: {active_info['provider_name']}. "
+                f"Actively validating {top_name} suitability and 30-day Mandi trends (₹{cur_p:,.0f}/qtl vs ₹{prev_p:,.0f}/qtl)."
             )
     else:
         if is_kn:
@@ -600,7 +595,7 @@ Answer in {'Kannada' if is_kn else 'English'}. Keep your answer concise (under 9
         reply=reply_txt,
         is_connected=False,
         connection_status="LOCAL_ENGINE",
-        model_name="AI Verification Agent",
+        model_name=get_active_llm_provider()["provider_name"],
         price_validation={
             "crop": top_name,
             "current_price": cur_p,

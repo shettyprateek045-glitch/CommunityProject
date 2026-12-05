@@ -118,6 +118,7 @@ class RecommendRequest(BaseModel):
     soil_ph: Optional[float] = Field(default=6.5)
     soil_type: Optional[str] = Field(default="Clay Loam")
     previous_crop: Optional[str] = None
+    season: Optional[str] = None
     state: Optional[str] = "Karnataka"
     district: Optional[str] = "Bengaluru"
     temperature: Optional[float] = None
@@ -125,14 +126,28 @@ class RecommendRequest(BaseModel):
     rainfall: Optional[float] = None
     hist_5yr_rainfall: Optional[float] = None
     hist_5yr_temp: Optional[float] = None
-    w_suit: Optional[float] = 0.40
-    w_profit: Optional[float] = 0.40
+    w_suit: Optional[float] = 0.45
+    w_profit: Optional[float] = 0.35
     w_risk: Optional[float] = 0.20
 
     @model_validator(mode="before")
     @classmethod
     def sanitize_null_inputs(cls, data: Any) -> Any:
         if isinstance(data, dict):
+            # Sync land_acres <-> acres BEFORE applying defaults so neither overwrites the other with 3.0
+            raw_land = data.get("land_acres")
+            raw_acres = data.get("acres")
+            if raw_land is not None and raw_land != "" and (raw_acres is None or raw_acres == ""):
+                try:
+                    data["acres"] = float(raw_land)
+                except Exception:
+                    pass
+            elif raw_acres is not None and raw_acres != "" and (raw_land is None or raw_land == ""):
+                try:
+                    data["land_acres"] = float(raw_acres)
+                except Exception:
+                    pass
+
             defaults = {
                 "soil_n": 85.0,
                 "soil_p": 45.0,
@@ -151,12 +166,6 @@ class RecommendRequest(BaseModel):
             for k, def_v in defaults.items():
                 if data.get(k) is None or data.get(k) == "":
                     data[k] = def_v
-            # Normalize acres vs land_acres
-            if data.get("acres") and (not data.get("land_acres") or data.get("land_acres") == 3.0):
-                try:
-                    data["land_acres"] = float(data["acres"])
-                except Exception:
-                    pass
         return data
 
 class FertilizerAdviceItem(BaseModel):
@@ -211,6 +220,11 @@ class CropRecommendationItem(BaseModel):
     historical_prices: List[HistoricalPriceItem]
     price_source: str
     composite_score: float = 0.0
+    factor_importance: Optional[Dict[str, float]] = None
+    shap_contributions: Optional[List[Dict[str, Any]]] = None
+    shap_method: Optional[str] = None
+    reasons_kn: Optional[List[str]] = None
+    reasons_hi: Optional[List[str]] = None
 
 class AlternativeCropItem(BaseModel):
     crop: str
@@ -236,8 +250,11 @@ class RecommendResponse(BaseModel):
     all_candidates_count: int
     total_evaluated: int
     excluded_by_budget: List[Dict[str, Any]]
+    policy_excluded: Optional[List[Dict[str, Any]]] = []
     excluded_count: int
     weights_used: Dict[str, float]
+    formula_display: Optional[str] = "Final Score = 0.45(Agronomic Suitability) + 0.35(Net Profit Potential) - 0.20(Water & Climate Risk)"
+    why_rank1_beat_rank2: Optional[Dict[str, Any]] = None
     explainability: List[ExplainabilityFeatureItem]
     inputs_summary: Dict[str, Any]
     run_id: Optional[int] = None

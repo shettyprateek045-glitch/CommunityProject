@@ -54,6 +54,70 @@ def load_economics_and_prices():
         _CACHED_PRICE_DF = pd.read_csv("data/prices.csv")
     return _CACHED_ECO_DF.copy(), _CACHED_PRICE_DF.copy()
 
+_FEAT_LABELS = {
+    "N": "Nitrogen (N)",
+    "P": "Phosphorus (P)",
+    "K": "Potassium (K)",
+    "temperature": "Temperature",
+    "humidity": "Humidity",
+    "ph": "Soil pH",
+    "rainfall": "Rainfall",
+}
+
+
+def compute_rf_tree_contributions(
+    rf_model: Any,
+    input_row: pd.DataFrame,
+    classes: List[str],
+    crop_id: str,
+) -> Optional[List[Dict[str, Any]]]:
+    """
+    Computes exact tree-path probability contributions (Tree SHAP / Sabbas decomposition)
+    for crop_id across all decision trees in the RandomForest.
+    """
+    if rf_model is None or not hasattr(rf_model, "estimators_"):
+        return None
+    norm_classes = [str(c).lower().strip() for c in classes]
+    if crop_id not in norm_classes:
+        return None
+    cls_idx = norm_classes.index(crop_id)
+    feat_names = list(input_row.columns)
+    x_arr = input_row.to_numpy(dtype=np.float32)
+    totals = np.zeros(len(feat_names), dtype=np.float64)
+
+    for est in rf_model.estimators_:
+        tree = est.tree_
+        node_indicator = tree.decision_path(x_arr)
+        nodes = node_indicator.indices[node_indicator.indptr[0]:node_indicator.indptr[1]]
+        vals = tree.value  # (n_nodes, 1, n_classes)
+        for pos in range(len(nodes) - 1):
+            parent = int(nodes[pos])
+            child = int(nodes[pos + 1])
+            feat_idx = int(tree.feature[parent])
+            if feat_idx < 0:
+                continue
+            p_sum = float(np.sum(vals[parent][0])) or 1.0
+            c_sum = float(np.sum(vals[child][0])) or 1.0
+            p_prob = float(vals[parent][0][cls_idx]) / p_sum
+            c_prob = float(vals[child][0][cls_idx]) / c_sum
+            totals[feat_idx] += (c_prob - p_prob)
+
+    n_trees = max(1, len(rf_model.estimators_))
+    means = (totals / n_trees) * 100.0
+    out = []
+    for i, f_name in enumerate(feat_names):
+        val = round(float(means[i]), 2)
+        out.append({
+            "feature": f_name,
+            "label": _FEAT_LABELS.get(f_name, f_name),
+            "input_value": round(float(x_arr[0][i]), 1),
+            "contribution_pct": val,
+            "direction": "positive" if val >= 0 else "negative",
+        })
+    out.sort(key=lambda d: abs(d["contribution_pct"]), reverse=True)
+    return out
+
+
 def compute_farmer_recommendations(
     land_acres: float = 3.0,
     soil_n: float = 85.0,
@@ -67,8 +131,8 @@ def compute_farmer_recommendations(
     temp_c: float = 26.5,
     humidity: float = 65.0,
     rainfall_annual: float = 950.0,
-    w_suit: float = 0.40,
-    w_profit: float = 0.40,
+    w_suit: float = 0.45,
+    w_profit: float = 0.35,
     w_risk: float = 0.20,
     lat: float = 12.9716,
     lon: float = 77.5946,
@@ -76,7 +140,8 @@ def compute_farmer_recommendations(
     district: str = "Bengaluru",
     alerts: list = None,
     hist_5yr_rain: Optional[float] = None,
-    hist_5yr_temp: Optional[float] = None
+    hist_5yr_temp: Optional[float] = None,
+    season_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Computes recommendations across 3 sections:
@@ -149,21 +214,23 @@ def compute_farmer_recommendations(
         rf_relative = suit_score / max(0.01, max_prob)
         final_suit_score = (rf_relative * 0.65) + (agro_fit * 0.35)
 
-        # Regional & Agro-Climatic Zone Check
+        # Regional, Agro-Climatic & Policy Constraint Check
         state_str = str(state).lower()
         district_str = str(district).lower()
         is_karnataka = "karnataka" in state_str or (11.5 <= float(lat) <= 18.5 and 74.0 <= float(lon) <= 78.6)
         is_bengaluru_zone = "bengaluru" in district_str or "bangalore" in district_str or (12.5 <= float(lat) <= 13.5 and 77.0 <= float(lon) <= 78.0)
 
         is_regional_mismatch = False
+        is_policy_excluded = (crop_id == "tobacco")
         if is_karnataka and crop_id in ["jute", "apple", "lentil"]:
             is_regional_mismatch = True
         elif is_bengaluru_zone and crop_id in ["jute", "apple", "cotton", "lentil"]:
             is_regional_mismatch = True
 
-        # Current Season Alignment Check
+        # Current Season Alignment Check (honors user/scenario season override when provided)
         current_month = datetime.now().month
-        current_season = "Kharif" if 6 <= current_month <= 10 else ("Rabi" if current_month in [11, 12, 1, 2, 3] else "Zaid")
+        inferred_season = "Kharif" if 6 <= current_month <= 10 else ("Rabi" if current_month in [11, 12, 1, 2, 3] else "Zaid")
+        current_season = season_override.strip().capitalize() if (season_override and season_override.strip()) else inferred_season
         crop_season_str = str(eco.get("season", "All Seasons"))
 
         if current_season in crop_season_str or "All Seasons" in crop_season_str or "Annual" in crop_season_str:
@@ -172,11 +239,11 @@ def compute_farmer_recommendations(
             final_suit_score = max(0.10, final_suit_score - 0.15)
         suitability_pct = round(final_suit_score * 100.0, 1)
 
-        # Climate Mismatch Check
+        # Strict Chilling-Hour & Temperature Mismatch Check
         is_climate_mismatch = False
-        if crop_id == "apple" and temp_c > 25.0:
+        if crop_id == "apple" and (temp_c > 20.0 or float(lat) < 27.0):
             is_climate_mismatch = True
-        elif crop_id == "wheat" and temp_c > 33.0:
+        elif crop_id == "wheat" and temp_c > 32.0:
             is_climate_mismatch = True
         elif crop_id in ["cotton", "banana", "papaya"] and temp_c < 12.0:
             is_climate_mismatch = True
@@ -406,6 +473,21 @@ def compute_farmer_recommendations(
         # Infeasible water constraint flag
         is_water_infeasible = bool(irrigation.lower() in ["none", "rainfed"] and water_need_mm >= 1100 and rainfall_annual < 800)
 
+        # Per-crop Tree SHAP / Feature Contributions
+        rf_model_obj = rf_bundle["model"] if (rf_bundle and "model" in rf_bundle) else None
+        rf_classes = list(rf_bundle["classes"]) if (rf_bundle and "classes" in rf_bundle) else []
+        tree_contribs = compute_rf_tree_contributions(rf_model_obj, input_row, rf_classes, crop_id)
+        shap_method = "RandomForest Tree Path (Exact Sabbas)"
+        if not tree_contribs:
+            shap_method = "Agronomic Deviation Model"
+            tree_contribs = [
+                {"feature": "soil", "label": "Soil NPK Match", "input_value": round(effective_n, 1), "contribution_pct": round((agro_fit - 0.5) * 40.0, 1), "direction": "positive" if agro_fit >= 0.5 else "negative"},
+                {"feature": "rainfall", "label": "Rainfall Fit", "input_value": round(rainfall_annual, 1), "contribution_pct": round((rain_fit - 0.5) * 35.0, 1), "direction": "positive" if rain_fit >= 0.5 else "negative"},
+                {"feature": "temperature", "label": "Temperature Fit", "input_value": round(temp_c, 1), "contribution_pct": round((temp_fit - 0.5) * 25.0, 1), "direction": "positive" if temp_fit >= 0.5 else "negative"},
+                {"feature": "budget", "label": "Budget Headroom", "input_value": round(float(budget_inr), 0), "contribution_pct": round((budget_ratio - 0.5) * 30.0, 1), "direction": "positive" if budget_ratio >= 0.5 else "negative"},
+                {"feature": "irrigation", "label": "Water / Irrigation", "input_value": round(irr_efficiency * 100, 0), "contribution_pct": round((irr_alignment - 0.5) * 28.0, 1), "direction": "positive" if irr_alignment >= 0.5 else "negative"},
+            ]
+
         all_candidates.append({
             "crop": crop_id,
             "crop_key": crop_id,
@@ -416,6 +498,7 @@ def compute_farmer_recommendations(
             "raw_suitability": final_suit_score,
             "climate_mismatch": is_climate_mismatch,
             "is_regional_mismatch": is_regional_mismatch,
+            "is_policy_excluded": is_policy_excluded,
             "yield_per_acre_qtl": yield_per_acre,
             "total_yield_qtl": total_yield_qtl,
             "cost_per_acre_inr": cost_per_acre,
@@ -438,6 +521,8 @@ def compute_farmer_recommendations(
                 "weather_alert_penalty": round(alert_penalty * 100, 1)
             },
             "factor_importance": factor_importance,
+            "shap_contributions": tree_contribs[:6],
+            "shap_method": shap_method,
             "break_even": break_even_data,
             "break_even_yield_qtl_ac": be_yield_qtl_ac,
             "break_even_price_inr_qtl": be_price_qtl,
@@ -478,30 +563,33 @@ def compute_farmer_recommendations(
     min_profit = min([c["net_profit_inr"] for c in all_candidates], default=0.0)
     profit_range = max(1.0, max_profit - min_profit)
 
+    # Multi-Objective Ranking Formula:
+    # Final Score = 0.45(Agronomic Suitability) + 0.35(Net Profit Potential) - 0.20(Water & Climate Risk)
     for c in all_candidates:
         norm_profit = max(0.0, (c["net_profit_inr"] - min_profit) / profit_range)
         norm_suit = c["raw_suitability"]
-        norm_safety = 1.0 - c["risk_score"]
 
-        composite = (
+        raw_composite = (
             float(w_suit) * norm_suit +
-            float(w_profit) * norm_profit +
-            float(w_risk) * norm_safety
+            float(w_profit) * norm_profit -
+            float(w_risk) * c["risk_score"]
         )
-        c["composite_score"] = round(composite * 100, 2)
+        # Normalize cleanly to [0, 100] score while preserving strict ordering
+        c["composite_score"] = round(float(np.clip((raw_composite + float(w_risk)) * (100.0 / max(0.01, float(w_suit) + float(w_profit) + float(w_risk))), 0.0, 100.0)), 2)
 
-    # Strict Hard Filtering before ranking:
-    # 1. Drop crops with suitability < 30%
-    # 2. Drop crops exceeding farmer's budget (total_cost_inr > budget_inr)
-    # 3. Drop crops with climate mismatch
-    # 4. Drop crops with water/irrigation infeasibility
-    # 5. Drop crops with regional / agro-climatic mismatch (e.g. Jute in Karnataka)
+    # Strict Post-ML Hard Filtering before ranking:
+    # 1. Drop policy-excluded crops (e.g., Tobacco)
+    # 2. Drop crops with climate / chilling-hour mismatch (e.g., Apple in warm/tropical zones)
+    # 3. Drop crops with regional / agro-climatic mismatch
+    # 4. Drop crops exceeding budget or water feasibility
+    # 5. Drop crops with suitability < 30%
     viable_candidates = [
         c for c in all_candidates
         if not c["exceeds_budget"]
         and not c.get("is_water_infeasible", False)
         and not c.get("climate_mismatch", False)
         and not c.get("is_regional_mismatch", False)
+        and not c.get("is_policy_excluded", False)
         and c.get("suitability_pct", 0.0) >= 30.0
     ]
     working_pool = viable_candidates
@@ -509,15 +597,42 @@ def compute_farmer_recommendations(
     working_pool.sort(key=lambda x: x["composite_score"], reverse=True)
     top_5 = list(working_pool[:5])
     if len(top_5) < 5:
-        remaining = [c for c in all_candidates if c not in top_5]
+        remaining = [
+            c for c in all_candidates
+            if c not in top_5
+            and not c.get("climate_mismatch", False)
+            and not c.get("is_policy_excluded", False)
+        ]
         remaining.sort(key=lambda x: x["composite_score"], reverse=True)
         top_5.extend(remaining[:5 - len(top_5)])
     top_3 = top_5[:3]
 
-    # Section B: Top 3 for Current Weather
-    # Select crops that thrive in the current temperature and rainfall profile without regional mismatch
+    # Build Head-to-Head "Why #1 Beat #2" Breakdown
+    why_rank1_beat_rank2 = None
+    if len(top_5) >= 2:
+        c1, c2 = top_5[0], top_5[1]
+        why_rank1_beat_rank2 = {
+            "rank1_name": c1["display_name"],
+            "rank2_name": c2["display_name"],
+            "score_margin": round(float(c1["composite_score"] - c2["composite_score"]), 2),
+            "suitability_delta_pct": round(float(c1["suitability_pct"] - c2["suitability_pct"]), 1),
+            "profit_delta_inr": int(round(c1["net_profit_inr"] - c2["net_profit_inr"])),
+            "risk_delta_pct": round(float((c2["risk_score"] - c1["risk_score"]) * 100.0), 1),
+            "summary": (
+                f"{c1['display_name']} outperformed {c2['display_name']} by +{round(c1['composite_score'] - c2['composite_score'], 1)} pts "
+                f"({'+' if c1['suitability_pct'] >= c2['suitability_pct'] else ''}{round(c1['suitability_pct'] - c2['suitability_pct'], 1)}% suitability, "
+                f"{'+' if c1['net_profit_inr'] >= c2['net_profit_inr'] else '-'}₹{abs(int(c1['net_profit_inr'] - c2['net_profit_inr'])):,} profit margin)."
+            ),
+        }
+
+    # Section B: Top 3 for Current Weather (excludes regional, climate, and policy violations)
     weather_sorted = sorted(
-        [c for c in all_candidates if not c.get("is_regional_mismatch", False)],
+        [
+            c for c in all_candidates
+            if not c.get("is_regional_mismatch", False)
+            and not c.get("climate_mismatch", False)
+            and not c.get("is_policy_excluded", False)
+        ],
         key=lambda x: (
             1.0 - abs(x.get("water_need_mm", 600) - rainfall_annual) / 1500.0 +
             x.get("raw_suitability", 0.0)
@@ -589,6 +704,11 @@ def compute_farmer_recommendations(
         reverse=True
     )
 
+    policy_excluded = [
+        {"crop": c["display_name"], "reason": "Policy Excluded: Tobacco excluded under crop diversification guidelines"}
+        for c in all_candidates if c.get("is_policy_excluded", False)
+    ]
+
     return {
         "top_crops": top_5,
         "weather_fit_crops": weather_fit_crops,
@@ -596,8 +716,11 @@ def compute_farmer_recommendations(
         "all_candidates_count": len(working_pool),
         "total_evaluated": len(all_candidates),
         "excluded_by_budget": excluded_crops,
-        "excluded_count": len(excluded_crops),
+        "policy_excluded": policy_excluded,
+        "excluded_count": len(excluded_crops) + len(policy_excluded),
         "weights_used": {"suitability": w_suit, "profit": w_profit, "risk": w_risk},
+        "formula_display": f"Final Score = {w_suit:.2f}(Agronomic Suitability) + {w_profit:.2f}(Net Profit Potential) - {w_risk:.2f}(Water & Climate Risk)",
+        "why_rank1_beat_rank2": why_rank1_beat_rank2,
         "explainability": explainability,
         "inputs_summary": {
             "land_acres": land_acres,
@@ -608,6 +731,7 @@ def compute_farmer_recommendations(
             "soil_type": soil_type,
             "irrigation": irrigation,
             "budget_inr": budget_inr,
-            "previous_crop": previous_crop
+            "previous_crop": previous_crop,
+            "season": current_season
         }
     }

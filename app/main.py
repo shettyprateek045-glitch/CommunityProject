@@ -20,7 +20,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import settings
 from app.models.loaders import preload_all_models, get_models_status
-from app.routers import weather, recommend, photo, soil, history, rotation, soil_inference, profile, auth, chat, report
+from app.routers import weather, recommend, photo, soil, history, rotation, soil_inference, profile, auth, chat, report, evaluation
 from app.models.database import engine, Base, init_db
 from app.models.user import User, Farm, RefreshToken
 from app.dependencies import get_current_user_optional
@@ -92,6 +92,7 @@ app.include_router(profile.router)
 app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(report.router)
+app.include_router(evaluation.router)
 
 templates = Jinja2Templates(directory="templates")
 
@@ -143,6 +144,18 @@ async def serve_share_page(request: Request, token: str):
     Serves the public, read-only crop advisory view without requiring user login.
     """
     return templates.TemplateResponse(request=request, name="share.html", context={"token": token})
+
+
+@app.get("/model-card", response_class=HTMLResponse)
+async def serve_model_card(request: Request):
+    """Serves the ML Model Card page with computed test metrics and baseline comparisons."""
+    return templates.TemplateResponse(request=request, name="model_card.html")
+
+
+@app.get("/test-cases", response_class=HTMLResponse)
+async def serve_test_cases(request: Request):
+    """Serves the 10-scenario Agronomic Benchmark Test Cases runner."""
+    return templates.TemplateResponse(request=request, name="test_cases.html")
 
 
 @app.get("/logout")

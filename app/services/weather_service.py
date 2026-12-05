@@ -890,41 +890,45 @@ async def calculate_irrigation_and_sowing_advice(
     irr_clean = irrigation.lower().strip()
     
     crop_kcs = CROP_BASE_KC.get(crop_clean, {})
-    kc = crop_kcs.get(stage_clean, STAGE_KC.get(stage_clean, 0.85))
+    raw_kc = crop_kcs.get(stage_clean, STAGE_KC.get(stage_clean, 0.75))
+    kc = min(1.20, max(0.40, float(raw_kc)))
     eff = IRRIGATION_EFFICIENCY.get(irr_clean, 0.75)
-    
+    flow_lph_per_acre = 2500.0 if irr_clean == "drip" else (4500.0 if irr_clean == "sprinkler" else 8000.0)
+    flow_label = f"{int(flow_lph_per_acre):,} L/hr ({irr_clean} flow rate × {acres:.1f} acres)"
+
     schedule = []
     total_water_demand_mm = 0.0
     total_irr_needed_mm = 0.0
     total_rain_mm = 0.0
-    
+
     for day in daily_items:
         et0 = float(day.get("et0", 4.0))
         rain = float(day.get("rain_sum_mm", 0.0))
         total_rain_mm += rain
-        
+
         # Crop evapotranspiration demand (ETc = ET0 * Kc)
         etc = round(et0 * kc, 1)
         total_water_demand_mm += etc
-        
+
         # Effective rainfall (USDA SCS method)
         eff_rain = max(0.0, (rain - 2.0) * 0.8) if rain > 2.0 else 0.0
-        
-        # Irrigation requirement
+
+        # Irrigation requirement capped at et0 * 1.35 when rain is 0
         deficit_mm = max(0.0, etc - eff_rain)
-        irr_needed_mm = round(deficit_mm / eff, 1) if irr_clean != "rainfed" else 0.0
+        if irr_clean == "rainfed":
+            irr_needed_mm = 0.0
+        else:
+            raw_irr = deficit_mm / max(0.30, eff)
+            if rain <= 0.0:
+                raw_irr = min(raw_irr, et0 * 1.35)
+            irr_needed_mm = round(raw_irr, 1)
         total_irr_needed_mm += irr_needed_mm
-        
+
         # Conversion: 1 mm depth across 1 acre = 4,046.86 Liters
         irr_liters = round(irr_needed_mm * 4046.86 * max(0.1, acres), 0)
-        
-        # Run-time duration in hours
-        if irr_clean == "drip":
-            runtime_hrs = round(irr_liters / (2500.0 * max(0.1, acres)), 1)
-        elif irr_clean == "sprinkler":
-            runtime_hrs = round(irr_needed_mm / 6.0, 1)
-        else:
-            runtime_hrs = round(irr_needed_mm / 10.0, 1)
+
+        # Run-time duration in hours from flow rate & acreage
+        runtime_hrs = round(irr_liters / (flow_lph_per_acre * max(0.1, acres)), 1)
             
         if rain >= 12.0:
             action = f"🌧️ Rain expected ({rain:.1f} mm). Suspend irrigation; inspect furrow drainage."
@@ -954,6 +958,7 @@ async def calculate_irrigation_and_sowing_advice(
             "liters_needed_per_acre": int(round(irr_needed_mm * 4046.86, 0)),
             "duration_hours": runtime_hrs,
             "drip_runtime_hours": runtime_hrs,
+            "assumed_flow_lph_per_acre": flow_lph_per_acre,
             "recommendation": action,
             "recommendation_kn": action_kn,
             "recommendation_hi": action_hi
@@ -1027,12 +1032,15 @@ async def calculate_irrigation_and_sowing_advice(
         "land_acres": acres,
         "crop_coefficient_kc": kc,
         "irrigation_efficiency_pct": round(eff * 100, 1),
+        "assumed_flow_lph_per_acre": flow_lph_per_acre,
+        "flow_rate_assumption": flow_label,
         "total_water_demand_mm": round(total_water_demand_mm, 1),
         "total_forecast_rain_mm": round(total_rain_mm, 1),
         "total_irrigation_needed_mm": round(total_irr_needed_mm, 1),
         "total_irrigation_liters": int(round(total_irr_needed_mm * 4046.86 * max(0.1, acres), 0)),
         "schedule_7d": schedule,
         "daily_schedule": schedule,
+        "irrigation_schedule": schedule,
         "sowing_window": sow_win,
         "sowing_window_advice": sow_win,
         "ml_irrigation_assessment": ml_irri,

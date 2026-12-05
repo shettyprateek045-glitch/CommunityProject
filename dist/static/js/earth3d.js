@@ -980,16 +980,19 @@ export class Earth3DGlobe {
         }
       }
 
-      // Atmospheric penetration vibration shake
-      if (t > 0.40 && t < 0.95) {
+      // Atmospheric penetration vibration shake (skipped in Fast Mode to eliminate white flash)
+      if (!this.fastMode && t > 0.40 && t < 0.95) {
         const intensity = Math.sin(((t - 0.40) / 0.55) * Math.PI);
         const shake = intensity * 0.016;
         this.camera.position.x = (Math.random() - 0.5) * shake;
         this.camera.position.y = 0.06 + (Math.random() - 0.5) * shake;
         if (this.mantleMesh) {
-          this.mantleMesh.material.opacity = 0.85 * intensity;
+          this.mantleMesh.material.opacity = 0.35 * intensity;
         }
       } else {
+        if (this.mantleMesh) {
+          this.mantleMesh.material.opacity = 0;
+        }
         this.camera.position.x = 0;
         this.camera.position.y = 0.06;
       }

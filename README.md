@@ -14,18 +14,58 @@
 
 ---
 
-## 🌾 Comprehensive Platform Workflow (7 Steps + AI Assistants)
+## 🌾 AgroProfit AI — End-to-End Precision Agronomy Architecture (7 Steps)
 
-The **Farmer Decision Dashboard** operates as an end-to-end precision agronomy advisor running on **FastAPI** (port 5000) and responsive client-side web application with PWA offline caching.
+The **Farmer Decision Dashboard (AgroProfit AI)** operates as an end-to-end precision agronomy platform running on **FastAPI** (port 5000) + Node.js standalone fallback, featuring real model evaluation (`/model-card`), runnable 10-scenario regression validation (`/test-cases`), Tree-Path SHAP explainability, Soil Source Fusion, and PWA offline caching.
+
+### 🏗️ System Architecture Diagram
+
+```mermaid
+flowchart TB
+    Farmer(["Farmer UI (EN / ಕನ್ನಡ / हिंदी)<br/>Steps 1–7 + Fast Mode + Offline Cache"])
+
+    subgraph Core["Core Decision Pipeline (Steps 1–7)"]
+        S1["Step 1: Location<br/>Browser GPS + Nominatim + 3D Globe"]
+        S2["Step 2: Micro-Climate & Irrigation<br/>Open-Meteo + FAO-56 ET0 (<= 1.35x ET0 cap)"]
+        S3["Step 3: Soil Fusion<br/>ISRIC SoilGrids vs 2-Stage Photo CNN Picker"]
+        S4["Step 4: Farm Profile<br/>Unified Acres, Budget INR, Season, Water"]
+        S5["Step 5: Crop Rotation<br/>Equal 5x2 Grid (+25 N Legume Credit)"]
+        S6["Step 6: Crop Ranking & Post-Rec Fertilizer<br/>RF + Tree-Path SHAP + 50kg DAP/Urea/MOP Split"]
+        S7["Step 7: 30-Day Mandi Comparison & Summary<br/>Exact Price x Quintal Math + Live LLM Agent"]
+    end
+
+    subgraph Extensions["Proposed Extensions & Credibility"]
+        Leaf["PlantVillage YOLOv11m Leaf Scanner"]
+        Schemes["Auto-Filtered Govt Schemes<br/>(PM-KISAN, PMFBY, SHC, Raitha Siri, Krishi Bhagya)"]
+        History["SQLite Advisory History + Filter KPIs"]
+        MC["/model-card<br/>Real Split, 5-Fold CV & Confusion Matrix"]
+        TC["/test-cases<br/>10 Karnataka Agronomic Scenarios"]
+    end
+
+    Farmer --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
+    S7 -.-> Leaf
+    S7 -.-> Schemes
+    S7 -.-> History
+    Core -.-> MC
+    Core -.-> TC
+```
+
+### 🔐 Environment Configuration (`.env` / `.env.example`)
+- All API keys (`GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_CLIENT_ID`, `DATA_GOV_API_KEY`, `SECRET_KEY`) live exclusively in `.env` (gitignored).
+- Copy `.env.example` to `.env` before deployment:
+  ```bash
+  cp .env.example .env
+  ```
+- Active LLM provider is resolved dynamically at runtime (`get_active_llm_provider()`) and displayed truthfully across `/api/verify/status`, Step 7, and Krishi Mitra.
 
 ```mermaid
 flowchart LR
     A["1. Location<br/>GPS + Map Pin"] --> B["2. Weather<br/>Open-Meteo + FAO-56"]
-    B --> C["3. Soil & Fertilizer<br/>SoilGrids / Test / Photo"]
+    B --> C["3. Soil Fusion<br/>SoilGrids / 2-Stage CNN"]
     C --> D["4. Farm Profile<br/>Acres, Budget, Irrigation"]
     D --> E["5. Last Crop<br/>Rotation & N-Fixation"]
-    E --> F["6. Recommendations<br/>Top 3 Crops + Market"]
-    F --> J["7. 30-Day Market & Verification<br/>Price Diff % + AI Multi-Modal"]
+    E --> F["6. Recommendations & Fertilizer<br/>Top 3 Crops + SHAP + 50kg Bags"]
+    F --> J["7. 30-Day Market & Verification<br/>Exact Revenue + Advisory Summary"]
     
     subgraph Integrated AI Engines
         G["Krishi Mitra AI Chatbot<br/>(Voice, EN/KN, Navigation)"]

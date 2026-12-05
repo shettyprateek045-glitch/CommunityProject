@@ -55,15 +55,16 @@ async def api_recommend(req: RecommendRequest):
             temp_c=temp_c,
             humidity=humidity,
             rainfall_annual=rainfall,
-            w_suit=req.w_suit or 0.40,
-            w_profit=req.w_profit or 0.40,
+            w_suit=req.w_suit or 0.45,
+            w_profit=req.w_profit or 0.35,
             w_risk=req.w_risk or 0.20,
             lat=lat_val,
             lon=lon_val,
             state=getattr(req, "state", "Karnataka") or "Karnataka",
             district=getattr(req, "district", "Bengaluru") or "Bengaluru",
             hist_5yr_rain=getattr(req, "hist_5yr_rainfall", None),
-            hist_5yr_temp=getattr(req, "hist_5yr_temp", None)
+            hist_5yr_temp=getattr(req, "hist_5yr_temp", None),
+            season_override=getattr(req, "season", None)
         )
 
         # Save to SQLite history
@@ -120,15 +121,16 @@ async def api_whatif(req: RecommendRequest):
             temp_c=temp_c,
             humidity=humidity,
             rainfall_annual=rainfall,
-            w_suit=req.w_suit or 0.40,
-            w_profit=req.w_profit or 0.40,
+            w_suit=req.w_suit or 0.45,
+            w_profit=req.w_profit or 0.35,
             w_risk=req.w_risk or 0.20,
             lat=lat_val,
             lon=lon_val,
             state=getattr(req, "state", "Karnataka") or "Karnataka",
             district=getattr(req, "district", "Bengaluru") or "Bengaluru",
             hist_5yr_rain=getattr(req, "hist_5yr_rainfall", None),
-            hist_5yr_temp=getattr(req, "hist_5yr_temp", None)
+            hist_5yr_temp=getattr(req, "hist_5yr_temp", None),
+            season_override=getattr(req, "season", None)
         )
         return {
             "status": "success",
@@ -377,10 +379,10 @@ async def api_prices_compare_30d(req: Compare30dRequest):
             diff_inr = round(current_day_price - price_1m_ago, 0)
             change_pct = round(((current_day_price - price_1m_ago) / price_1m_ago) * 100, 1)
 
-            yield_total_qtl = float(item.yield_per_acre_qtl or 20.0) * float(req.land_acres or 3.0)
-            cur_revenue_inr = round(yield_total_qtl * current_day_price, 0)
-            prev_revenue_inr = round(yield_total_qtl * price_1m_ago, 0)
-            revenue_diff_inr = cur_revenue_inr - prev_revenue_inr
+            yield_total_qtl = round(float(item.yield_per_acre_qtl or 20.0) * float(req.land_acres or 3.0), 2)
+            cur_revenue_inr = int(round(yield_total_qtl * current_day_price))
+            prev_revenue_inr = int(round(yield_total_qtl * price_1m_ago))
+            revenue_diff_inr = int(cur_revenue_inr - prev_revenue_inr)
 
             direction = "up" if diff_inr > 0 else ("down" if diff_inr < 0 else "stable")
             volatility = "Low" if abs(change_pct) < 4.0 else ("Moderate" if abs(change_pct) < 10.0 else "High")

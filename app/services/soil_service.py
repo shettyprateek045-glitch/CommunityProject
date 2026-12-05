@@ -504,8 +504,9 @@ def predict_soil_image(file_bytes: bytes) -> Dict[str, Any]:
         "micronutrients": pedology["micronutrients"],
         "suitable_crops": pedology["suitable_crops"],
         "problems_to_watch": pedology["problems_to_watch"],
-        "notes": f"Dominant {predicted_soil} detected from field texture. {pedology['drainage']}. Optimal for {', '.join(pedology['suitable_crops'][:3])}.",
-        "label": "AI estimate from photo – confirm with a soil health card / lab test",
-        "disclaimer": "AI estimate from photo – confirm with a Soil Health Card or laboratory soil test for exact fertilizer calculation.",
+        "estimation_stage": "2-Stage Hybrid Estimator (Stage 1: Vision CNN Soil Class + Stage 2: ISRIC/ICAR Regional NPK Baseline)",
+        "notes": f"Stage 1 (Vision CNN): Classified {predicted_soil}. Stage 2 (ISRIC/ICAR Lookup): Estimated baseline NPK & pH. Enter Soil Health Card for lab accuracy.",
+        "label": "Estimated Baseline (Soil Class + ISRIC/ICAR) — Scan or Enter Soil Health Card for Lab Accuracy",
+        "disclaimer": "Estimated Baseline (Soil Class + ISRIC/ICAR) — Scan or Enter Soil Health Card for Lab Accuracy.",
         "top_candidates": top_candidates
     }

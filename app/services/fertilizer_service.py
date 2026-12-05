@@ -20,10 +20,28 @@ CROP_NUTRIENT_TARGETS: Dict[str, Dict[str, float]] = {
     "sugarcane": {"target_n": 100.0, "target_p": 45.0, "target_k": 50.0, "opt_ph_min": 6.5, "opt_ph_max": 8.0},
     "chickpea": {"target_n": 10.0, "target_p": 25.0, "target_k": 15.0, "opt_ph_min": 6.0, "opt_ph_max": 7.8},
     "soyabean": {"target_n": 12.0, "target_p": 30.0, "target_k": 20.0, "opt_ph_min": 6.0, "opt_ph_max": 7.2},
+    "sunflower": {"target_n": 36.0, "target_p": 26.0, "target_k": 20.0, "opt_ph_min": 6.0, "opt_ph_max": 7.5},
+    "ragi": {"target_n": 32.0, "target_p": 18.0, "target_k": 16.0, "opt_ph_min": 5.5, "opt_ph_max": 7.5},
+    "groundnut": {"target_n": 15.0, "target_p": 28.0, "target_k": 20.0, "opt_ph_min": 5.8, "opt_ph_max": 7.4},
+    "pigeonpeas": {"target_n": 14.0, "target_p": 26.0, "target_k": 16.0, "opt_ph_min": 6.0, "opt_ph_max": 7.5},
     "tomato": {"target_n": 60.0, "target_p": 35.0, "target_k": 40.0, "opt_ph_min": 6.0, "opt_ph_max": 7.0},
     "banana": {"target_n": 80.0, "target_p": 30.0, "target_k": 90.0, "opt_ph_min": 6.0, "opt_ph_max": 7.5},
+    "watermelon": {"target_n": 40.0, "target_p": 22.0, "target_k": 32.0, "opt_ph_min": 5.8, "opt_ph_max": 7.2},
     "default": {"target_n": 40.0, "target_p": 20.0, "target_k": 20.0, "opt_ph_min": 6.0, "opt_ph_max": 7.5}
 }
+
+def _split_bags_exact(total_bags: int, ratios=(0.34, 0.33, 0.33)) -> tuple[int, int, int]:
+    """Splits an integer total bag count into 3 integer stages whose sum ALWAYS equals total_bags."""
+    total = max(0, int(total_bags))
+    if total == 0:
+        return (0, 0, 0)
+    raw = [total * r for r in ratios]
+    floors = [int(math.floor(v)) for v in raw]
+    rem = total - sum(floors)
+    order = sorted(range(len(ratios)), key=lambda i: raw[i] - floors[i], reverse=True)
+    for idx in order[:rem]:
+        floors[idx] += 1
+    return (floors[0], floors[1], floors[2])
 
 DEFAULT_FERT_PRICES = {
     "urea_50kg_bag": 268.0,      # Standard subsidized Urea 45/50kg
@@ -69,47 +87,27 @@ def calculate_fertilizer_plan(
     gap_p_per_acre = max(0.0, target["target_p"] - avail_p_per_acre)
     gap_k_per_acre = max(0.0, target["target_k"] - avail_k_per_acre)
 
-    # Whole farm gaps
+    # Whole farm gaps (exact kg required across farm)
     total_gap_n = gap_n_per_acre * acres
     total_gap_p = gap_p_per_acre * acres
     total_gap_k = gap_k_per_acre * acres
 
-    # 1. DAP Calculation (18% N, 46% P2O5 per 50kg bag):
-    # Each 50kg bag of DAP provides: 50 * 0.46 = 23.0 kg P2O5 and 50 * 0.18 = 9.0 kg N
-    if gap_p_per_acre > 0:
-        dap_kg_per_acre = gap_p_per_acre / 0.46
-        dap_bags_per_acre = dap_kg_per_acre / 50.0
-    else:
-        dap_kg_per_acre = 0.0
-        dap_bags_per_acre = 0.0
+    # 1. DAP (18% N, 46% P2O5 per 50 kg bag -> 23 kg P2O5 + 9 kg N per bag)
+    total_dap_bags = math.ceil(total_gap_p / 23.0) if total_gap_p > 0 else 0
+    n_from_dap_whole_farm = total_dap_bags * 9.0
 
-    total_dap_bags = math.ceil(dap_bags_per_acre * acres)
-    n_from_dap_per_acre = (dap_bags_per_acre * 50.0) * 0.18
+    # 2. Urea (46% N per 50 kg bag -> 23 kg N per bag) after subtracting DAP's N contribution
+    remaining_n_whole_farm = max(0.0, total_gap_n - n_from_dap_whole_farm)
+    total_urea_bags = math.ceil(remaining_n_whole_farm / 23.0) if remaining_n_whole_farm > 0 else 0
 
-    # 2. Urea Calculation (46% N per 50kg bag):
-    # Remaining N deficit after DAP
-    remaining_n_per_acre = max(0.0, gap_n_per_acre - n_from_dap_per_acre)
-    if remaining_n_per_acre > 0:
-        urea_kg_per_acre = remaining_n_per_acre / 0.46
-        urea_bags_per_acre = urea_kg_per_acre / 50.0
-    else:
-        urea_kg_per_acre = 0.0
-        urea_bags_per_acre = 0.0
+    # 3. MOP (60% K2O per 50 kg bag -> 30 kg K2O per bag)
+    total_mop_bags = math.ceil(total_gap_k / 30.0) if total_gap_k > 0 else 0
 
-    total_urea_bags = math.ceil(urea_bags_per_acre * acres)
+    # 4. Exact split-dose integer partitioning (sum == total_bags guaranteed)
+    u_basal, u_veg, u_flower = _split_bags_exact(total_urea_bags, (0.34, 0.33, 0.33))
+    m_basal, m_veg, m_flower = _split_bags_exact(total_mop_bags, (0.50, 0.0, 0.50))
 
-    # 3. MOP Calculation (60% K2O per 50kg bag):
-    # Each 50kg bag of MOP provides: 50 * 0.60 = 30.0 kg K2O
-    if gap_k_per_acre > 0:
-        mop_kg_per_acre = gap_k_per_acre / 0.60
-        mop_bags_per_acre = mop_kg_per_acre / 50.0
-    else:
-        mop_kg_per_acre = 0.0
-        mop_bags_per_acre = 0.0
-
-    total_mop_bags = math.ceil(mop_bags_per_acre * acres)
-
-    # 4. Organic Basal Manure (FYM): 2 tons per acre recommended
+    # 5. Organic Basal Manure (FYM): 2 tons per acre recommended
     total_fym_tons = round(2.0 * acres, 1)
 
     # Cost calculations
@@ -175,8 +173,23 @@ def calculate_fertilizer_plan(
         "crop": crop,
         "acres": acres,
         "land_acres": acres,
+        "soil_n": round(soil_n, 1),
+        "soil_p": round(soil_p, 1),
+        "soil_k": round(soil_k, 1),
         "soil_ph": soil_ph,
+        "target_n_kg": round(target["target_n"] * acres, 1),
         "commercial_fertilizers": comm_fert,
+        "split_doses": {
+            "basal": {"dap_bags": total_dap_bags, "mop_bags": m_basal, "urea_bags": u_basal, "fym_tons": total_fym_tons},
+            "vegetative": {"dap_bags": 0, "mop_bags": m_veg, "urea_bags": u_veg},
+            "flowering": {"dap_bags": 0, "mop_bags": m_flower, "urea_bags": u_flower}
+        },
+        "formulas_explained": [
+            f"Soil test N={soil_n:.1f}, P={soil_p:.1f}, K={soil_k:.1f} kg/ha across {acres:.2f} acres -> Net whole-farm deficits: N={total_gap_n:.1f} kg, P={total_gap_p:.1f} kg, K={total_gap_k:.1f} kg.",
+            f"DAP (18% N, 46% P₂O₅; 23 kg P + 9 kg N / 50kg bag): ceil({total_gap_p:.1f} / 23) = {total_dap_bags} bags (also supplies {n_from_dap_whole_farm:.1f} kg N).",
+            f"Urea (46% N; 23 kg N / 50kg bag): Remaining N = max(0, {total_gap_n:.1f} - {n_from_dap_whole_farm:.1f}) = {remaining_n_whole_farm:.1f} kg -> {total_urea_bags} bags (split {u_basal} + {u_veg} + {u_flower} = {total_urea_bags} bags).",
+            f"MOP (60% K₂O; 30 kg K / 50kg bag): ceil({total_gap_k:.1f} / 30) = {total_mop_bags} bags (split {m_basal} basal + {m_flower} flowering = {total_mop_bags} bags)."
+        ],
         "nutrient_gap_kg_per_acre": {
             "n": round(gap_n_per_acre, 1),
             "p": round(gap_p_per_acre, 1),
@@ -185,7 +198,10 @@ def calculate_fertilizer_plan(
         "whole_farm_nutrient_gap_kg": {
             "n": round(total_gap_n, 1),
             "p": round(total_gap_p, 1),
-            "k": round(total_gap_k, 1)
+            "k": round(total_gap_k, 1),
+            "n_deficit_kg": round(total_gap_n, 1),
+            "p_deficit_kg": round(total_gap_p, 1),
+            "k_deficit_kg": round(total_gap_k, 1)
         },
         "ph_alert": ph_alert_dict,
         "soil_test": {
@@ -215,7 +231,7 @@ def calculate_fertilizer_plan(
                 "price_per_bag": price_tbl["dap_50kg_bag"],
                 "total_cost": cost_dap,
                 "timing": "Basal application at sowing / planting time.",
-                "formula_explanation": f"Supplies full P deficit ({total_gap_p:.1f} kg P) via {total_dap_bags} bags of DAP (46% P2O5). Also provides {n_from_dap_per_acre * acres:.1f} kg N."
+                "formula_explanation": f"Supplies P deficit ({total_gap_p:.1f} kg P) via {total_dap_bags} × 50kg DAP bags (23kg P₂O₅ + 9kg N/bag = {n_from_dap_whole_farm:.1f} kg N credit)."
             },
             {
                 "fertilizer": "Urea (46-0-0)",
@@ -223,8 +239,8 @@ def calculate_fertilizer_plan(
                 "kg_total": total_urea_bags * 50,
                 "price_per_bag": price_tbl["urea_50kg_bag"],
                 "total_cost": cost_urea,
-                "timing": "Split into 2-3 equal doses: 1/3 at 25-30 days, 1/3 at 50-60 days (flowering/tillering).",
-                "formula_explanation": f"Supplies remaining N deficit ({remaining_n_per_acre * acres:.1f} kg N) after DAP via {total_urea_bags} bags of Urea (46% N)."
+                "timing": f"Exact split doses: {u_basal} bags Basal, {u_veg} bags Vegetative (30 DAS), {u_flower} bags Flowering (60 DAS).",
+                "formula_explanation": f"Supplies remaining N deficit ({remaining_n_whole_farm:.1f} kg N) via {total_urea_bags} × 50kg Urea bags (23kg N/bag)."
             },
             {
                 "fertilizer": "MOP / Potash (0-0-60)",
@@ -232,8 +248,8 @@ def calculate_fertilizer_plan(
                 "kg_total": total_mop_bags * 50,
                 "price_per_bag": price_tbl["mop_50kg_bag"],
                 "total_cost": cost_mop,
-                "timing": "50% basal and 50% top-dressed at flowering/fruit development.",
-                "formula_explanation": f"Supplies K deficit ({total_gap_k:.1f} kg K) via {total_mop_bags} bags of MOP (60% K2O)."
+                "timing": f"Split: {m_basal} bags Basal + {m_flower} bags Flowering (total {total_mop_bags} bags).",
+                "formula_explanation": f"Supplies K deficit ({total_gap_k:.1f} kg K) via {total_mop_bags} × 50kg MOP bags (30kg K₂O/bag)."
             },
             {
                 "fertilizer": "Farm Yard Manure (FYM / Compost)",
@@ -242,7 +258,7 @@ def calculate_fertilizer_plan(
                 "price_per_unit": price_tbl["fym_per_ton"],
                 "total_cost": cost_fym,
                 "timing": "Apply 3-4 weeks before sowing during last ploughing.",
-                "formula_explanation": f"Standard maintenance dosage of 2 tons/acre ({total_fym_tons} tons total) to enhance soil microbial activity."
+                "formula_explanation": f"Standard maintenance dosage of 2 tons/acre ({total_fym_tons} tons total across {acres:.2f} acres)."
             }
         ],
         "total_cost_inr": total_fertilizer_cost,

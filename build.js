@@ -64,9 +64,11 @@ console.log('Copied templates/index.html -> dist/dashboard/index.html');
 writePage(distDir, loginSrc, ['login.html', path.join('login', 'index.html')]);
 console.log('Copied templates/login.html -> dist/login/index.html');
 
-// 4. Public read-only Share routes (`/share` & `/share/demo`)
+// 4. Public read-only Share, Model Card, and Test Cases routes
 writePage(distDir, shareSrc, ['share.html', path.join('share', 'index.html'), path.join('share', 'demo', 'index.html')]);
-console.log('Copied templates/share.html -> dist/share/index.html & dist/share/demo/index.html');
+writePage(distDir, path.join(rootDir, 'templates', 'model_card.html'), ['model-card.html', path.join('model-card', 'index.html')]);
+writePage(distDir, path.join(rootDir, 'templates', 'test_cases.html'), ['test-cases.html', path.join('test-cases', 'index.html')]);
+console.log('Copied share.html, model_card.html & test_cases.html to dist/');
 
 // 5. Clean static Logout handler (`/logout` -> clears guest state & returns to Overview)
 const logoutHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Signing Out...</title><script>try{localStorage.removeItem('access_token');localStorage.removeItem('agroprofit_static_guest');document.cookie='agroprofit_guest=;path=/;max-age=0';}catch(_){}window.location.replace('/overview?msg=You%20have%20been%20logged%20out.');</script></head><body></body></html>`;

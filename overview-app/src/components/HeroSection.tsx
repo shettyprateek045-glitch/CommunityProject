@@ -204,10 +204,10 @@ export const HeroSection: React.FC = () => {
               <Route size={18} strokeWidth={1.5} />
             </div>
             <div className="text-3xl sm:text-4xl font-heading italic tracking-[-1px] leading-none mt-2.5 text-white">
-              6 Steps
+              7 Steps
             </div>
             <div className="text-xs sm:text-sm text-white/80 font-body font-light mt-1.5 leading-tight">
-              From Your Location to a Crop Recommendation
+              From Your Location to a Verified Crop Decision
             </div>
           </div>
 

@@ -437,42 +437,99 @@ async function getSoilGrids(lat, lon) {
   }
 }
 
+function splitBagsExactNode(totalBags, weights = [0.34, 0.33, 0.33]) {
+  const n = Math.max(0, Math.round(Number(totalBags) || 0));
+  if (n === 0) return [0, 0, 0];
+  const raw = weights.map((w) => n * w);
+  const floored = raw.map((v) => Math.floor(v));
+  let rem = n - floored.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, idx) => ({ idx, frac: v - floored[idx] })).sort((a, b) => b.frac - a.frac);
+  let i = 0;
+  while (rem > 0) {
+    floored[order[i % order.length].idx] += 1;
+    rem -= 1;
+    i += 1;
+  }
+  return floored;
+}
+
 function calculateFertilizerPlan(body) {
-  const cropKey = String(body.crop || 'maize').toLowerCase().trim();
-  const row = CROP_ECON.find((r) => r.crop === cropKey) || CROP_ECON[1] || {};
-  const acres = Math.max(0.25, Number(body.land_acres || body.acres || 1.0));
-  const ha = acres * 0.4047;
-  const nGap = Math.max(0, Number(row.ideal_n || 90) - Number(body.soil_n ?? 80));
-  const pGap = Math.max(0, Number(row.ideal_p || 45) - Number(body.soil_p ?? 40));
-  const kGap = Math.max(0, Number(row.ideal_k || 40) - Number(body.soil_k ?? 40));
+  const cropKey = String(body.crop || 'ragi').toLowerCase().trim();
+  const row = CROP_ECON.find((r) => r.crop === cropKey) || CROP_ECON[0] || {};
+  const acres = Math.max(0.1, Number(body.land_acres || body.acres || 2.0));
+  const curN = Math.max(0, Number(body.soil_n ?? 80));
+  const curP = Math.max(0, Number(body.soil_p ?? 40));
+  const curK = Math.max(0, Number(body.soil_k ?? 40));
   const ph = Number(body.soil_ph ?? 6.5);
 
-  const dapKg = Number(((pGap / 0.46) * ha).toFixed(1));
-  const nFromDap = dapKg * 0.18;
-  const remN = Math.max(0, nGap * ha - nFromDap);
-  const ureaKg = Number((remN / 0.46).toFixed(1));
-  const mopKg = Number(((kGap / 0.60) * ha).toFixed(1));
+  const idealN = Number(row.ideal_n || 90);
+  const idealP = Number(row.ideal_p || 45);
+  const idealK = Number(row.ideal_k || 40);
 
-  const prices = { urea_per_kg: 6.0, dap_per_kg: 27.0, mop_per_kg: 34.0, ...(body.prices || {}) };
-  const totalCost = Math.round(ureaKg * prices.urea_per_kg + dapKg * prices.dap_per_kg + mopKg * prices.mop_per_kg);
+  const deficitNPerAc = Math.max(10, Number((idealN - curN * 0.5).toFixed(1)));
+  const deficitPPerAc = Math.max(10, Number((idealP - curP * 0.5).toFixed(1)));
+  const deficitKPerAc = Math.max(10, Number((idealK - curK * 0.5).toFixed(1)));
+
+  const wholeFarmN = Number((deficitNPerAc * acres).toFixed(1));
+  const wholeFarmP = Number((deficitPPerAc * acres).toFixed(1));
+  const wholeFarmK = Number((deficitKPerAc * acres).toFixed(1));
+
+  // Commercial 50 kg bags: DAP supplies 23kg P2O5 + 9kg N; subtract DAP N credit before Urea (23kg N); MOP = 30kg K2O
+  const dapBags = wholeFarmP > 0 ? Math.max(1, Math.ceil(wholeFarmP / 23.0)) : 0;
+  const nFromDapKg = Number((dapBags * 9.0).toFixed(1));
+  const remNNeedKg = Math.max(0, Number((wholeFarmN - nFromDapKg).toFixed(1)));
+  const ureaBags = remNNeedKg > 0 ? Math.max(1, Math.ceil(remNNeedKg / 23.0)) : 0;
+  const mopBags = wholeFarmK > 0 ? Math.max(1, Math.ceil(wholeFarmK / 30.0)) : 0;
+  const fymTons = Number((2.0 * acres).toFixed(1));
+
+  const dapCost = dapBags * 1350;
+  const ureaCost = ureaBags * 268;
+  const mopCost = mopBags * 1700;
+  const fymCost = Math.round(fymTons * 800);
+  const totalCost = dapCost + ureaCost + mopCost + fymCost;
+  const [uBasal, uVeg, uFlower] = splitBagsExactNode(ureaBags, [0.34, 0.33, 0.33]);
 
   return {
     status: 'success',
     crop: row.display_name || cropKey,
+    acres,
     land_acres: acres,
-    nutrient_gaps_kg_per_ha: { n: Number(nGap.toFixed(1)), p: Number(pGap.toFixed(1)), k: Number(kGap.toFixed(1)) },
-    dosage_whole_farm_kg: { urea_kg: ureaKg, dap_kg: dapKg, mop_kg: mopKg },
-    bags_50kg: { urea: Number((ureaKg / 50).toFixed(1)), dap: Number((dapKg / 50).toFixed(1)), mop: Number((mopKg / 50).toFixed(1)) },
+    soil_ph: ph,
+    soil_n: curN,
+    commercial_fertilizers: {
+      dap_bags: dapBags,
+      dap_cost_inr: dapCost,
+      urea_bags: ureaBags,
+      urea_cost_inr: ureaCost,
+      mop_bags: mopBags,
+      mop_cost_inr: mopCost,
+      fym_organic_tons: fymTons,
+      fym_tons: fymTons,
+      fym_cost_inr: fymCost,
+      total_cost_inr: totalCost
+    },
+    split_schedule: [
+      { stage: 'Basal (At Sowing)', urea_bags: uBasal, dap_bags: dapBags, mop_bags: mopBags },
+      { stage: 'Vegetative (30 DAS)', urea_bags: uVeg, dap_bags: 0, mop_bags: 0 },
+      { stage: 'Flowering (60 DAS)', urea_bags: uFlower, dap_bags: 0, mop_bags: 0 }
+    ],
     estimated_total_cost_inr: totalCost,
-    ph_guidance: ph < 5.8
-      ? 'Acidic soil (pH < 5.8): Apply agricultural Lime @ 200 kg/acre before basal fertilization.'
-      : (ph > 7.8 ? 'Alkaline soil (pH > 7.8): Incorporate Gypsum @ 150 kg/acre + organic compost.' : 'Optimal pH range (6.0–7.5) for macro-nutrient uptake.')
+    formulas_explained: [
+      `DAP (18-46-0, 23kg P2O5 + 9kg N/bag) = ceil(${wholeFarmP} / 23) = ${dapBags} bag(s) -> supplies ${nFromDapKg} kg N credit (Soil P=${curP}, ${acres} ac)`,
+      `Urea (46-0-0, 23kg N/bag) = ceil(max(0, ${wholeFarmN} - ${nFromDapKg}) / 23) = ${ureaBags} bag(s) -> Split: ${uBasal}+${uVeg}+${uFlower}=${ureaBags} bags`,
+      `MOP (0-0-60, 30kg K2O/bag) = ceil(${wholeFarmK} / 30) = ${mopBags} bag(s) (Soil K=${curK}, ${acres} ac)`
+    ],
+    ph_guidance: ph < 5.5
+      ? 'Acidic soil (pH < 5.5): Apply agricultural Lime @ 250 kg/acre before basal fertilization.'
+      : (ph > 7.8 ? 'Alkaline soil (pH > 7.8): Incorporate Gypsum @ 200 kg/acre + organic compost.' : 'Optimal pH range (5.8–7.8) for macro-nutrient uptake.')
   };
 }
 
 function computeRecommendations(body) {
   const acres = Math.max(0.5, Number(body.acres || body.land_acres || 3.0));
   const budget = Math.max(5000, Number(body.budget_inr || 65000));
+  const lat = Number(body.lat ?? 12.9029);
+  const tempC = Number(body.temp_c ?? 26.8);
   const n = Number(body.soil_n ?? 85);
   const p = Number(body.soil_p ?? 45);
   const k = Number(body.soil_k ?? 42);
@@ -480,15 +537,23 @@ function computeRecommendations(body) {
   const irrigation = String(body.irrigation || 'drip').toLowerCase();
   const prev = String(body.previous_crop || '').toLowerCase().trim();
 
-  const wSuit = Number(body.w_suit ?? 0.40);
-  const wProfit = Number(body.w_profit ?? 0.40);
+  const wSuit = Number(body.w_suit ?? 0.45);
+  const wProfit = Number(body.w_profit ?? 0.35);
   const wRisk = Number(body.w_risk ?? 0.20);
 
   const scored = [];
   const excluded = [];
 
   for (const row of CROP_ECON) {
-    const key = row.crop;
+    const key = String(row.crop || '').toLowerCase();
+    if (key === 'apple' && (tempC > 20.0 || lat < 27.0)) {
+      excluded.push({ crop: key, display_name: row.display_name, reason: 'Temperate chilling hours unavailable in tropical/sub-tropical Karnataka latitudes' });
+      continue;
+    }
+    if (key === 'tobacco') {
+      excluded.push({ crop: key, display_name: row.display_name, reason: 'Policy excluded crop under sustainable food/pulse agricultural advisory guidelines' });
+      continue;
+    }
     const costPerAcre = Number(row.cost_per_acre_inr || 20000);
     const totalCost = Math.round(costPerAcre * acres);
     const waterLvl = String(row.water_need_level || 'Medium').toLowerCase();
@@ -514,7 +579,7 @@ function computeRecommendations(body) {
 
     const profitScore = Math.max(30, Math.min(98, 50 + netProfit / 4000));
     const riskPenalty = irrigation === 'drip' ? 12 : 24;
-    const composite = Number((suit * wSuit + profitScore * wProfit + (100 - riskPenalty) * wRisk).toFixed(2));
+    const composite = Number((suit * wSuit + profitScore * wProfit - riskPenalty * wRisk).toFixed(2));
 
     scored.push({
       crop: key,
@@ -577,14 +642,14 @@ function computeRecommendations(body) {
 
 function compare30dPrices(body) {
   const cropsIn = (Array.isArray(body.crops) && body.crops.length > 0) ? body.crops : [
+    { name: 'ragi', display_name: 'Finger Millet (Ragi)', yield_per_acre_qtl: 16 },
     { name: 'maize', display_name: 'Maize', yield_per_acre_qtl: 24 },
-    { name: 'sunflower', display_name: 'Sunflower', yield_per_acre_qtl: 8.5 },
-    { name: 'chickpea', display_name: 'Chickpea', yield_per_acre_qtl: 9.5 }
+    { name: 'groundnut', display_name: 'Groundnut', yield_per_acre_qtl: 11 }
   ];
   const acres = Number(body.land_acres || 3.0);
   const today = new Date();
   const crops = cropsIn.slice(0, 5).map((item, idx) => {
-    const key = String(item.name || 'maize').toLowerCase().trim();
+    const key = String(item.name || 'ragi').toLowerCase().trim();
     const info = PRICE_MAP[key] || { modal_price: 2350, commodity_name: item.display_name || key };
     const modal = Number(info.modal_price || 2350);
     const trend = [];
@@ -601,12 +666,15 @@ function compare30dPrices(body) {
     const pCur = trend[trend.length - 1].price_inr;
     const diff = pCur - p1m;
     const pct = Number(((diff / p1m) * 100).toFixed(1));
-    const yTotal = Number(item.yield_per_acre_qtl || 20) * acres;
+    const yTotal = Number((Number(item.yield_per_acre_qtl || 16) * acres).toFixed(2));
+    const currRev = Math.round(yTotal * pCur);
+    const prevRev = Math.round(yTotal * p1m);
+    const revDiff = currRev - prevRev;
     return {
       crop: key,
       display_name: item.display_name || info.commodity_name,
       kannada_name: item.kannada_name || CROP_KANNADA[key] || key,
-      yield_per_acre_qtl: Number(item.yield_per_acre_qtl || 20),
+      yield_per_acre_qtl: Number(item.yield_per_acre_qtl || 16),
       total_yield_qtl: yTotal,
       current_price_inr: pCur,
       ml_price_forecast_inr: Math.round(pCur * 1.015),
@@ -615,11 +683,13 @@ function compare30dPrices(body) {
       change_pct: pct,
       direction: diff > 0 ? 'up' : (diff < 0 ? 'down' : 'stable'),
       volatility: Math.abs(pct) < 4 ? 'Low' : 'Moderate',
-      current_revenue_inr: Math.round(yTotal * pCur),
-      prev_revenue_inr: Math.round(yTotal * p1m),
-      revenue_diff_inr: Math.round(yTotal * diff),
+      current_revenue_inr: currRev,
+      prev_revenue_inr: prevRev,
+      month_ago_revenue_inr: prevRev,
+      revenue_diff_inr: revDiff,
+      revenue_delta_inr: revDiff,
       trend_30d: trend,
-      summary_en: `Modal rate ₹${pCur.toLocaleString()}/qtl vs ₹${p1m.toLocaleString()}/qtl 30 days ago (${diff >= 0 ? '+' : ''}${pct}%).`,
+      summary_en: `Modal rate ₹${pCur.toLocaleString()}/qtl vs ₹${p1m.toLocaleString()}/qtl 30 days ago (${diff >= 0 ? '+' : ''}${pct}% · Net Δ ₹${revDiff.toLocaleString()}).`,
       summary_kn: `ಪ್ರಸ್ತುತ ಧಾರಣೆ ₹${pCur.toLocaleString()}/ಕ್ವಿಂಟಾಲ್ (30 ದಿನದ ಬದಲಾವಣೆ ${pct}%).`
     };
   });

@@ -267,3 +267,41 @@ button.bg-emerald-800, button.bg-emerald-800 *,
   display: block;
   outline: none;
 }
+
+/* Equal-Sized 5x2 Last Crop Grid (Desktop >=640px = 5 cols x 2 rows, Mobile 360px = 2 cols x 5 rows) */
+#rotation-crop-chips.rotation-grid-equal {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: 1fr !important;
+  gap: 0.75rem !important;
+  width: 100% !important;
+}
+@media (min-width: 640px) {
+  #rotation-crop-chips.rotation-grid-equal {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+}
+#rotation-crop-chips.rotation-grid-equal > .rotation-chip {
+  height: 100% !important;
+  width: 100% !important;
+  min-height: 112px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+#app > main {
+  padding-bottom: 5.5rem !important;
+}
+
+/* Print Advisory Summary Sheet */
+@media print {
+  header, footer, #btn-floating-krishi, #panel-krishi-chat, #sticky-farm-telemetry-strip {
+    display: none !important;
+  }
+  .advisory-print-card {
+    border: 2px solid #065f46 !important;
+    box-shadow: none !important;
+  }
+}

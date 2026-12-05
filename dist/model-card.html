@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model Card & Benchmark Verification | AgroProfit AI</title>
+  <link rel="stylesheet" href="/static/css/tailwind.built.css?v=63.0" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+</head>
+<body class="min-h-screen bg-[#eefaf2] text-slate-900 font-sans antialiased flex flex-col">
+  <header class="bg-[#e6f7ec] border-b-2 border-emerald-300 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="/dashboard" class="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-seedling"></i>
+        </a>
+        <div>
+          <h1 class="text-base sm:text-lg font-black text-[#064e3b]">AgroProfit AI — ML Model Card</h1>
+          <p class="text-[11px] font-bold text-emerald-800">Verified metrics computed directly from trained artifacts & saved split (`not computed` where unavailable)</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-extrabold">
+        <a href="/dashboard" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#064e3b]">Dashboard</a>
+        <a href="/test-cases" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-[#064e3b]">Benchmark Suite (10)</a>
+        <a href="/overview" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white">Overview</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1" id="model-card-root">
+    <div class="p-10 rounded-3xl bg-white border-2 border-emerald-200 text-center space-y-3 shadow-sm">
+      <div class="text-3xl text-emerald-700 animate-spin"><i class="fa-solid fa-circle-notch"></i></div>
+      <p class="text-sm font-bold text-slate-700">Computing Model Card metrics directly from trained models &amp; saved test set...</p>
+    </div>
+  </main>
+
+  <script>
+    function fmtVal(val, asPct = false) {
+      if (val === null || val === undefined || val === 'not computed') {
+        return '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[11px] font-bold">not computed</span>';
+      }
+      if (asPct && typeof val === 'number') {
+        return `<span class="font-mono font-black text-emerald-800">${(val * 100).toFixed(2)}%</span>`;
+      }
+      return `<span class="font-mono font-bold text-slate-900">${val}</span>`;
+    }
+
+    async function loadModelCard(refresh = false) {
+      const root = document.getElementById('model-card-root');
+      try {
+        const res = await fetch('/api/model-card' + (refresh ? '?refresh=true' : ''));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const pm = data.primary_model || {};
+        const aux = data.auxiliary_models || [];
+        const split = pm.train_test_split || {};
+        const cv = pm.cv_5fold || {};
+        const cmObj = pm.confusion_matrix || {};
+
+        root.innerHTML = `
+          <section class="rounded-3xl bg-white border-2 border-emerald-200 p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="flex items-start justify-between flex-wrap gap-3 border-b border-slate-200 pb-4">
+              <div>
+                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-black uppercase tracking-wider">Primary Agronomic Classifier</span>
+                <h2 class="text-xl sm:text-2xl font-black text-[#064e3b] mt-2">${pm.name || 'Crop Suitability Model'}</h2>
+                <p class="text-xs text-slate-600 font-medium mt-1">Artifact: <code class="px-1.5 py-0.5 bg-slate-100 rounded">${pm.artifact_path || 'models/crop_rf.joblib'}</code> • Source: <code class="px-1.5 py-0.5 bg-slate-100 rounded">${pm.dataset_source || 'not computed'}</code></p>
+              </div>
+              <button id="btn-recompute-mc" type="button" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shadow-xs">
+                <i class="fa-solid fa-rotate-right"></i> <span>Re-Evaluate Live</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+              <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
+                <span class="text-slate-600 font-bold block">Dataset Rows</span>
+                <div class="text-xl font-black text-[#064e3b] mt-1">${fmtVal(pm.dataset_rows)} rows (${pm.classes_count || '—'} crops)</div>
+                <span class="text-[11px] text-slate-500 block mt-0.5">${pm.dataset_name || ''}</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
+                <span class="text-slate-600 font-bold block">Train / Test Split</span>
+                <div class="text-lg font-black text-[#064e3b] mt-1">${typeof split === 'object' ? `${split.train_rows} / ${split.test_rows}` : fmtVal(split)}</div>
+                <span class="text-[11px] text-slate-500 block mt-0.5">${split.strategy || ''}</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
+                <span class="text-slate-600 font-bold block">Held-Out Test Accuracy &amp; Macro-F1</span>
+                <div class="text-lg font-black text-emerald-800 mt-1">${fmtVal(pm.accuracy, true)} / ${fmtVal(pm.macro_f1, true)}</div>
+                <span class="text-[11px] text-slate-500 block mt-0.5">Measured on saved 20% test split</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
+                <span class="text-slate-600 font-bold block">5-Fold Stratified CV</span>
+                <div class="text-lg font-black text-emerald-800 mt-1">${typeof cv === 'object' && cv.accuracy_mean !== undefined ? `${(cv.accuracy_mean * 100).toFixed(2)}% ± ${(cv.accuracy_std * 100).toFixed(2)}%` : fmtVal(cv)}</div>
+                <span class="text-[11px] text-slate-500 block mt-0.5">Macro-F1 CV: ${cv.macro_f1_mean !== undefined ? `${(cv.macro_f1_mean * 100).toFixed(2)}%` : 'not computed'}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                <h3 class="text-sm font-black text-slate-900">Preprocessing Pipeline</h3>
+                <ul class="list-disc list-inside space-y-1.5 text-slate-700 font-medium">
+                  ${(Array.isArray(pm.preprocessing) ? pm.preprocessing : [String(pm.preprocessing || 'not computed')]).map(s => `<li>${s}</li>`).join('')}
+                </ul>
+                <div class="pt-2 border-t border-slate-200">
+                  <span class="font-bold text-slate-800 block mb-1">Input Features (${(pm.features || []).length}):</span>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(pm.features || []).map(f => `<span class="px-2.5 py-0.5 rounded-full bg-white border border-emerald-300 font-mono text-[11px] font-bold text-emerald-900">${f}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs">
+                <h3 class="text-sm font-black text-slate-900">Baseline Model Comparison (Same Test Split)</h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-300 text-slate-600 uppercase text-[10px]">
+                        <th class="py-2 pr-3">Model</th>
+                        <th class="py-2 px-3">Accuracy</th>
+                        <th class="py-2 px-3">Macro-F1</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      ${Array.isArray(pm.baseline_comparison) ? pm.baseline_comparison.map(b => `
+                        <tr class="${b.is_production ? 'bg-emerald-50/90 font-black' : ''}">
+                          <td class="py-2 pr-3 text-slate-900">${b.model}</td>
+                          <td class="py-2 px-3">${fmtVal(b.accuracy, true)}</td>
+                          <td class="py-2 px-3">${fmtVal(b.macro_f1, true)}</td>
+                        </tr>
+                      `).join('') : `<tr><td colspan="3" class="py-3">${fmtVal(pm.baseline_comparison)}</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <h3 class="text-sm font-black text-slate-900">Confusion Matrix (${cmObj.labels ? cmObj.labels.length + '×' + cmObj.labels.length + ' Classes, Saved Test Set' : 'not computed'})</h3>
+                <span class="text-xs font-bold text-slate-600">
+                  Off-diagonal misclassifications: ${Array.isArray(cmObj.misclassifications) ? (cmObj.misclassifications.length ? cmObj.misclassifications.map(m => `${m.actual} → ${m.predicted} (${m.count})`).join(', ') : '0 (clean separation on split)') : 'not computed'}
+                </span>
+              </div>
+              ${cmObj && Array.isArray(cmObj.matrix) ? `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white p-3">
+                  <table class="text-[10px] font-mono border-collapse">
+                    <thead>
+                      <tr>
+                        <th class="p-1 text-left text-slate-500">Actual \\ Pred</th>
+                        ${cmObj.labels.map(lbl => `<th class="p-1 text-center text-slate-700 font-bold" title="${lbl}">${lbl.slice(0, 4)}</th>`).join('')}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${cmObj.matrix.map((row, rIdx) => `
+                        <tr>
+                          <td class="p-1 font-bold text-slate-800 whitespace-nowrap">${cmObj.labels[rIdx]}</td>
+                          ${row.map((cell, cIdx) => `
+                            <td class="p-1 text-center rounded ${rIdx === cIdx ? 'bg-emerald-600 text-white font-black' : (cell > 0 ? 'bg-rose-500 text-white font-black' : 'text-slate-300')}">${cell}</td>
+                          `).join('')}
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              ` : fmtVal(cmObj)}
+            </div>
+          </section>
+
+          <section class="rounded-3xl bg-white border-2 border-emerald-200 p-6 sm:p-8 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-lg font-black text-[#064e3b]">Auxiliary Models Audit (Authentic Checkpoint Metrics Only)</h2>
+              <p class="text-xs text-slate-600">Any metric not saved inside checkpoints or verifiable against an on-disk test set renders strictly as <code class="px-1 py-0.5 bg-amber-50 text-amber-800 rounded">not computed</code>.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-600">
+                  <tr>
+                    <th class="p-2.5">Model / Artifact</th>
+                    <th class="p-2.5">Dataset &amp; Rows</th>
+                    <th class="p-2.5">Split</th>
+                    <th class="p-2.5">Accuracy / Reg.</th>
+                    <th class="p-2.5">Macro-F1</th>
+                    <th class="p-2.5">5-Fold CV</th>
+                    <th class="p-2.5">Baseline Comparison</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${aux.map(m => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-2.5">
+                        <strong class="text-slate-900 block">${m.name}</strong>
+                        <code class="text-[10px] text-slate-500">${m.artifact_path}</code>
+                      </td>
+                      <td class="p-2.5">${m.dataset_name}<div class="mt-0.5">Rows: ${fmtVal(m.dataset_rows)}</div></td>
+                      <td class="p-2.5">${fmtVal(m.train_test_split)}</td>
+                      <td class="p-2.5">${fmtVal(m.accuracy, typeof m.accuracy === 'number')}</td>
+                      <td class="p-2.5">${fmtVal(m.macro_f1, typeof m.macro_f1 === 'number')}</td>
+                      <td class="p-2.5">${fmtVal(m.cv_5fold)}</td>
+                      <td class="p-2.5">${fmtVal(m.baseline_comparison)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+
+        document.getElementById('btn-recompute-mc').onclick = () => loadModelCard(true);
+      } catch (err) {
+        root.innerHTML = `<div class="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-bold">Failed to evaluate model card: ${err.message}</div>`;
+      }
+    }
+    loadModelCard(false);
+  </script>
+</body>
+</html>
