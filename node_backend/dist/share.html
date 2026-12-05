@@ -141,11 +141,34 @@
 
     async function loadShareData() {
       try {
-        const res = await fetch(`/api/share/${token}`);
-        if (!res.ok) {
-          throw new Error("This shared link has expired or has been revoked.");
+        let data = null;
+        try {
+          const res = await fetch(`/api/share/${token}`);
+          if (!res.ok) {
+            throw new Error("This shared link has expired or has been revoked.");
+          }
+          data = await res.json();
+        } catch (fetchErr) {
+          if (token === 'demo') {
+            data = {
+              share: {
+                created_at: new Date().toLocaleDateString(),
+                run: {
+                  location_name: "Channasandra, Bangalore South",
+                  inputs: { land_acres: 4.0, budget_inr: 110000, irrigation: "canal", soil_type: "Clay Loam", soil_n: 85, soil_p: 45, soil_k: 42, soil_ph: 6.5 },
+                  top_crops: [
+                    { display_name: "Maize (Corn)", kannada_name: "ಮೆಕ್ಕೆಜೋಳ", suitability_pct: 93, net_profit_inr: 148000, total_revenue_inr: 244000, total_cost_inr: 66000, season: "Kharif/Rabi" },
+                    { display_name: "Sunflower", kannada_name: "ಸೂರ್ಯಕಾಂತಿ", suitability_pct: 89, net_profit_inr: 121000, total_revenue_inr: 177000, total_cost_inr: 56000, season: "Rabi" },
+                    { display_name: "Chickpea (Bengal Gram)", kannada_name: "ಕಡಲೆ", suitability_pct: 86, net_profit_inr: 118000, total_revenue_inr: 172000, total_cost_inr: 54000, season: "Rabi" }
+                  ]
+                },
+                summary: {}
+              }
+            };
+          } else {
+            throw fetchErr;
+          }
         }
-        const data = await res.json();
         const share = data.share;
         const run = share.run || {};
         const summary = share.summary || {};

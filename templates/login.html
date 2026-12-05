@@ -298,6 +298,33 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
     document.getElementById('btn-close-google-modal').onclick = () => modalGoogle.classList.add('hidden');
     document.getElementById('btn-close-google-modal-2').onclick = () => modalGoogle.classList.add('hidden');
 
+    // Detect live backend once; on static-only hosts gracefully route guest access to /dashboard
+    let _hasLiveBackend = null;
+    const _backendProbe = fetch('/health', { cache: 'no-store' })
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) return false;
+        const j = await r.json();
+        return j && j.status === 'healthy';
+      })
+      .catch(() => false)
+      .then((ok) => { _hasLiveBackend = ok; return ok; });
+
+    document.querySelectorAll('a[href="/api/auth/guest"]').forEach((link) => {
+      link.addEventListener('click', async (e) => {
+        const live = _hasLiveBackend !== null ? _hasLiveBackend : await Promise.race([_backendProbe, new Promise((r) => setTimeout(() => r(true), 600))]);
+        if (!live) {
+          e.preventDefault();
+          try {
+            localStorage.setItem('agroprofit_static_guest', '1');
+            sessionStorage.setItem('agroprofit_post_login_leaf', '1');
+            document.cookie = 'agroprofit_guest=1; path=/; max-age=1800; SameSite=Lax';
+          } catch (_) {}
+          window.location.href = '/dashboard?guest=1';
+        }
+      });
+    });
+
     // Google Sign-In button
     document.getElementById('btn-google-login').onclick = async () => {
       try {

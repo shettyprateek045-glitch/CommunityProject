@@ -35,39 +35,46 @@ if (fs.existsSync(nodeBackendDist)) {
   fs.rmSync(nodeBackendDist, { recursive: true, force: true });
 }
 
-// 1. Copy templates/index.html -> dist/index.html
+function writePage(destDir, htmlSrcPath, extraNames = []) {
+  if (!fs.existsSync(htmlSrcPath)) return;
+  for (const name of extraNames) {
+    const outPath = path.join(destDir, name);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.copyFileSync(htmlSrcPath, outPath);
+  }
+}
+
 const indexSrc = path.join(rootDir, 'templates', 'index.html');
-const indexDest = path.join(distDir, 'index.html');
-if (fs.existsSync(indexSrc)) {
-  fs.copyFileSync(indexSrc, indexDest);
-  console.log('Copied templates/index.html -> dist/index.html');
-}
-
-// 2. Copy templates/login.html -> dist/login.html
 const loginSrc = path.join(rootDir, 'templates', 'login.html');
-const loginDest = path.join(distDir, 'login.html');
-if (fs.existsSync(loginSrc)) {
-  fs.copyFileSync(loginSrc, loginDest);
-  console.log('Copied templates/login.html -> dist/login.html');
-}
-
-// 2b. Copy templates/share.html -> dist/share.html
 const shareSrc = path.join(rootDir, 'templates', 'share.html');
-const shareDest = path.join(distDir, 'share.html');
-if (fs.existsSync(shareSrc)) {
-  fs.copyFileSync(shareSrc, shareDest);
-  console.log('Copied templates/share.html -> dist/share.html');
-}
-
-// 2c. Copy templates/overview.html -> dist/overview.html
 const overviewSrc = path.join(rootDir, 'templates', 'overview.html');
-const overviewDest = path.join(distDir, 'overview.html');
+
+// 1. Primary static entry (`dist/index.html` & root `index.html`) serves Overview landing experience
 if (fs.existsSync(overviewSrc)) {
-  fs.copyFileSync(overviewSrc, overviewDest);
-  console.log('Copied templates/overview.html -> dist/overview.html');
+  writePage(distDir, overviewSrc, ['index.html', 'overview.html', path.join('overview', 'index.html')]);
+  fs.copyFileSync(overviewSrc, path.join(rootDir, 'index.html'));
+  console.log('Copied templates/overview.html -> dist/index.html, dist/overview/index.html & index.html');
 }
 
-// 2c. Copy templates/partials -> dist/partials
+// 2. Dashboard flow (`/dashboard` & fallback dashboard HTML)
+writePage(distDir, indexSrc, ['dashboard.html', path.join('dashboard', 'index.html')]);
+console.log('Copied templates/index.html -> dist/dashboard/index.html');
+
+// 3. Login route (`/login` directory + `.html`)
+writePage(distDir, loginSrc, ['login.html', path.join('login', 'index.html')]);
+console.log('Copied templates/login.html -> dist/login/index.html');
+
+// 4. Public read-only Share routes (`/share` & `/share/demo`)
+writePage(distDir, shareSrc, ['share.html', path.join('share', 'index.html'), path.join('share', 'demo', 'index.html')]);
+console.log('Copied templates/share.html -> dist/share/index.html & dist/share/demo/index.html');
+
+// 5. Clean static Logout handler (`/logout` -> clears guest state & returns to Overview)
+const logoutHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Signing Out...</title><script>try{localStorage.removeItem('access_token');localStorage.removeItem('agroprofit_static_guest');document.cookie='agroprofit_guest=;path=/;max-age=0';}catch(_){}window.location.replace('/overview?msg=You%20have%20been%20logged%20out.');</script></head><body></body></html>`;
+fs.mkdirSync(path.join(distDir, 'logout'), { recursive: true });
+fs.writeFileSync(path.join(distDir, 'logout', 'index.html'), logoutHtml);
+fs.writeFileSync(path.join(distDir, 'logout.html'), logoutHtml);
+
+// 6. Copy templates/partials -> dist/partials
 const partialsSrc = path.join(rootDir, 'templates', 'partials');
 const partialsDest = path.join(distDir, 'partials');
 if (fs.existsSync(partialsSrc)) {
@@ -75,15 +82,20 @@ if (fs.existsSync(partialsSrc)) {
   console.log('Copied templates/partials -> dist/partials');
 }
 
-// 3. Copy static folder -> dist/static
+// 7. Copy static folder -> dist/static and videos -> dist/videos
 const staticSrc = path.join(rootDir, 'static');
 const staticDest = path.join(distDir, 'static');
 if (fs.existsSync(staticSrc)) {
   copyRecursiveSync(staticSrc, staticDest);
   console.log('Copied static/ -> dist/static/');
+  const videosSrc = path.join(staticSrc, 'videos');
+  if (fs.existsSync(videosSrc)) {
+    copyRecursiveSync(videosSrc, path.join(distDir, 'videos'));
+    console.log('Copied static/videos/ -> dist/videos/');
+  }
 }
 
-// 4. Also copy static files (manifest.json, sw.js) to dist root for direct PWA access
+// 8. Also copy static files (manifest.json, sw.js) to dist root for direct PWA access
 const manifestSrc = path.join(rootDir, 'static', 'manifest.json');
 if (fs.existsSync(manifestSrc)) {
   fs.copyFileSync(manifestSrc, path.join(distDir, 'manifest.json'));
@@ -93,7 +105,7 @@ if (fs.existsSync(swSrc)) {
   fs.copyFileSync(swSrc, path.join(distDir, 'sw.js'));
 }
 
-// 5. Duplicate into node_backend/dist in case platform root directory is set to node_backend
+// 9. Duplicate into node_backend/dist in case platform root directory is set to node_backend
 if (!fs.existsSync(nodeBackendDist)) {
   fs.mkdirSync(nodeBackendDist, { recursive: true });
 }
