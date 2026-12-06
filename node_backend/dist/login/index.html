@@ -280,7 +280,8 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
     const urlParams = new URLSearchParams(window.location.search);
     const errorParam = urlParams.get('error');
     const msgParam = urlParams.get('msg');
-    const nextParam = urlParams.get('next') || '/';
+    const rawNext = urlParams.get('next');
+    const nextParam = (rawNext && rawNext !== '/') ? rawNext : '/dashboard';
     const setupGoogle = urlParams.get('setup_google');
 
     if (errorParam) {

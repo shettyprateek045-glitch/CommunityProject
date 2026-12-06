@@ -10484,7 +10484,7 @@ function bootstrapApp() {
   const warmUp = () => {
     try { ensureAgro3DWidgetLoaded(); } catch (_e) {}
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/static/sw.js?v=63.0").catch(() => {});
+      navigator.serviceWorker.register("/static/sw.js?v=68.0").catch(() => {});
     }
   };
   if (typeof window.requestIdleCallback === "function") {
