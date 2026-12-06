@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AgroProfit AI — Farmer Decision Dashboard</title>
+    <script>
+      (function () {
+        var p = window.location.pathname || '/';
+        var q = window.location.search || '';
+        if (p === '/login' || p === '/login/') {
+          window.location.replace('/login.html' + q);
+        } else if (p === '/dashboard' || p === '/dashboard/') {
+          window.location.replace('/dashboard.html' + q);
+        } else if (p === '/model-card' || p === '/model-card/') {
+          window.location.replace('/model-card.html' + q);
+        } else if (p === '/test-cases' || p === '/test-cases/') {
+          window.location.replace('/test-cases.html' + q);
+        } else if (p === '/logout' || p === '/logout/') {
+          window.location.replace('/logout.html' + q);
+        } else if (p.indexOf('/share/') === 0 && !p.endsWith('.html')) {
+          var seg = p.split('/').filter(Boolean).pop() || 'demo';
+          window.location.replace('/share.html' + (q ? q + '&' : '?') + 'token=' + encodeURIComponent(seg));
+        }
+      })();
+    </script>
 
     <!-- Google Fonts: Instrument Serif (italic) and Barlow (300, 400, 500, 600) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

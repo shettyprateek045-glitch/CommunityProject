@@ -319,7 +319,7 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
         sessionStorage.setItem('agroprofit_post_login_leaf', '1');
         document.cookie = 'agroprofit_guest=1; path=/; max-age=1800; SameSite=Lax';
       } catch (_) {}
-      window.location.href = '/dashboard?guest=1';
+      window.location.href = '/dashboard.html?guest=1';
     }
 
     document.querySelectorAll('a[href="/api/auth/guest"]').forEach((link) => {
