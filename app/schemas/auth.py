@@ -19,3 +19,19 @@ class TokenResponse(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str
+
+class ProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    language: Optional[str] = None
+    state: Optional[str] = None
+    district: Optional[str] = None
+    taluk: Optional[str] = None
+    village: Optional[str] = None
+    experience_years: Optional[int] = Field(None, ge=0, le=90)
+
+class PasswordResetRequest(BaseModel):
+    email: str
+
+class PasswordResetConfirm(BaseModel):
+    reset_token: str
+    new_password: str = Field(..., min_length=6)

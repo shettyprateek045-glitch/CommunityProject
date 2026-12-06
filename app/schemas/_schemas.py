@@ -133,6 +133,12 @@ class RecommendRequest(BaseModel):
     w_suit: Optional[float] = 0.45
     w_profit: Optional[float] = 0.35
     w_risk: Optional[float] = 0.20
+    fert_cost_mult: Optional[float] = Field(default=1.0, ge=0.25, le=4.0)
+    labour_cost_mult: Optional[float] = Field(default=1.0, ge=0.25, le=4.0)
+    irrigation_cost_mult: Optional[float] = Field(default=1.0, ge=0.25, le=4.0)
+    transport_cost_mult: Optional[float] = Field(default=1.0, ge=0.25, le=4.0)
+    selling_price_mult: Optional[float] = Field(default=1.0, ge=0.25, le=4.0)
+    yield_mult: Optional[float] = Field(default=1.0, ge=0.25, le=3.0)
 
     @model_validator(mode="before")
     @classmethod

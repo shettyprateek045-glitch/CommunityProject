@@ -149,8 +149,8 @@ export const HeroSection: React.FC = () => {
         {/* Headline */}
         <div className="hero-stagger-item w-full max-w-3xl drop-shadow-[0_4px_20px_rgba(3,10,20,0.95)]" style={{ opacity: heroVisible ? 1 : 0 }}>
           <BlurText
-            text="Smarter Crop Decisions Rooted in Your Land"
-            highlight={["Rooted"]}
+            text="Grow Smarter. Predict Better. Profit More."
+            highlight={["Smarter.", "Profit"]}
             className="text-4xl sm:text-5xl md:text-6xl lg:text-[4.75rem] font-heading italic text-white leading-[0.88] tracking-[-3px]"
             delayOffset={heroVisible ? 0.1 : 99}
           />
@@ -161,7 +161,7 @@ export const HeroSection: React.FC = () => {
           {...motionProps(0.2, heroVisible)}
           className="hero-stagger-item text-xs sm:text-sm md:text-base text-white max-w-xl font-body font-normal leading-snug mt-3 text-center drop-shadow-[0_2px_14px_rgba(3,10,20,0.98)]"
         >
-          AgroProfit AI brings together your location, live weather, soil analysis, and farm history to recommend the crops that suit your field — and explains why each one was chosen.
+          Hyperlocal Agronomic Suitability + Profit &amp; Risk Intelligence Engine — uniting ISRIC SoilGrids, Open-Meteo climate feeds, and APMC mandi economics in 7 clear steps.
         </motion.p>
 
         {/* CTA Buttons -> Leading to Login Page */}
@@ -173,7 +173,7 @@ export const HeroSection: React.FC = () => {
             href="/login"
             className="liquid-glass-strong rounded-full px-5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-white hover:text-leaf transition-colors group whitespace-nowrap"
           >
-            <span>Get My Recommendation</span>
+            <span>Analyze My Farm</span>
             <ArrowUpRight
               size={15}
               strokeWidth={1.5}

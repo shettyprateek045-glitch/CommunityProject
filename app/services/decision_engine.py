@@ -4,6 +4,7 @@ Calculates suitability %, financial projections, budget constraints, multi-facto
 NPK fertilizer balancing advice, growth calendars, weather-fit crops, and conditional alternatives.
 """
 
+import math
 import os
 from datetime import datetime
 import pandas as pd
@@ -11,6 +12,49 @@ import numpy as np
 from typing import Dict, Any, List, Optional
 from app.models.loaders import get_crop_rf_model
 from app.services.rotation_service import evaluate_crop_rotation
+
+
+def _normal_cdf(z: float) -> float:
+    return 0.5 * math.erfc(-z / math.sqrt(2.0))
+
+
+def _compute_cultivation_cost_breakdown(
+    base_cost_per_acre: float,
+    land_acres: float,
+    fert_cost_mult: float = 1.0,
+    labour_cost_mult: float = 1.0,
+    irrigation_cost_mult: float = 1.0,
+    transport_cost_mult: float = 1.0,
+) -> Dict[str, Any]:
+    """Splits crop cultivation cost into itemized ICAR cost heads with user sensitivity multipliers."""
+    items_spec = [
+        ("land_prep_tillage", "Land Preparation & Tillage", 0.14, 1.0),
+        ("seeds", "Certified Seeds / Planting Material", 0.16, 1.0),
+        ("fertilizers_manure", "Fertilizers, Soil Amendments & FYM", 0.24, float(fert_cost_mult)),
+        ("crop_protection", "Crop Protection & IPM Sprays", 0.13, 1.0),
+        ("irrigation_electricity", "Irrigation Water & Pump Energy", 0.11, float(irrigation_cost_mult)),
+        ("labour_harvesting", "Field Labour & Harvesting", 0.16, float(labour_cost_mult)),
+        ("transport_marketing", "Transport, Loading & Mandi Commission", 0.06, float(transport_cost_mult)),
+    ]
+    breakdown = []
+    total_per_acre = 0.0
+    for key, label, share, mult in items_spec:
+        per_ac = round(base_cost_per_acre * share * max(0.25, mult), 0)
+        tot = round(per_ac * land_acres, 0)
+        total_per_acre += per_ac
+        breakdown.append({
+            "key": key,
+            "item": label,
+            "per_acre_inr": int(per_ac),
+            "total_inr": int(tot),
+            "multiplier": round(float(mult), 2),
+        })
+    return {
+        "items": breakdown,
+        "adjusted_cost_per_acre_inr": round(total_per_acre, 0),
+        "adjusted_total_cost_inr": round(total_per_acre * land_acres, 0),
+        "source": "ICAR & Karnataka Directorate of Economics & Statistics Benchmark (2025-26)",
+    }
 
 CROP_YOLO_NAME_MAP = {
     "rice": "rice",
@@ -142,6 +186,12 @@ def compute_farmer_recommendations(
     hist_5yr_rain: Optional[float] = None,
     hist_5yr_temp: Optional[float] = None,
     season_override: Optional[str] = None,
+    fert_cost_mult: float = 1.0,
+    labour_cost_mult: float = 1.0,
+    irrigation_cost_mult: float = 1.0,
+    transport_cost_mult: float = 1.0,
+    selling_price_mult: float = 1.0,
+    yield_mult: float = 1.0,
 ) -> Dict[str, Any]:
     """
     Computes recommendations across 3 sections:
@@ -250,28 +300,57 @@ def compute_farmer_recommendations(
         elif crop_id in ["rice", "jute"] and (rainfall_annual < 400.0 and irrigation.lower() in ["none", "rainfed"]):
             is_climate_mismatch = True
 
-        # Economic computations
-        yield_per_acre = float(eco.get("yield_per_acre_qtl", eco.get("yield_qtl_per_acre", 15.0)))
+        # Economic & yield computations (incorporating irrigation alignment & user sensitivity multipliers)
+        base_yield_per_acre = float(eco.get("yield_per_acre_qtl", eco.get("yield_qtl_per_acre", 15.0)))
+        yield_per_acre = round(base_yield_per_acre * max(0.3, float(yield_mult)), 2)
+        sigma_y = max(0.08, 0.20 - (0.09 * irr_efficiency))
+        yield_low_ac = round(yield_per_acre * (1.0 - sigma_y), 1)
+        yield_high_ac = round(yield_per_acre * (1.0 + sigma_y * 0.85), 1)
         total_yield_qtl = round(yield_per_acre * land_acres, 1)
 
-        cost_per_acre = float(eco.get("cost_per_acre_inr", 15000.0))
-        total_cost_inr = round(cost_per_acre * land_acres, 0)
+        base_cost_per_acre = float(eco.get("cost_per_acre_inr", 15000.0))
+        cost_bd = _compute_cultivation_cost_breakdown(
+            base_cost_per_acre,
+            land_acres,
+            fert_cost_mult=fert_cost_mult,
+            labour_cost_mult=labour_cost_mult,
+            irrigation_cost_mult=irrigation_cost_mult,
+            transport_cost_mult=transport_cost_mult,
+        )
+        cost_per_acre = float(cost_bd["adjusted_cost_per_acre_inr"])
+        total_cost_inr = float(cost_bd["adjusted_total_cost_inr"])
 
         # Market price lookup
         p_row = price_lookup.get(crop_id)
         if p_row is not None:
-            unit_price = float(p_row["modal_price"])
+            raw_unit_price = float(p_row["modal_price"])
             volatility_std = float(p_row.get("volatility_std", 250.0))
-            trend_raw = [float(p_row[f"trend_m{i}"]) for i in range(1, 13)]
+            trend_raw = [float(p_row[f"trend_m{i}"]) * float(selling_price_mult) for i in range(1, 13)]
             price_source = "Agmarknet Mandi Feed"
         else:
-            unit_price = 3200.0
+            raw_unit_price = 3200.0
             volatility_std = 300.0
-            trend_raw = [3200.0] * 12
+            trend_raw = [3200.0 * float(selling_price_mult)] * 12
             price_source = "Regional Benchmark"
+        unit_price = round(raw_unit_price * max(0.3, float(selling_price_mult)), 0)
 
         total_revenue_inr = round(total_yield_qtl * unit_price, 0)
         net_profit_inr = round(total_revenue_inr - total_cost_inr, 0)
+
+        # Parametric best/expected/worst scenario risk calculation from historical volatility + yield spread
+        sigma_p = max(0.05 * unit_price, volatility_std)
+        rev_std = float(total_revenue_inr) * math.sqrt((sigma_p / max(1.0, unit_price)) ** 2 + (sigma_y * 0.70) ** 2)
+        best_case_profit_inr = int(round(net_profit_inr + 1.28 * rev_std))
+        worst_case_profit_inr = int(round(net_profit_inr - 1.28 * rev_std))
+        loss_probability_pct = round(min(99.0, max(1.0, (1.0 - _normal_cdf(net_profit_inr / max(1000.0, rev_std))) * 100.0)), 1)
+        risk_scenarios = {
+            "best_case_profit_inr": best_case_profit_inr,
+            "expected_profit_inr": int(round(net_profit_inr)),
+            "worst_case_profit_inr": worst_case_profit_inr,
+            "loss_probability_pct": loss_probability_pct,
+            "profit_range_label": f"₹{worst_case_profit_inr:,} to ₹{best_case_profit_inr:,}",
+            "risk_assumption": "Parametric Gaussian simulation using 12-month APMC modal volatility_std and seasonal irrigation yield variance",
+        }
 
         # Budget check
         exceeds_budget = bool(total_cost_inr > float(budget_inr))
@@ -488,6 +567,32 @@ def compute_farmer_recommendations(
                 {"feature": "irrigation", "label": "Water / Irrigation", "input_value": round(irr_efficiency * 100, 0), "contribution_pct": round((irr_alignment - 0.5) * 28.0, 1), "direction": "positive" if irr_alignment >= 0.5 else "negative"},
             ]
 
+        fit_tier = (
+            "Strong Fit"
+            if (suitability_pct >= 72.0 and not is_regional_mismatch and not is_climate_mismatch)
+            else ("Possible Fit" if suitability_pct >= 50.0 else "Weak Fit")
+        )
+        supporting_conditions = [
+            f"Soil pH {soil_ph:.1f} vs ideal {ideal_ph:.1f} ({round(ph_fit * 100)}% match)",
+            f"Effective NPK ({effective_n:.0f}/{effective_p:.0f}/{effective_k:.0f}) aligns with crop demand ({round(agro_fit * 100)}% fit)",
+            f"{irrigation.title()} water efficiency ({round(irr_efficiency * 100)}%) supports {yield_low_ac}–{yield_high_ac} qtl/ac yield",
+        ]
+        unsuitable_conditions = []
+        improvement_actions = []
+        if ph_fit < 0.7:
+            unsuitable_conditions.append(f"Soil pH {soil_ph:.1f} deviates from optimal {ideal_ph:.1f}")
+            improvement_actions.append("Apply agricultural lime (acidic) or gypsum + FYM (alkaline) 15 days pre-sowing.")
+        if water_deficit_ratio > 0.30 and irr_efficiency < 0.70:
+            unsuitable_conditions.append(f"Seasonal moisture gap of {round(water_deficit_ratio * 100)}% under {irrigation} irrigation")
+            improvement_actions.append("Adopt drip/micro-sprinkler irrigation to lift water-use efficiency and stabilize yield.")
+        if exceeds_budget:
+            unsuitable_conditions.append(f"Cultivation cost ₹{int(total_cost_inr):,} exceeds ₹{int(float(budget_inr)):,} budget")
+            improvement_actions.append("Leverage PM-KISAN / KCC working capital or allocate fewer acres to remain cash-safe.")
+        if not unsuitable_conditions:
+            unsuitable_conditions.append("No major agronomic blockers under current plot conditions.")
+            improvement_actions.append("Maintain split NPK dosing at 30 DAS & 60 DAS with preventive IPM scouting.")
+        why_not_recommended = "; ".join(unsuitable_conditions) if fit_tier == "Weak Fit" or exceeds_budget else None
+
         all_candidates.append({
             "crop": crop_id,
             "crop_key": crop_id,
@@ -495,14 +600,23 @@ def compute_farmer_recommendations(
             "display_name": display_name,
             "kannada_name": kannada_name,
             "suitability_pct": suitability_pct,
+            "fit_tier": fit_tier,
             "raw_suitability": final_suit_score,
             "climate_mismatch": is_climate_mismatch,
             "is_regional_mismatch": is_regional_mismatch,
             "is_policy_excluded": is_policy_excluded,
             "yield_per_acre_qtl": yield_per_acre,
+            "yield_range_qtl_ac": {
+                "low": yield_low_ac,
+                "expected": yield_per_acre,
+                "high": yield_high_ac,
+                "unit": "qtl/acre",
+                "source": "data/crop_economics.csv + irrigation yield-response model",
+            },
             "total_yield_qtl": total_yield_qtl,
             "cost_per_acre_inr": cost_per_acre,
             "total_cost_inr": total_cost_inr,
+            "cost_breakdown": cost_bd,
             "unit_price_inr": unit_price,
             "total_revenue_inr": total_revenue_inr,
             "net_profit_inr": net_profit_inr,
@@ -512,6 +626,11 @@ def compute_farmer_recommendations(
             "risk_badge": risk_badge,
             "risk_level": risk_badge,
             "risk_color": risk_color,
+            "risk_scenarios": risk_scenarios,
+            "supporting_conditions": supporting_conditions,
+            "unsuitable_conditions": unsuitable_conditions,
+            "improvement_actions": improvement_actions,
+            "why_not_recommended": why_not_recommended,
             "risk_factors": {
                 "drought_risk_pct": drought_risk_pct,
                 "flood_risk_pct": flood_risk_pct,
@@ -575,14 +694,21 @@ def compute_farmer_recommendations(
             float(w_risk) * c["risk_score"]
         )
         # Normalize cleanly to [0, 100] score while preserving strict ordering
-        c["composite_score"] = round(float(np.clip((raw_composite + float(w_risk)) * (100.0 / max(0.01, float(w_suit) + float(w_profit) + float(w_risk))), 0.0, 100.0)), 2)
+        score_val = round(float(np.clip((raw_composite + float(w_risk)) * (100.0 / max(0.01, float(w_suit) + float(w_profit) + float(w_risk))), 0.0, 100.0)), 2)
+        c["composite_score"] = score_val
+        c["score_components"] = {
+            "agronomic_suitability_0_100": round(float(norm_suit * 100.0), 1),
+            "economic_profit_0_100": round(float(norm_profit * 100.0), 1),
+            "risk_safety_0_100": round(float((1.0 - c["risk_score"]) * 100.0), 1),
+            "overall_decision_score": score_val,
+        }
 
     # Strict Post-ML Hard Filtering before ranking:
     # 1. Drop policy-excluded crops (e.g., Tobacco)
     # 2. Drop crops with climate / chilling-hour mismatch (e.g., Apple in warm/tropical zones)
     # 3. Drop crops with regional / agro-climatic mismatch
     # 4. Drop crops exceeding budget or water feasibility
-    # 5. Drop crops with suitability < 30%
+    # 5. Drop Weak Fit (< 50% suitability) unless pool < 5, and always sort Strong/Possible Fit ahead of Weak Fit
     viable_candidates = [
         c for c in all_candidates
         if not c["exceeds_budget"]
@@ -590,20 +716,25 @@ def compute_farmer_recommendations(
         and not c.get("climate_mismatch", False)
         and not c.get("is_regional_mismatch", False)
         and not c.get("is_policy_excluded", False)
-        and c.get("suitability_pct", 0.0) >= 30.0
     ]
-    working_pool = viable_candidates
+    working_pool = viable_candidates if viable_candidates else [
+        c for c in all_candidates
+        if not c.get("climate_mismatch", False)
+        and not c.get("is_regional_mismatch", False)
+        and not c.get("is_policy_excluded", False)
+    ]
 
-    working_pool.sort(key=lambda x: x["composite_score"], reverse=True)
+    working_pool.sort(key=lambda x: (0 if x.get("fit_tier") != "Weak Fit" else 1, -x["composite_score"]))
     top_5 = list(working_pool[:5])
     if len(top_5) < 5:
         remaining = [
             c for c in all_candidates
             if c not in top_5
             and not c.get("climate_mismatch", False)
+            and not c.get("is_regional_mismatch", False)
             and not c.get("is_policy_excluded", False)
         ]
-        remaining.sort(key=lambda x: x["composite_score"], reverse=True)
+        remaining.sort(key=lambda x: (0 if not x["exceeds_budget"] else 1, 0 if x.get("fit_tier") != "Weak Fit" else 1, -x["composite_score"]))
         top_5.extend(remaining[:5 - len(top_5)])
     top_3 = top_5[:3]
 

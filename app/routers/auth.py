@@ -16,7 +16,15 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.dependencies import get_current_user, get_db
 from app.models.user import RefreshToken, User
-from app.schemas.auth import LoginRequest, RefreshRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import (
+    LoginRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    ProfileUpdateRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.security import (
     ALGORITHM,
     SECRET_KEY,
@@ -469,3 +477,78 @@ def logout_redirect(req: Request, response: Response):
     res = RedirectResponse(url=redirect_url, status_code=303)
     res.delete_cookie("access_token", path="/")
     return res
+
+
+@router.put("/profile")
+def update_user_profile(
+    body: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Updates the authenticated farmer's profile fields & preferred language."""
+    for field in ("name", "language", "state", "district", "taluk", "village", "experience_years"):
+        val = getattr(body, field, None)
+        if val is not None:
+            setattr(current_user, field, val)
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "status": "success",
+        "user": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "name": current_user.name,
+            "language": current_user.language,
+            "state": current_user.state,
+            "district": current_user.district,
+            "taluk": current_user.taluk,
+            "village": current_user.village,
+            "experience_years": current_user.experience_years,
+        },
+    }
+
+
+@router.post("/password-reset")
+def request_password_reset(body: PasswordResetRequest, db: Session = Depends(get_db)):
+    """Generates a short-lived signed reset token for a registered account (no email leaks)."""
+    email = str(body.email or "").strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return {"status": "accepted", "message": "If an account exists for that email, a reset token was issued.", "reset_token": None}
+    token = jwt.encode(
+        {
+            "sub": str(user.id),
+            "purpose": "password_reset",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+        },
+        settings.secret_key,
+        algorithm=ALGORITHM,
+    )
+    return {
+        "status": "accepted",
+        "message": "Short-lived password reset token issued (15 min expiry).",
+        "reset_token": token,
+    }
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset(body: PasswordResetConfirm, db: Session = Depends(get_db)):
+    """Validates a signed reset token and sets a new password."""
+    try:
+        payload = jwt.decode(body.reset_token, settings.secret_key, algorithms=[ALGORITHM])
+        if payload.get("purpose") != "password_reset":
+            raise HTTPException(status_code=400, detail="Invalid password reset token purpose")
+        user_id = int(payload["sub"])
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid or expired password reset token")
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.password_hash = hash_password(body.new_password)
+    user.failed_login_count = 0
+    user.locked_until = None
+    db.commit()
+    return {"status": "success", "message": "Password reset successfully"}

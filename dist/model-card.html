@@ -82,14 +82,14 @@
                 <span class="text-[11px] text-slate-500 block mt-0.5">${split.strategy || ''}</span>
               </div>
               <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
-                <span class="text-slate-600 font-bold block">Held-Out Test Accuracy &amp; Macro-F1</span>
-                <div class="text-lg font-black text-emerald-800 mt-1">${fmtVal(pm.accuracy, true)} / ${fmtVal(pm.macro_f1, true)}</div>
-                <span class="text-[11px] text-slate-500 block mt-0.5">Measured on saved 20% test split</span>
+                <span class="text-slate-600 font-bold block">Accuracy · Prec · Rec · Macro-F1</span>
+                <div class="text-base font-black text-emerald-800 mt-1">${fmtVal(pm.accuracy, true)} / ${fmtVal(pm.macro_precision, true)} / ${fmtVal(pm.macro_recall, true)} / ${fmtVal(pm.macro_f1, true)}</div>
+                <span class="text-[11px] text-slate-500 block mt-0.5">Measured on saved 20% test split (exact duplicates: ${pm.leakage_and_validation_audit?.exact_duplicate_rows ?? 'not computed'})</span>
               </div>
               <div class="p-4 rounded-2xl bg-[#f0fdf4] border border-emerald-200">
-                <span class="text-slate-600 font-bold block">5-Fold Stratified CV</span>
+                <span class="text-slate-600 font-bold block">Stratified vs Climate-Cluster CV</span>
                 <div class="text-lg font-black text-emerald-800 mt-1">${typeof cv === 'object' && cv.accuracy_mean !== undefined ? `${(cv.accuracy_mean * 100).toFixed(2)}% ± ${(cv.accuracy_std * 100).toFixed(2)}%` : fmtVal(cv)}</div>
-                <span class="text-[11px] text-slate-500 block mt-0.5">Macro-F1 CV: ${cv.macro_f1_mean !== undefined ? `${(cv.macro_f1_mean * 100).toFixed(2)}%` : 'not computed'}</span>
+                <span class="text-[11px] text-slate-500 block mt-0.5">Climate GroupKFold (8 zones): ${pm.leakage_and_validation_audit?.climate_group_kfold_accuracy_mean !== undefined ? `${(pm.leakage_and_validation_audit.climate_group_kfold_accuracy_mean * 100).toFixed(2)}%` : 'not computed'} · Overlap: ${pm.leakage_and_validation_audit?.train_test_overlap_rows ?? 'not computed'}</span>
               </div>
             </div>
 
@@ -195,6 +195,37 @@
                       <td class="p-2.5">${fmtVal(m.macro_f1, typeof m.macro_f1 === 'number')}</td>
                       <td class="p-2.5">${fmtVal(m.cv_5fold)}</td>
                       <td class="p-2.5">${fmtVal(m.baseline_comparison)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="rounded-3xl bg-white border-2 border-emerald-200 p-6 sm:p-8 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-lg font-black text-[#064e3b]">Data Leakage Audit &amp; Agricultural Data Source Provenance</h2>
+              <p class="text-xs text-slate-600 mt-1">${pm.leakage_and_validation_audit?.dataset_note || ''}</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-600">
+                  <tr>
+                    <th class="p-2.5">Source</th>
+                    <th class="p-2.5">Coverage &amp; Frequency</th>
+                    <th class="p-2.5">Units</th>
+                    <th class="p-2.5">Fallback Mechanism</th>
+                    <th class="p-2.5">Known Limitations</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${(data.data_sources_provenance || []).map(ds => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="p-2.5 font-extrabold text-[#064e3b]">${ds.source}</td>
+                      <td class="p-2.5">${ds.coverage}<span class="block text-[10px] text-slate-500">${ds.frequency}</span></td>
+                      <td class="p-2.5 font-mono text-[11px]">${ds.units}</td>
+                      <td class="p-2.5">${ds.fallback}</td>
+                      <td class="p-2.5 text-slate-600">${ds.limitations}</td>
                     </tr>
                   `).join('')}
                 </tbody>

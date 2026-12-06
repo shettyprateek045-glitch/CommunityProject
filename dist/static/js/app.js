@@ -2570,11 +2570,29 @@ export function renderDashboardShell(container, lang) {
                 <div class="flex justify-between font-bold"><span>Annual Rainfall (mm · Open-Meteo Synced)</span><span id="exp-val-rain" class="font-mono text-emerald-800">850</span></div>
                 <input type="range" id="exp-slider-rain" min="150" max="2600" step="10" value="850" class="w-full accent-emerald-700" />
               </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>Working Capital Budget (₹)</span><span id="exp-val-budget" class="font-mono text-emerald-800">₹65,000</span></div>
+                <input type="range" id="exp-slider-budget" min="15000" max="300000" step="5000" value="65000" class="w-full accent-emerald-700" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold"><span>Market Price</span><span id="exp-val-price" class="font-mono text-emerald-800">100%</span></div>
+                  <input type="range" id="exp-slider-price" min="60" max="150" step="5" value="100" class="w-full accent-emerald-700" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold"><span>Fertilizer Cost</span><span id="exp-val-fert" class="font-mono text-emerald-800">100%</span></div>
+                  <input type="range" id="exp-slider-fert" min="50" max="200" step="5" value="100" class="w-full accent-emerald-700" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold"><span>Labour Cost</span><span id="exp-val-labour" class="font-mono text-emerald-800">100%</span></div>
+                  <input type="range" id="exp-slider-labour" min="50" max="200" step="5" value="100" class="w-full accent-emerald-700" />
+                </div>
+              </div>
             </div>
 
             <div class="flex items-center gap-2 pt-2">
               <button type="button" id="btn-run-expert-sim" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs cursor-pointer shadow-sm">
-                <i class="fa-solid fa-bolt"></i> Run Live Simulation
+                <i class="fa-solid fa-bolt"></i> Compare Before vs After
               </button>
               <button type="button" id="btn-apply-expert-to-plot" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border-2 border-emerald-400 text-[#064e3b] font-black text-xs cursor-pointer">
                 Apply to Plot
@@ -2586,11 +2604,11 @@ export function renderDashboardShell(container, lang) {
           <div class="space-y-3">
             <div class="p-4 rounded-2xl bg-white border-2 border-emerald-200 space-y-2 shadow-xs">
               <div class="flex items-center justify-between">
-                <span class="font-black text-[#064e3b] uppercase tracking-wider text-[11px]">Simulated Top Crop Matches</span>
+                <span class="font-black text-[#064e3b] uppercase tracking-wider text-[11px]">Before vs After Scenario Delta</span>
                 <span id="exp-sim-badge" class="leaf-pill px-2.5 py-0.5 rounded-full text-[10px]">Ready</span>
               </div>
               <div id="expert-sim-results" class="space-y-2 text-xs">
-                <p class="text-slate-500">Adjust any slider or click <strong>Run Live Simulation</strong> to evaluate suitability.</p>
+                <p class="text-slate-500">Adjust soil, weather, budget, or cost/price sliders and click <strong>Compare Before vs After</strong>.</p>
               </div>
             </div>
 
@@ -5962,10 +5980,10 @@ function buildCropProcurementHtml(crop) {
   if (!crop) return '';
   const acres = Math.max(0.25, Number(farmContext.land_acres || 2.0));
   const budget = Number(farmContext.budget_inr || 65000);
-  const totalCost = Math.max(12000, Number(crop.cultivation_cost_inr || 19000 * acres));
+  const totalCost = Math.max(12000, Number(crop.total_cost_inr || crop.cultivation_cost_inr || 19000 * acres));
   const perAcreCost = Math.round(totalCost / acres);
   const netProfit = Number(crop.net_profit_inr || Math.round(totalCost * 0.45));
-  const grossRev = Number(crop.gross_revenue_inr || (totalCost + netProfit));
+  const grossRev = Number(crop.total_revenue_inr || crop.gross_revenue_inr || (totalCost + netProfit));
   const roiRatio = (grossRev / Math.max(1, totalCost)).toFixed(2);
   const diff = budget - totalCost;
   const withinBudget = diff >= 0;
@@ -6099,7 +6117,16 @@ function buildCropProcurementHtml(crop) {
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          ${breakdown.map(b => {
+          ${(Array.isArray(crop.cost_breakdown?.items) && crop.cost_breakdown.items.length
+            ? crop.cost_breakdown.items.map(it => `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-3 font-bold text-slate-900">${it.item}</td>
+                <td class="py-2.5 px-3 font-mono font-bold text-slate-700">₹${Number(it.per_acre_inr || 0).toLocaleString()}</td>
+                <td class="py-2.5 px-3 font-mono font-black text-slate-900">₹${Number(it.total_inr || 0).toLocaleString()}</td>
+                <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">${it.multiplier && it.multiplier !== 1 ? `${it.multiplier}x Scenario` : 'ICAR Head'}</span></td>
+              </tr>
+            `).join('')
+            : breakdown.map(b => {
             const pa = Math.round(perAcreCost * b.pct);
             const tot = Math.round(totalCost * b.pct);
             return `
@@ -6110,7 +6137,7 @@ function buildCropProcurementHtml(crop) {
                 <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${b.badge}">${b.status}</span></td>
               </tr>
             `;
-          }).join('')}
+          }).join(''))}
           <tr class="bg-emerald-50 border-t-2 border-emerald-300 font-black text-[#064e3b]">
             <td class="py-2.5 px-3">TOTAL CULTIVATION BUDGET</td>
             <td class="py-2.5 px-3 font-mono">₹${perAcreCost.toLocaleString()} / ac</td>
@@ -6314,6 +6341,29 @@ async function renderResultsStepView(container) {
       forecast_range_max: Math.round((c.unit_price_inr || 2350) * 1.07),
       trend_direction: "Upward / Bullish (+3%)"
     };
+    const yr = c.yield_range_qtl_ac || {
+      low: +(c.yield_per_acre_qtl * 0.85).toFixed(1),
+      expected: +(c.yield_per_acre_qtl || 0).toFixed(1),
+      high: +(c.yield_per_acre_qtl * 1.15).toFixed(1),
+      unit: "qtl/acre"
+    };
+    const sc = c.score_components || {
+      agronomic_suitability_0_100: Math.round(c.suitability_pct || 70),
+      economic_profit_0_100: Math.min(100, Math.max(0, Math.round((c.net_profit_inr || 0) / Math.max(1000, (c.total_cost_inr || 25000)) * 45))),
+      risk_safety_0_100: Math.round((1 - (c.risk_score ?? 0.2)) * 100),
+      overall_decision_score: c.composite_score ?? 0.65
+    };
+    const rScen = c.risk_scenarios || {
+      best_case_profit_inr: Math.round((c.net_profit_inr || 0) * 1.25),
+      expected_profit_inr: Math.round(c.net_profit_inr || 0),
+      worst_case_profit_inr: Math.round((c.net_profit_inr || 0) * 0.65),
+      loss_probability_pct: Math.round((c.risk_score ?? 0.15) * 30),
+      risk_assumption: "Parametric volatility & seasonal moisture variance bound"
+    };
+    const fitTier = c.fit_tier || (c.suitability_pct >= 72 ? "Strong Fit" : (c.suitability_pct >= 50 ? "Possible Fit" : "Weak Fit"));
+    const fitTierBadge = fitTier === "Strong Fit"
+      ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+      : (fitTier === "Possible Fit" ? "bg-amber-100 text-amber-900 border-amber-300" : "bg-rose-100 text-rose-900 border-rose-300");
 
     return `
       <div class="crop-card bg-white rounded-3xl shadow-xl border ${isTopCrop ? 'border-emerald-600 ring-2 ring-emerald-500/30' : 'border-slate-200'} overflow-hidden transition hover:shadow-2xl space-y-4 text-slate-900">
@@ -6323,15 +6373,16 @@ async function renderResultsStepView(container) {
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-full ${isTopCrop ? 'bg-emerald-700 text-white ring-2 ring-emerald-500/40' : 'bg-slate-200 text-slate-800'} flex items-center justify-center font-bold text-sm shadow-xs">#${rank}</span>
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="text-lg font-extrabold text-slate-900">${cropName}</h3>
-                  ${isTopCrop ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black uppercase tracking-wider">Top Recommendation</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-black uppercase tracking-wider ${fitTierBadge}">${fitTier}</span>
+                  ${isTopCrop && fitTier !== 'Weak Fit' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black uppercase tracking-wider">Top Recommendation</span>` : ''}
                 </div>
                 <span class="text-xs text-slate-500 font-medium">${c.season} • ${c.duration_days} days • Water: ${c.water_need_level}</span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-xs">
                 ⭐ ${c.suitability_pct.toFixed(0)}% Confidence
               </span>
@@ -6341,11 +6392,28 @@ async function renderResultsStepView(container) {
             </div>
           </div>
 
+          <!-- Multi-Objective Component Scores (0–100 Transparent Split) -->
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+            <div class="px-2.5 py-1.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+              <span class="text-[10px] font-bold text-slate-500 block">Agronomic Fit</span>
+              <strong class="text-emerald-800 font-black">${Number(sc.agronomic_suitability_0_100 || 0).toFixed(0)} / 100</strong>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-sky-50/70 border border-sky-200">
+              <span class="text-[10px] font-bold text-slate-500 block">Profit Potential</span>
+              <strong class="text-sky-800 font-black">${Number(sc.economic_profit_0_100 || 0).toFixed(0)} / 100</strong>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-xl bg-amber-50/70 border border-amber-200">
+              <span class="text-[10px] font-bold text-slate-500 block">Risk Safety</span>
+              <strong class="text-amber-900 font-black">${Number(sc.risk_safety_0_100 || 0).toFixed(0)} / 100</strong>
+            </div>
+          </div>
+
           <!-- Economics Grid (Accurately scaled for farm acres) -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs">
             <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
               <span class="text-slate-500 text-[10px] block">${t.yield}</span>
               <strong class="text-sm text-slate-900 font-bold">${c.yield_per_acre_qtl.toFixed(1)} qtl/ac</strong>
+              <span class="text-[10px] text-emerald-700 font-semibold block">CI: ${yr.low}–${yr.high} qtl/ac</span>
               <span class="text-[10px] text-slate-400 block">Total: ${c.total_yield_qtl.toFixed(1)} qtl</span>
             </div>
             <div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs">
@@ -6503,6 +6571,62 @@ async function renderResultsStepView(container) {
               </div>
             </div>
           </div>
+
+          <!-- Parametric Profit Scenarios & Downside Loss Probability -->
+          <div class="p-3.5 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-2 text-xs">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <span class="font-bold text-indigo-950 text-[11px]">📊 Parametric Profit Scenarios (10th–90th Percentile Bound):</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-[10px] font-bold ${Number(rScen.loss_probability_pct || 0) > 25 ? 'text-rose-700' : 'text-emerald-700'}">
+                Downside Loss Risk: ${Number(rScen.loss_probability_pct || 0).toFixed(1)}%
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[10px]">
+              <div class="p-2 bg-white rounded-xl border border-rose-200">
+                <span class="text-slate-500 block">Worst Case (P10)</span>
+                <strong class="text-rose-700 text-xs font-black">₹${Number(rScen.worst_case_profit_inr || 0).toLocaleString()}</strong>
+              </div>
+              <div class="p-2 bg-white rounded-xl border border-emerald-300">
+                <span class="text-slate-500 block">Expected Net</span>
+                <strong class="text-emerald-800 text-xs font-black">₹${Number(rScen.expected_profit_inr ?? c.net_profit_inr ?? 0).toLocaleString()}</strong>
+              </div>
+              <div class="p-2 bg-white rounded-xl border border-sky-200">
+                <span class="text-slate-500 block">Best Case (P90)</span>
+                <strong class="text-sky-800 text-xs font-black">₹${Number(rScen.best_case_profit_inr || 0).toLocaleString()}</strong>
+              </div>
+            </div>
+            <p class="text-[10px] text-slate-500">${rScen.risk_assumption || 'Parametric Gaussian simulation using 12-month APMC modal volatility and seasonal irrigation variance'}</p>
+          </div>
+
+          <!-- Why Recommended / Weaknesses & Improvement Guardrails -->
+          ${(c.why_not_recommended || (c.supporting_conditions && c.supporting_conditions.length) || (c.unsuitable_conditions && c.unsuitable_conditions.length)) ? `
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-[11px]">
+              ${c.why_not_recommended ? `
+                <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 font-semibold flex items-start gap-2">
+                  <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                  <span><strong>Guardrail Notice (${fitTier}):</strong> ${c.why_not_recommended}</span>
+                </div>
+              ` : ''}
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${(c.supporting_conditions && c.supporting_conditions.length) ? `
+                  <div class="p-2.5 bg-white rounded-xl border border-emerald-200 space-y-1">
+                    <strong class="text-emerald-900 block text-[11px]">✅ Supporting Plot Evidence</strong>
+                    <ul class="space-y-0.5 text-slate-600">
+                      ${c.supporting_conditions.slice(0, 3).map(s => `<li>• ${s}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+                ${(c.unsuitable_conditions && c.unsuitable_conditions.length) ? `
+                  <div class="p-2.5 bg-white rounded-xl border border-amber-200 space-y-1">
+                    <strong class="text-amber-900 block text-[11px]">🛠️ Key Watchouts &amp; Improvements</strong>
+                    <ul class="space-y-0.5 text-slate-600">
+                      ${c.unsuitable_conditions.slice(0, 2).map(u => `<li>• ${u}</li>`).join('')}
+                      ${(c.improvement_actions || []).slice(0, 2).map(a => `<li class="text-emerald-800 font-medium">→ ${a}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
 
           <!-- Crop Calendar & Schedules -->
           <div class="p-4 rounded-2xl bg-earth-50 border border-earth-200 space-y-3 text-xs">
@@ -6691,7 +6815,7 @@ async function renderResultsStepView(container) {
             <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${t.heading_top_crops}</h2>
             <p class="text-xs text-slate-500">${t.subheading_top_crops}</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btn-share-results" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer active:scale-95">
               <i class="fa-solid fa-share-nodes"></i>
               <span>Share Result</span>
@@ -6699,6 +6823,10 @@ async function renderResultsStepView(container) {
             <button type="button" id="btn-download-csv-report" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer">
               <i class="fa-solid fa-file-excel text-amber-300"></i>
               <span>Export CSV</span>
+            </button>
+            <button type="button" id="btn-download-docx-report" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer">
+              <i class="fa-solid fa-file-word text-sky-200"></i>
+              <span>Export DOCX</span>
             </button>
             <button type="button" id="btn-download-pdf-report" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#2e7d32] text-white font-bold text-xs shadow-md flex items-center gap-2 transition cursor-pointer">
               <i class="fa-solid fa-file-pdf text-amber-300"></i>
@@ -7841,6 +7969,61 @@ async function downloadAdvisoryPdf() {
   }
 }
 
+async function downloadAdvisoryDocx() {
+  const btn = document.getElementById("btn-download-docx-report");
+  const origHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Generating DOCX...`;
+  }
+  try {
+    const payload = {
+      farmer_name: farmContext.farmer_name || "Farmer Ramesh",
+      location_name: farmContext.display_name || `${farmContext.district || "Bengaluru"}, ${farmContext.state || "Karnataka"}`,
+      lat: farmContext.lat,
+      lon: farmContext.lon,
+      land_acres: farmContext.land_acres || 3.0,
+      budget_inr: farmContext.budget_inr || 65000.0,
+      irrigation: farmContext.irrigation || "drip",
+      soil_n: farmContext.soil_n !== null ? farmContext.soil_n : 85.0,
+      soil_p: farmContext.soil_p !== null ? farmContext.soil_p : 45.0,
+      soil_k: farmContext.soil_k !== null ? farmContext.soil_k : 42.0,
+      soil_ph: farmContext.soil_ph !== null ? farmContext.soil_ph : 6.5,
+      soil_type: farmContext.soil_type || "Clay Loam",
+      temperature: weatherData?.current?.temperature ?? farmContext.temperature ?? 26.5,
+      humidity: weatherData?.current?.humidity ?? farmContext.humidity ?? 65.0,
+      rainfall: farmContext.annualRainfallMm || syncUnifiedAnnualRainfall(weatherData, 850),
+      top_crops: (recommendData && recommendData.top_crops) ? recommendData.top_crops : []
+    };
+    const res = await fetch('/api/report/docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Farm_Advisory_Report_${(farmContext.district || 'Karnataka').replace(/\s+/g, '_')}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } else {
+      alert("Failed to generate Word (.docx) advisory report.");
+    }
+  } catch (err) {
+    console.error("DOCX download error:", err);
+    alert("Error downloading Word (.docx) report.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
 async function downloadAdvisoryCsv() {
   const btn = document.getElementById("btn-download-csv-report");
   const origHtml = btn ? btn.innerHTML : "";
@@ -8198,6 +8381,10 @@ function bindResultsStepListeners() {
   const btnCsv = document.getElementById("btn-download-csv-report");
   if (btnCsv) {
     btnCsv.onclick = () => downloadAdvisoryCsv();
+  }
+  const btnDocx = document.getElementById("btn-download-docx-report");
+  if (btnDocx) {
+    btnDocx.onclick = () => downloadAdvisoryDocx();
   }
 
   // Regional 1-Click Narration
@@ -8687,52 +8874,96 @@ function bindShellListeners() {
     const kVal = parseFloat(document.getElementById("exp-slider-k")?.value || 43);
     const phVal = parseFloat(document.getElementById("exp-slider-ph")?.value || 6.5);
     const tVal = parseFloat(document.getElementById("exp-slider-temp")?.value || 26);
-    const rVal = parseFloat(document.getElementById("exp-slider-rain")?.value || 140);
+    const rVal = parseFloat(document.getElementById("exp-slider-rain")?.value || 850);
+    const budgetVal = parseFloat(document.getElementById("exp-slider-budget")?.value || farmContext.budget_inr || 65000);
+    const pricePct = parseFloat(document.getElementById("exp-slider-price")?.value || 100);
+    const fertPct = parseFloat(document.getElementById("exp-slider-fert")?.value || 100);
+    const labourPct = parseFloat(document.getElementById("exp-slider-labour")?.value || 100);
     const algo = document.getElementById("expert-algo-select")?.value || 'rf';
 
     const badge = document.getElementById("exp-sim-badge");
     const out = document.getElementById("expert-sim-results");
     if (badge) badge.innerText = "Running...";
+    const baseTemp = weatherData?.current?.temperature ?? farmContext.temperature ?? 26.0;
+    const baseRain = farmContext.annualRainfallMm || syncUnifiedAnnualRainfall(weatherData, 850);
+    const baseReq = {
+      lat: farmContext.lat,
+      lon: farmContext.lon,
+      state: farmContext.state || "Karnataka",
+      district: farmContext.district || "Bengaluru",
+      soil_n: farmContext.soil_n ?? 85,
+      soil_p: farmContext.soil_p ?? 45,
+      soil_k: farmContext.soil_k ?? 42,
+      soil_ph: farmContext.soil_ph ?? 6.5,
+      temperature: baseTemp,
+      rainfall: baseRain,
+      land_acres: farmContext.land_acres || 2.0,
+      budget_inr: farmContext.budget_inr || 65000,
+      irrigation: farmContext.irrigation || "drip",
+      previous_crop: farmContext.previous_crop || "gram",
+      soil_type: farmContext.soil_type || "Clay Loam"
+    };
+    const scenarioReq = {
+      ...baseReq,
+      soil_n: nVal,
+      soil_p: pVal,
+      soil_k: kVal,
+      soil_ph: phVal,
+      temperature: tVal,
+      rainfall: rVal,
+      budget_inr: budgetVal,
+      selling_price_mult: +(pricePct / 100).toFixed(2),
+      fert_cost_mult: +(fertPct / 100).toFixed(2),
+      labour_cost_mult: +(labourPct / 100).toFixed(2)
+    };
     try {
-      const resp = await fetch("/api/recommend", {
+      const resp = await fetch("/api/whatif/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lat: farmContext.lat,
-          lon: farmContext.lon,
-          soil_n: nVal,
-          soil_p: pVal,
-          soil_k: kVal,
-          soil_ph: phVal,
-          temp_avg: tVal,
-          rainfall_mm: rVal,
-          land_acres: farmContext.land_acres || 2.0,
-          budget_inr: farmContext.budget_inr || 65000,
-          irrigation: farmContext.irrigation || "drip",
-          previous_crop: farmContext.previous_crop || "gram",
-          soil_type: farmContext.soil_type || "Red Soil"
-        })
+        body: JSON.stringify({ baseline: baseReq, scenario: scenarioReq })
       });
       if (resp.ok) {
         const d = await resp.json();
-        const top3 = (d.top_crops || []).slice(0, 3);
-        if (badge) badge.innerText = `${algo.toUpperCase()} Ready`;
-        if (out && top3.length > 0) {
-          out.innerHTML = top3.map((c, i) => `
-            <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-between gap-2">
-              <div>
-                <span class="font-black text-[#064e3b]">#${i + 1} ${c.display_name}</span>
-                <span class="block text-[10px] text-slate-600">Net Profit: ₹${Math.round(c.net_profit_inr || 0).toLocaleString()}</span>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[11px]">${Number(c.suitability_pct || 85).toFixed(0)}%</span>
+        const deltas = (d.comparison_deltas || []).slice(0, 3);
+        if (badge) badge.innerText = d.winner_changed ? `${algo.toUpperCase()} · Shift` : `${algo.toUpperCase()} Ready`;
+        if (out && deltas.length > 0) {
+          out.innerHTML = `
+            <div class="p-2 rounded-xl ${d.winner_changed ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-slate-50 border-slate-200 text-slate-800'} border text-[11px] flex items-center justify-between gap-2">
+              <span><strong>Baseline #1:</strong> ${d.baseline_winner || '—'} → <strong>Scenario #1:</strong> ${d.scenario_winner || '—'}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${d.winner_changed ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'}">${d.winner_changed ? 'Rank Changed' : 'Same Top Crop'}</span>
             </div>
-          `).join('');
+            ${deltas.map(row => {
+              const pDelta = row.profit_delta_inr;
+              const deltaText = pDelta === null || pDelta === undefined
+                ? 'New Top-3 Entry'
+                : `${pDelta >= 0 ? '+' : '-'}₹${Math.abs(Math.round(pDelta)).toLocaleString()} vs baseline`;
+              const shiftBadge = row.rank_shift && row.rank_shift !== 0
+                ? `<span class="text-[10px] font-black ${row.rank_shift > 0 ? 'text-emerald-700' : 'text-rose-700'}">${row.rank_shift > 0 ? '↑' : '↓'}${Math.abs(row.rank_shift)}</span>`
+                : (row.previous_rank ? `<span class="text-[10px] text-slate-400">(=)</span>` : `<span class="text-[10px] text-sky-700 font-bold">NEW</span>`);
+              return `
+                <div class="p-2.5 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-black text-[#064e3b]">#${row.new_rank} ${row.display_name}</span>
+                      ${shiftBadge}
+                      <span class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-[9px] font-bold text-slate-700">${row.fit_tier || 'Fit'}</span>
+                    </div>
+                    <span class="block text-[10px] text-slate-600">
+                      Scenario Net: <strong>₹${Math.round(row.scenario_profit_inr || 0).toLocaleString()}</strong> ·
+                      <span class="${pDelta >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold'}">${deltaText}</span>
+                    </span>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[11px]">${Number(row.suitability_pct || 0).toFixed(0)}%</span>
+                </div>
+              `;
+            }).join('')}
+          `;
           return;
         }
       }
     } catch (e) {}
     // Fallback client inference if backend unavailable
-    const fallback = buildClientRecommendFallback(farmContext.lat, farmContext.lon, { soil_n: nVal, soil_p: pVal, soil_k: kVal, soil_ph: phVal });
+    const fallback = buildClientRecommendationFallback({ ...scenarioReq, soil_n: nVal, soil_p: pVal, soil_k: kVal, soil_ph: phVal });
     if (badge) badge.innerText = `${algo.toUpperCase()} Local`;
     if (out) {
       out.innerHTML = (fallback.top_crops || []).slice(0, 3).map((c, i) => `
@@ -8753,6 +8984,10 @@ function bindShellListeners() {
       const phEl = document.getElementById("exp-slider-ph");
       const rainEl = document.getElementById("exp-slider-rain");
       const tempEl = document.getElementById("exp-slider-temp");
+      const budEl = document.getElementById("exp-slider-budget");
+      const prEl = document.getElementById("exp-slider-price");
+      const ftEl = document.getElementById("exp-slider-fert");
+      const lbEl = document.getElementById("exp-slider-labour");
       const unifiedRain = farmContext.annualRainfallMm || syncUnifiedAnnualRainfall(weatherData, 850);
       syncGlobalFarmState({ annualRainfallMm: unifiedRain }, { silent: true });
       if (nEl && farmContext.soil_n) { nEl.value = farmContext.soil_n; document.getElementById("exp-val-n").innerText = farmContext.soil_n; }
@@ -8765,6 +9000,14 @@ function bindShellListeners() {
         tempEl.value = curT;
         document.getElementById("exp-val-temp").innerText = curT;
       }
+      if (budEl) {
+        const bVal = Math.round(Number(farmContext.budget_inr || 65000));
+        budEl.value = Math.min(300000, Math.max(15000, bVal));
+        document.getElementById("exp-val-budget").innerText = `₹${Number(budEl.value).toLocaleString()}`;
+      }
+      if (prEl) { prEl.value = 100; document.getElementById("exp-val-price").innerText = "100%"; }
+      if (ftEl) { ftEl.value = 100; document.getElementById("exp-val-fert").innerText = "100%"; }
+      if (lbEl) { lbEl.value = 100; document.getElementById("exp-val-labour").innerText = "100%"; }
       setTimeout(renderExpertStaticCharts, 80);
       runExpertSimulation();
     };
@@ -8779,21 +9022,34 @@ function bindShellListeners() {
       sl.oninput = () => { vl.innerText = sl.value; };
     }
   });
+  [["exp-slider-price", "exp-val-price"], ["exp-slider-fert", "exp-val-fert"], ["exp-slider-labour", "exp-val-labour"]].forEach(([sId, vId]) => {
+    const sl = document.getElementById(sId);
+    const vl = document.getElementById(vId);
+    if (sl && vl) {
+      sl.oninput = () => { vl.innerText = `${sl.value}%`; };
+    }
+  });
+  const budSl = document.getElementById("exp-slider-budget");
+  const budVl = document.getElementById("exp-val-budget");
+  if (budSl && budVl) {
+    budSl.oninput = () => { budVl.innerText = `₹${Number(budSl.value).toLocaleString()}`; };
+  }
   const btnRunExpSim = document.getElementById("btn-run-expert-sim");
   if (btnRunExpSim) btnRunExpSim.onclick = runExpertSimulation;
 
   const btnApplyExpToPlot = document.getElementById("btn-apply-expert-to-plot");
   if (btnApplyExpToPlot && modalExpert) {
     btnApplyExpToPlot.onclick = () => {
-      farmContext.soil_n = parseFloat(document.getElementById("exp-slider-n")?.value || 90);
-      farmContext.soil_p = parseFloat(document.getElementById("exp-slider-p")?.value || 42);
-      farmContext.soil_k = parseFloat(document.getElementById("exp-slider-k")?.value || 43);
-      farmContext.soil_ph = parseFloat(document.getElementById("exp-slider-ph")?.value || 6.5);
+      const nextN = parseFloat(document.getElementById("exp-slider-n")?.value || 90);
+      const nextP = parseFloat(document.getElementById("exp-slider-p")?.value || 42);
+      const nextK = parseFloat(document.getElementById("exp-slider-k")?.value || 43);
+      const nextPh = parseFloat(document.getElementById("exp-slider-ph")?.value || 6.5);
+      const nextBudget = parseFloat(document.getElementById("exp-slider-budget")?.value || farmContext.budget_inr || 65000);
+      syncGlobalFarmState({ soil_n: nextN, soil_p: nextP, soil_k: nextK, soil_ph: nextPh, budget_inr: nextBudget });
       recommendData = null;
-      try { localStorage.setItem('farmer_app_state', JSON.stringify(farmContext)); } catch (e) {}
       updateFarmTelemetryStrip();
       modalExpert.classList.add("hidden");
-      if (currentStep === 3 || currentStep === 6) renderCurrentStepView();
+      if (currentStep === 3 || currentStep === 4 || currentStep === 6) renderCurrentStepView();
     };
   }
 

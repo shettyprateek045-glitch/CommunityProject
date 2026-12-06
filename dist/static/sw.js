@@ -4,7 +4,7 @@
  * - Stale-While-Revalidate: Earth textures, compiled CSS, local static images
  * - Network-First / Pass-through: HTML pages and live /api/* endpoints
  */
-const STATIC_CACHE = "agroprofit-static-v65";
+const STATIC_CACHE = "agroprofit-static-v66";
 
 const PRECACHE_ASSETS = [
   "/static/css/tailwind.built.css?v=63.0",

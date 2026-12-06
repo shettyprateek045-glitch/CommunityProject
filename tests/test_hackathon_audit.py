@@ -7,8 +7,11 @@ history filtering, and zero leaked secrets in tracked files.
 """
 
 import asyncio
+import io
 import os
 import re
+import uuid
+import zipfile
 from pathlib import Path
 from fastapi.testclient import TestClient
 
@@ -193,3 +196,199 @@ def test_provider_truthfulness_and_no_leaked_secrets():
             if fp.suffix in {".py", ".js", ".html"} and fp.is_file():
                 text = fp.read_text(encoding="utf-8", errors="ignore")
                 assert not secret_pattern.search(text), f"Hardcoded key detected in {fp}"
+
+
+def test_recommendation_yield_ci_cost_breakdown_risk_scenarios_and_guardrails():
+    payload = {
+        "lat": 12.9716,
+        "lon": 77.5946,
+        "district": "Bengaluru Urban",
+        "state": "Karnataka",
+        "soil_n": 85.0,
+        "soil_p": 45.0,
+        "soil_k": 42.0,
+        "soil_ph": 6.5,
+        "soil_type": "Red Loam",
+        "irrigation": "drip",
+        "temperature": 26.5,
+        "humidity": 65.0,
+        "rainfall": 900.0,
+        "land_acres": 4.0,
+        "budget_inr": 90000.0,
+        "season": "Kharif",
+    }
+    res = client.post("/api/recommend", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+    top = data["top_crops"]
+    assert len(top) >= 3
+    assert top[0]["fit_tier"] in {"Strong Fit", "Possible Fit"}
+
+    for c in top[:3]:
+        assert c["fit_tier"] in {"Strong Fit", "Possible Fit", "Weak Fit"}
+        sc = c["score_components"]
+        assert 0.0 <= sc["agronomic_suitability_0_100"] <= 100.0
+        assert 0.0 <= sc["economic_profit_0_100"] <= 100.0
+        assert 0.0 <= sc["risk_safety_0_100"] <= 100.0
+
+        yr = c["yield_range_qtl_ac"]
+        assert yr["low"] <= yr["expected"] <= yr["high"]
+
+        cb = c["cost_breakdown"]
+        assert len(cb["items"]) == 7
+        items_sum = sum(it["total_inr"] for it in cb["items"])
+        assert abs(items_sum - cb["adjusted_total_cost_inr"]) <= 15.0
+
+        rs = c["risk_scenarios"]
+        assert rs["worst_case_profit_inr"] <= rs["expected_profit_inr"] <= rs["best_case_profit_inr"]
+        assert 1.0 <= rs["loss_probability_pct"] <= 99.0
+        assert "Parametric" in rs["risk_assumption"]
+        assert len(c.get("supporting_conditions", [])) >= 2
+        assert len(c.get("unsuitable_conditions", [])) >= 1
+        assert len(c.get("improvement_actions", [])) >= 1
+
+
+def test_whatif_compare_sensitivity_and_profit_delta():
+    base = {
+        "lat": 12.9716,
+        "lon": 77.5946,
+        "district": "Bengaluru Urban",
+        "state": "Karnataka",
+        "soil_n": 85.0,
+        "soil_p": 45.0,
+        "soil_k": 42.0,
+        "soil_ph": 6.5,
+        "soil_type": "Red Loam",
+        "irrigation": "drip",
+        "temperature": 26.5,
+        "humidity": 65.0,
+        "rainfall": 900.0,
+        "land_acres": 3.0,
+        "budget_inr": 90000.0,
+    }
+    scenario = {
+        **base,
+        "selling_price_mult": 0.75,
+        "fert_cost_mult": 1.50,
+        "labour_cost_mult": 1.30,
+    }
+    res = client.post("/api/whatif/compare", json={"baseline": base, "scenario": scenario})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "success"
+    assert len(data["comparison_deltas"]) >= 3
+    matched = [d for d in data["comparison_deltas"] if d["baseline_profit_inr"] is not None]
+    assert len(matched) >= 1
+    for item in matched:
+        assert item["profit_delta_inr"] == item["scenario_profit_inr"] - item["baseline_profit_inr"]
+        assert item["scenario_profit_inr"] < item["baseline_profit_inr"]
+
+
+def test_report_docx_and_csv_dynamic_crops():
+    payload = {
+        "farmer_name": "Audit Farmer",
+        "location_name": "Mandya, Karnataka",
+        "lat": 12.52,
+        "lon": 76.90,
+        "land_acres": 2.0,
+        "budget_inr": 65000.0,
+        "irrigation": "drip",
+        "soil_n": 75.0,
+        "soil_p": 35.0,
+        "soil_k": 40.0,
+        "soil_ph": 6.6,
+        "soil_type": "Red Loam",
+        "top_crops": [
+            {
+                "crop": "ragi",
+                "display_name": "Finger Millet (Ragi)",
+                "suitability_pct": 89.0,
+                "fit_tier": "Strong Fit",
+                "yield_per_acre_qtl": 15.0,
+                "total_yield_qtl": 30.0,
+                "total_cost_inr": 30000.0,
+                "total_revenue_inr": 90000.0,
+                "net_profit_inr": 60000.0,
+                "risk_badge": "Low",
+            }
+        ],
+    }
+    docx_res = client.post("/api/report/docx", json=payload)
+    assert docx_res.status_code == 200
+    assert "officedocument.wordprocessingml.document" in docx_res.headers.get("content-type", "")
+    with zipfile.ZipFile(io.BytesIO(docx_res.content)) as zf:
+        assert "word/document.xml" in zf.namelist()
+        xml_text = zf.read("word/document.xml").decode("utf-8")
+        assert "Finger Millet (Ragi)" in xml_text
+        assert "Sunflower" not in xml_text
+
+    csv_res = client.post("/api/report/csv", json=payload)
+    assert csv_res.status_code == 200
+    csv_text = csv_res.text
+    assert "Finger Millet (Ragi)" in csv_text
+    assert "60,000" in csv_text or "60000" in csv_text
+    assert "Sunflower" not in csv_text
+
+
+def test_model_card_leakage_audit_and_provenance():
+    res = client.get("/api/model-card")
+    assert res.status_code == 200
+    data = res.json()
+    pm = data["primary_model"]
+    audit = pm["leakage_and_validation_audit"]
+    assert "exact_duplicate_rows" in audit
+    assert audit["train_test_overlap_rows"] == 0
+    assert 0.50 <= float(audit["climate_group_kfold_accuracy_mean"]) <= 1.0
+    assert 0.90 <= float(pm["macro_precision"]) <= 1.0
+    assert 0.90 <= float(pm["macro_recall"]) <= 1.0
+    assert len(data["data_sources_provenance"]) >= 3
+
+
+def test_auth_profile_update_password_reset_and_history_isolation():
+    email = f"audit_{uuid.uuid4().hex[:10]}@example.com"
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Audit Kisan", "email": email, "password": "OldPass@123"},
+    )
+    assert reg.status_code in (200, 201)
+    token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Update profile & preferred language
+    upd = client.put(
+        "/api/auth/profile",
+        json={"language": "kn", "district": "Mandya"},
+        headers=headers,
+    )
+    assert upd.status_code == 200
+    assert upd.json()["user"]["language"] == "kn"
+    assert upd.json()["user"]["district"] == "Mandya"
+
+    # Password reset request + confirm + login with new password
+    rst = client.post("/api/auth/password-reset", json={"email": email})
+    assert rst.status_code == 200
+    rst_token = rst.json()["reset_token"]
+    assert rst_token
+
+    cfm = client.post(
+        "/api/auth/password-reset/confirm",
+        json={"reset_token": rst_token, "new_password": "NewPass@456"},
+    )
+    assert cfm.status_code == 200
+
+    relogin = client.post("/api/auth/login", json={"email": email, "password": "NewPass@456"})
+    assert relogin.status_code == 200
+    new_token = relogin.json()["access_token"]
+    assert new_token
+
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {new_token}"})
+    assert me.status_code == 200
+    assert me.json()["language"] == "kn"
+    assert me.json()["district"] == "Mandya"
+
+    # Authenticated user should see isolated history (starts empty)
+    hist = client.get("/api/history", headers={"Authorization": f"Bearer {new_token}"})
+    assert hist.status_code == 200
+    h_data = hist.json()
+    runs = h_data if isinstance(h_data, list) else h_data.get("history", [])
+    assert len(runs) == 0

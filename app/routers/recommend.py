@@ -9,7 +9,9 @@ import math
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from app.dependencies import get_current_user_optional
+from app.models.user import User
 from app.schemas import RecommendRequest, RecommendResponse
 from app.services.decision_engine import compute_farmer_recommendations
 from app.services.fertilizer_service import calculate_fertilizer_plan
@@ -17,57 +19,63 @@ from services.history import save_farmer_run
 
 router = APIRouter(prefix="/api", tags=["Crop Recommendation"])
 
+
+def _run_rec_from_req(req: RecommendRequest) -> Dict[str, Any]:
+    temp_c = req.temperature if req.temperature is not None else 26.5
+    humidity = req.humidity if req.humidity is not None else 65.0
+    rainfall = req.rainfall if req.rainfall is not None else 950.0
+    lon_val = req.lng if req.lng is not None else (req.lon if req.lon is not None else 77.5946)
+    lat_val = req.lat if req.lat is not None else 12.9716
+
+    acres_cand = getattr(req, "acres", None)
+    land_acres_cand = getattr(req, "land_acres", None)
+    acres_val = (
+        land_acres_cand
+        if land_acres_cand is not None and land_acres_cand > 0
+        else (acres_cand if acres_cand is not None and acres_cand > 0 else 3.0)
+    )
+    return compute_farmer_recommendations(
+        land_acres=acres_val,
+        soil_n=req.soil_n if req.soil_n is not None else 85.0,
+        soil_p=req.soil_p if req.soil_p is not None else 45.0,
+        soil_k=req.soil_k if req.soil_k is not None else 42.0,
+        soil_ph=req.soil_ph if req.soil_ph is not None else 6.5,
+        soil_type=req.soil_type if req.soil_type else "Clay Loam",
+        irrigation=req.irrigation if req.irrigation else "drip",
+        budget_inr=req.budget_inr if req.budget_inr is not None else 65000.0,
+        previous_crop=req.previous_crop,
+        temp_c=temp_c,
+        humidity=humidity,
+        rainfall_annual=rainfall,
+        w_suit=req.w_suit or 0.45,
+        w_profit=req.w_profit or 0.35,
+        w_risk=req.w_risk or 0.20,
+        lat=lat_val,
+        lon=lon_val,
+        state=getattr(req, "state", "Karnataka") or "Karnataka",
+        district=getattr(req, "district", "Bengaluru") or "Bengaluru",
+        hist_5yr_rain=getattr(req, "hist_5yr_rainfall", None),
+        hist_5yr_temp=getattr(req, "hist_5yr_temp", None),
+        season_override=getattr(req, "season", None),
+        fert_cost_mult=float(getattr(req, "fert_cost_mult", 1.0) or 1.0),
+        labour_cost_mult=float(getattr(req, "labour_cost_mult", 1.0) or 1.0),
+        irrigation_cost_mult=float(getattr(req, "irrigation_cost_mult", 1.0) or 1.0),
+        transport_cost_mult=float(getattr(req, "transport_cost_mult", 1.0) or 1.0),
+        selling_price_mult=float(getattr(req, "selling_price_mult", 1.0) or 1.0),
+        yield_mult=float(getattr(req, "yield_mult", 1.0) or 1.0),
+    )
+
+
 @router.post("/recommend", response_model=RecommendResponse)
-async def api_recommend(req: RecommendRequest):
+async def api_recommend(req: RecommendRequest, user: Optional[User] = Depends(get_current_user_optional)):
     """
     POST /api/recommend
     Synthesizes farmer parameters (N, P, K, pH, land, budget, irrigation, previous crop)
     with live weather and market data to yield top ranked crops and alternatives.
     """
     try:
-        temp_c = req.temperature if req.temperature is not None else 26.5
-        humidity = req.humidity if req.humidity is not None else 65.0
-        rainfall = req.rainfall if req.rainfall is not None else 950.0
-        lon_val = req.lng if req.lng is not None else (req.lon if req.lon is not None else 77.5946)
-        lat_val = req.lat if req.lat is not None else 12.9716
+        results = _run_rec_from_req(req)
 
-        acres_cand = getattr(req, "acres", None)
-        land_acres_cand = getattr(req, "land_acres", None)
-        acres_val = acres_cand if acres_cand is not None and acres_cand > 0 else (land_acres_cand if land_acres_cand is not None and land_acres_cand > 0 else 3.0)
-        soil_n = req.soil_n if req.soil_n is not None else 85.0
-        soil_p = req.soil_p if req.soil_p is not None else 45.0
-        soil_k = req.soil_k if req.soil_k is not None else 42.0
-        soil_ph = req.soil_ph if req.soil_ph is not None else 6.5
-        soil_type = req.soil_type if req.soil_type else "Clay Loam"
-        irrigation = req.irrigation if req.irrigation else "drip"
-        budget = req.budget_inr if req.budget_inr is not None else 65000.0
-
-        results = compute_farmer_recommendations(
-            land_acres=acres_val,
-            soil_n=soil_n,
-            soil_p=soil_p,
-            soil_k=soil_k,
-            soil_ph=soil_ph,
-            soil_type=soil_type,
-            irrigation=irrigation,
-            budget_inr=budget,
-            previous_crop=req.previous_crop,
-            temp_c=temp_c,
-            humidity=humidity,
-            rainfall_annual=rainfall,
-            w_suit=req.w_suit or 0.45,
-            w_profit=req.w_profit or 0.35,
-            w_risk=req.w_risk or 0.20,
-            lat=lat_val,
-            lon=lon_val,
-            state=getattr(req, "state", "Karnataka") or "Karnataka",
-            district=getattr(req, "district", "Bengaluru") or "Bengaluru",
-            hist_5yr_rain=getattr(req, "hist_5yr_rainfall", None),
-            hist_5yr_temp=getattr(req, "hist_5yr_temp", None),
-            season_override=getattr(req, "season", None)
-        )
-
-        # Save to SQLite history
         lon = req.lng if req.lng is not None else (req.lon if req.lon is not None else 75.0078)
         run_record = {
             "inputs": req.model_dump(),
@@ -75,73 +83,93 @@ async def api_recommend(req: RecommendRequest):
             "lat": req.lat,
             "lon": lon,
             "top_crops": results["top_crops"],
-            "weather": {"temperature": temp_c, "humidity": humidity, "rainfall": rainfall}
+            "weather": {
+                "temperature": req.temperature if req.temperature is not None else 26.5,
+                "humidity": req.humidity if req.humidity is not None else 65.0,
+                "rainfall": req.rainfall if req.rainfall is not None else 950.0,
+            }
         }
-        run_id = save_farmer_run(run_record)
+        uid = str(user.id) if user else "guest"
+        run_id = save_farmer_run(run_record, user_id=uid)
         results["run_id"] = run_id
 
         return results
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Recommendation computation failed: {str(e)}")
 
+
 @router.post("/whatif")
 async def api_whatif(req: RecommendRequest):
     """
     POST /api/whatif
-    Instant re-ranking when sliders (budget, land, irrigation) change live.
+    Instant re-ranking when sliders (budget, land, irrigation, price, costs) change live.
     """
     try:
-        temp_c = req.temperature if req.temperature is not None else 26.5
-        humidity = req.humidity if req.humidity is not None else 65.0
-        rainfall = req.rainfall if req.rainfall is not None else 950.0
-        lon_val = req.lng if req.lng is not None else (req.lon if req.lon is not None else 77.5946)
-        lat_val = req.lat if req.lat is not None else 12.9716
-
-        acres_cand = getattr(req, "acres", None)
-        land_acres_cand = getattr(req, "land_acres", None)
-        acres_val = acres_cand if acres_cand is not None and acres_cand > 0 else (land_acres_cand if land_acres_cand is not None and land_acres_cand > 0 else 3.0)
-        soil_n = req.soil_n if req.soil_n is not None else 85.0
-        soil_p = req.soil_p if req.soil_p is not None else 45.0
-        soil_k = req.soil_k if req.soil_k is not None else 42.0
-        soil_ph = req.soil_ph if req.soil_ph is not None else 6.5
-        soil_type = req.soil_type if req.soil_type else "Clay Loam"
-        irrigation = req.irrigation if req.irrigation else "drip"
-        budget = req.budget_inr if req.budget_inr is not None else 65000.0
-
-        results = compute_farmer_recommendations(
-            land_acres=acres_val,
-            soil_n=soil_n,
-            soil_p=soil_p,
-            soil_k=soil_k,
-            soil_ph=soil_ph,
-            soil_type=soil_type,
-            irrigation=irrigation,
-            budget_inr=budget,
-            previous_crop=req.previous_crop,
-            temp_c=temp_c,
-            humidity=humidity,
-            rainfall_annual=rainfall,
-            w_suit=req.w_suit or 0.45,
-            w_profit=req.w_profit or 0.35,
-            w_risk=req.w_risk or 0.20,
-            lat=lat_val,
-            lon=lon_val,
-            state=getattr(req, "state", "Karnataka") or "Karnataka",
-            district=getattr(req, "district", "Bengaluru") or "Bengaluru",
-            hist_5yr_rain=getattr(req, "hist_5yr_rainfall", None),
-            hist_5yr_temp=getattr(req, "hist_5yr_temp", None),
-            season_override=getattr(req, "season", None)
-        )
+        results = _run_rec_from_req(req)
         return {
             "status": "success",
             "top_crops": results["top_crops"],
             "weather_fit_crops": results.get("weather_fit_crops", []),
             "alternative_crops": results.get("alternative_crops", []),
             "excluded_by_budget": results["excluded_by_budget"],
+            "policy_excluded": results.get("policy_excluded", []),
+            "formula_display": results.get("formula_display"),
             "explainability": results["explainability"]
         }
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"What-if simulation error: {str(e)}")
+
+
+class WhatIfCompareRequest(BaseModel):
+    baseline: RecommendRequest
+    scenario: RecommendRequest
+
+
+@router.post("/whatif/compare")
+async def api_whatif_compare(payload: WhatIfCompareRequest):
+    """
+    POST /api/whatif/compare
+    Executes full recommendation pipeline for both Scenario A (baseline) and Scenario B (modified)
+    and returns before-vs-after rank shifts, net profit changes, and winner delta.
+    """
+    try:
+        base_out = _run_rec_from_req(payload.baseline)
+        scen_out = _run_rec_from_req(payload.scenario)
+        b_top = base_out.get("top_crops", [])[:5]
+        s_top = scen_out.get("top_crops", [])[:5]
+        b_ranks = {c["crop"]: idx + 1 for idx, c in enumerate(b_top)}
+        b_profits = {c["crop"]: c["net_profit_inr"] for c in b_top}
+
+        deltas = []
+        for idx, sc in enumerate(s_top[:3]):
+            cid = sc["crop"]
+            prev_rank = b_ranks.get(cid)
+            rank_shift = (prev_rank - (idx + 1)) if prev_rank else None
+            profit_delta = round(sc["net_profit_inr"] - b_profits.get(cid, sc["net_profit_inr"]), 0)
+            deltas.append({
+                "crop": cid,
+                "display_name": sc["display_name"],
+                "new_rank": idx + 1,
+                "previous_rank": prev_rank,
+                "rank_shift": rank_shift,
+                "baseline_profit_inr": b_profits.get(cid),
+                "scenario_profit_inr": sc["net_profit_inr"],
+                "profit_delta_inr": profit_delta,
+                "fit_tier": sc.get("fit_tier", "Possible Fit"),
+                "suitability_pct": sc["suitability_pct"],
+            })
+
+        return {
+            "status": "success",
+            "baseline_winner": b_top[0]["display_name"] if b_top else None,
+            "scenario_winner": s_top[0]["display_name"] if s_top else None,
+            "winner_changed": bool(b_top and s_top and b_top[0]["crop"] != s_top[0]["crop"]),
+            "baseline_top3": b_top[:3],
+            "scenario_top3": s_top[:3],
+            "comparison_deltas": deltas,
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"What-if comparison failed: {str(e)}")
 
 @router.post("/fertilizer-plan")
 async def api_fertilizer_plan(request: Request):

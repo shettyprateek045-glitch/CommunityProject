@@ -118,7 +118,7 @@ def get_farmer_history(
 
     if user_id and user_id != "all":
         # Match user or guest runs
-        query += " AND (user_id = ? OR user_id = 'guest')"
+        query += " AND user_id = ?"
         params.append(str(user_id))
 
     if q and q.strip():
@@ -228,7 +228,7 @@ def delete_run_by_id(run_id: int, user_id: Optional[str] = None) -> bool:
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     if user_id and user_id != "all":
-        c.execute("DELETE FROM farmer_runs WHERE id = ? AND (user_id = ? OR user_id = 'guest')", (run_id, str(user_id)))
+        c.execute("DELETE FROM farmer_runs WHERE id = ? AND user_id = ?", (run_id, str(user_id)))
     else:
         c.execute("DELETE FROM farmer_runs WHERE id = ?", (run_id,))
     affected = c.rowcount
@@ -245,7 +245,7 @@ def bulk_delete_runs(run_ids: List[int], user_id: Optional[str] = None) -> int:
     placeholders = ",".join("?" for _ in run_ids)
     params = list(run_ids)
     if user_id and user_id != "all":
-        query = f"DELETE FROM farmer_runs WHERE id IN ({placeholders}) AND (user_id = ? OR user_id = 'guest')"
+        query = f"DELETE FROM farmer_runs WHERE id IN ({placeholders}) AND user_id = ?"
         params.append(str(user_id))
     else:
         query = f"DELETE FROM farmer_runs WHERE id IN ({placeholders})"
@@ -277,7 +277,7 @@ def clear_history(timeframe: str = "all", user_id: Optional[str] = None) -> int:
         query = "DELETE FROM farmer_runs WHERE 1=1"
 
     if user_id and user_id != "all":
-        query += " AND (user_id = ? OR user_id = 'guest')"
+        query += " AND user_id = ?"
         params.append(str(user_id))
 
     c.execute(query, params)

@@ -12,10 +12,11 @@ import numpy as np
 import pandas as pd
 import torch
 from sklearn.base import clone
+from sklearn.cluster import KMeans
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
-from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
+from sklearn.model_selection import GroupKFold, StratifiedKFold, cross_validate, train_test_split
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -68,6 +69,27 @@ def _compute_primary_crop_model_card() -> Dict[str, Any]:
     y_pred = rf_model.predict(X_test)
     acc = float(accuracy_score(y_test, y_pred))
     macro_f1 = float(f1_score(y_test, y_pred, average="macro"))
+    macro_prec = float(precision_score(y_test, y_pred, average="macro", zero_division=0))
+    macro_rec = float(recall_score(y_test, y_pred, average="macro", zero_division=0))
+
+    # Leakage & Duplicate Audit on dataset + split
+    exact_dups = int(df.duplicated().sum())
+    train_hashes = set(tuple(row) for row in X_train.round(4).to_numpy())
+    test_hashes = set(tuple(row) for row in X_test.round(4).to_numpy())
+    train_test_overlap = int(len(train_hashes.intersection(test_hashes)))
+
+    # Climate-regime GroupKFold CV (tests extrapolation across distinct temperature/humidity/rainfall zones)
+    climate_X = StandardScaler().fit_transform(X[["temperature", "humidity", "rainfall"]].to_numpy())
+    climate_groups = KMeans(n_clusters=8, random_state=42, n_init=10).fit_predict(climate_X)
+    gkf = GroupKFold(n_splits=5)
+    g_est = clone(rf_model)
+    try:
+        g_est.set_params(n_jobs=1)
+    except Exception:
+        pass
+    g_res = cross_validate(g_est, X, y, groups=climate_groups, cv=gkf, scoring={"acc": "accuracy"}, n_jobs=1)
+    group_cv_mean = round(float(np.mean(g_res["test_acc"])), 4)
+    group_cv_std = round(float(np.std(g_res["test_acc"])), 4)
 
     cm = confusion_matrix(y_test, y_pred, labels=classes)
     misclassifications = []
@@ -149,7 +171,20 @@ def _compute_primary_crop_model_card() -> Dict[str, Any]:
         },
         "accuracy": round(acc, 4),
         "saved_test_accuracy": round(float(bundle.get("test_accuracy", acc)), 4),
+        "macro_precision": round(macro_prec, 4),
+        "macro_recall": round(macro_rec, 4),
         "macro_f1": round(macro_f1, 4),
+        "leakage_and_validation_audit": {
+            "exact_duplicate_rows": exact_dups,
+            "train_test_overlap_rows": train_test_overlap,
+            "climate_group_kfold_accuracy_mean": group_cv_mean,
+            "climate_group_kfold_accuracy_std": group_cv_std,
+            "dataset_note": (
+                "Kaggle Crop_recommendation.csv has clean parametric Gaussian-like clusters (explaining ~99% stratified CV); "
+                "real-world Karnataka trials vary by cultivar, pest outbreaks, and micro-climate anomalies, which is why the "
+                "production engine pairs RF suitability with agronomic hard-filters and parametric market/weather risk."
+            ),
+        },
         "cv_5fold": {
             "folds": 5,
             "accuracy_mean": round(float(np.mean(cv_acc_scores)), 4),
@@ -283,5 +318,39 @@ def get_full_model_card(force_recompute: bool = False) -> Dict[str, Any]:
         "status": "success",
         "primary_model": primary,
         "auxiliary_models": auxiliary,
+        "data_sources_provenance": [
+            {
+                "source": "Open-Meteo Satellite & ERA5 Weather API",
+                "coverage": "Global / India 11 km grid",
+                "frequency": "Hourly forecast (7d) + 5-yr historical archive (15m coordinate cache)",
+                "units": "°C, % RH, mm precipitation, km/h wind, ET0 mm/day",
+                "fallback": "Local offline IndexedDB/localStorage + regional seasonal baseline when offline",
+                "limitations": "Convective micro-showers below 11km grid scale can deviate locally."
+            },
+            {
+                "source": "AGMARKNET / data.gov.in + data/prices.csv",
+                "coverage": "Indian APMC regulated mandis (26 core crops)",
+                "frequency": "Daily modal price arrivals (or last verified local snapshot when live key unset)",
+                "units": "INR / Quintal (100 kg)",
+                "fallback": "Verified baseline table data/prices.csv with explicit volatility_std",
+                "limitations": "30-day forward harvest estimate is parametric; APMC arrivals exclude transport & commission variance."
+            },
+            {
+                "source": "ISRIC SoilGrids 2.0 (250m) & Soil Photo 2-Stage CNN + SHC",
+                "coverage": "Topsoil 0-30 cm global / Indian soil classes",
+                "frequency": "Static 250m pedology + instant camera upload / manual lab entry",
+                "units": "pH (0-14), g/kg OC, % sand/clay, N-P-K kg/ha",
+                "fallback": "User-picked SoilGrids vs 2-stage estimator or manual Soil Health Card override",
+                "limitations": "Photo CNN infers soil class visually; exact farm N-P-K requires lab SHC test."
+            },
+            {
+                "source": "ICAR / State Agricultural Univ. Package of Practices",
+                "coverage": "Karnataka & Indian major food, pulse & oilseed crops",
+                "frequency": "2025-26 seasonal cost & 50kg bag fertilizer standards",
+                "units": "INR/acre cost breakdown, qtl/acre yield, 50 kg Urea/DAP/MOP bags",
+                "fallback": "User-adjustable sensitivity multipliers (fertilizer, labour, irrigation, price)",
+                "limitations": "Yield & cost vary across hybrids and local labour wages."
+            }
+        ],
     }
     return _CACHED_MODEL_CARD
