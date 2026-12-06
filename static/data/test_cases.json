@@ -1,0 +1,664 @@
+{
+  "status": "success",
+  "scenarios": [
+    {
+      "id": 1,
+      "title": "Bengaluru South Peri-Urban Drip Maize/Pulse Plot",
+      "location": "Channasandra, Bangalore South, Karnataka",
+      "lat": 12.9029,
+      "lon": 77.5198,
+      "state": "Karnataka",
+      "district": "Bangalore South",
+      "season": "Rabi",
+      "soil_type": "Red Loam",
+      "soil_n": 85.0,
+      "soil_p": 45.0,
+      "soil_k": 42.0,
+      "soil_ph": 6.5,
+      "rainfall_mm": 820.0,
+      "temp_c": 26.0,
+      "humidity": 65.0,
+      "irrigation": "drip",
+      "land_acres": 4.0,
+      "budget_inr": 110000.0,
+      "expected_any_of": [
+        "maize",
+        "chickpea",
+        "sunflower",
+        "tomato",
+        "banana",
+        "mango",
+        "watermelon",
+        "pomegranate"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Dharwad Black Cotton Rainfed/Borewell Kharif",
+      "location": "Dharwad, Karnataka",
+      "lat": 15.4589,
+      "lon": 75.0078,
+      "state": "Karnataka",
+      "district": "Dharwad",
+      "season": "Kharif",
+      "soil_type": "Black Cotton",
+      "soil_n": 110.0,
+      "soil_p": 48.0,
+      "soil_k": 45.0,
+      "soil_ph": 7.4,
+      "rainfall_mm": 860.0,
+      "temp_c": 25.5,
+      "humidity": 72.0,
+      "irrigation": "borewell",
+      "land_acres": 3.0,
+      "budget_inr": 95000.0,
+      "expected_any_of": [
+        "cotton",
+        "maize",
+        "pigeonpeas",
+        "chickpea",
+        "sunflower",
+        "blackgram"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Mandya Cauvery Canal Wetland Paddy/Sugarcane",
+      "location": "Mandya, Karnataka",
+      "lat": 12.5218,
+      "lon": 76.8951,
+      "state": "Karnataka",
+      "district": "Mandya",
+      "season": "Kharif",
+      "soil_type": "Clay Loam",
+      "soil_n": 95.0,
+      "soil_p": 45.0,
+      "soil_k": 45.0,
+      "soil_ph": 6.7,
+      "rainfall_mm": 1180.0,
+      "temp_c": 26.8,
+      "humidity": 78.0,
+      "irrigation": "canal",
+      "land_acres": 3.0,
+      "budget_inr": 120000.0,
+      "expected_any_of": [
+        "rice",
+        "maize",
+        "banana",
+        "coconut",
+        "sugarcane",
+        "papaya"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Raichur Semi-Arid Rainfed Pulse Zone",
+      "location": "Raichur, Karnataka",
+      "lat": 16.2076,
+      "lon": 77.3463,
+      "state": "Karnataka",
+      "district": "Raichur",
+      "season": "Rabi",
+      "soil_type": "Black Cotton",
+      "soil_n": 40.0,
+      "soil_p": 55.0,
+      "soil_k": 38.0,
+      "soil_ph": 7.5,
+      "rainfall_mm": 540.0,
+      "temp_c": 28.5,
+      "humidity": 52.0,
+      "irrigation": "rainfed",
+      "land_acres": 2.5,
+      "budget_inr": 45000.0,
+      "expected_any_of": [
+        "chickpea",
+        "pigeonpeas",
+        "mungbean",
+        "mothbeans",
+        "sunflower",
+        "blackgram"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco",
+        "rice",
+        "banana"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Shivamogga Malnad High-Rainfall Plantation",
+      "location": "Shivamogga, Karnataka",
+      "lat": 13.9299,
+      "lon": 75.5681,
+      "state": "Karnataka",
+      "district": "Shivamogga",
+      "season": "Kharif",
+      "soil_type": "Red Loam",
+      "soil_n": 92.0,
+      "soil_p": 38.0,
+      "soil_k": 46.0,
+      "soil_ph": 5.8,
+      "rainfall_mm": 1850.0,
+      "temp_c": 24.5,
+      "humidity": 84.0,
+      "irrigation": "rainfed",
+      "land_acres": 3.0,
+      "budget_inr": 150000.0,
+      "expected_any_of": [
+        "rice",
+        "coffee",
+        "maize",
+        "coconut",
+        "pigeonpeas",
+        "banana"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Belagavi Canal Alluvial High-Output Plot",
+      "location": "Belagavi, Karnataka",
+      "lat": 15.8497,
+      "lon": 74.4977,
+      "state": "Karnataka",
+      "district": "Belagavi",
+      "season": "Rabi",
+      "soil_type": "Alluvial Soil",
+      "soil_n": 100.0,
+      "soil_p": 50.0,
+      "soil_k": 42.0,
+      "soil_ph": 6.8,
+      "rainfall_mm": 980.0,
+      "temp_c": 25.0,
+      "humidity": 66.0,
+      "irrigation": "canal",
+      "land_acres": 2.0,
+      "budget_inr": 120000.0,
+      "expected_any_of": [
+        "maize",
+        "chickpea",
+        "sugarcane",
+        "wheat",
+        "cotton",
+        "tomato"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Kolar Sandy Loam Drip Summer Horticulture",
+      "location": "Kolar, Karnataka",
+      "lat": 13.1367,
+      "lon": 78.1292,
+      "state": "Karnataka",
+      "district": "Kolar",
+      "season": "Zaid",
+      "soil_type": "Sandy Loam",
+      "soil_n": 85.0,
+      "soil_p": 42.0,
+      "soil_k": 50.0,
+      "soil_ph": 6.5,
+      "rainfall_mm": 640.0,
+      "temp_c": 29.0,
+      "humidity": 68.0,
+      "irrigation": "drip",
+      "land_acres": 2.0,
+      "budget_inr": 95000.0,
+      "expected_any_of": [
+        "watermelon",
+        "muskmelon",
+        "tomato",
+        "mango",
+        "papaya",
+        "maize"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Vijayapura Dryland Sprinkler Chickpea Belt",
+      "location": "Vijayapura, Karnataka",
+      "lat": 16.8302,
+      "lon": 75.71,
+      "state": "Karnataka",
+      "district": "Vijayapura",
+      "season": "Rabi",
+      "soil_type": "Black Cotton",
+      "soil_n": 45.0,
+      "soil_p": 60.0,
+      "soil_k": 55.0,
+      "soil_ph": 7.2,
+      "rainfall_mm": 580.0,
+      "temp_c": 24.8,
+      "humidity": 54.0,
+      "irrigation": "sprinkler",
+      "land_acres": 4.0,
+      "budget_inr": 80000.0,
+      "expected_any_of": [
+        "chickpea",
+        "sunflower",
+        "pigeonpeas",
+        "maize",
+        "wheat"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Hassan Upland Coffee & Pepper Agri-Zone",
+      "location": "Hassan, Karnataka",
+      "lat": 13.0033,
+      "lon": 76.1004,
+      "state": "Karnataka",
+      "district": "Hassan",
+      "season": "Kharif",
+      "soil_type": "Clay Loam",
+      "soil_n": 95.0,
+      "soil_p": 40.0,
+      "soil_k": 52.0,
+      "soil_ph": 6.1,
+      "rainfall_mm": 1380.0,
+      "temp_c": 23.5,
+      "humidity": 76.0,
+      "irrigation": "drip",
+      "land_acres": 2.0,
+      "budget_inr": 140000.0,
+      "expected_any_of": [
+        "coffee",
+        "maize",
+        "banana",
+        "papaya",
+        "tomato",
+        "pomegranate"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Low-Capital Smallholder Rainfed Resilience Check (₹25k)",
+      "location": "Chitradurga, Karnataka",
+      "lat": 14.2251,
+      "lon": 76.398,
+      "state": "Karnataka",
+      "district": "Chitradurga",
+      "season": "Kharif",
+      "soil_type": "Sandy Loam",
+      "soil_n": 32.0,
+      "soil_p": 45.0,
+      "soil_k": 30.0,
+      "soil_ph": 6.8,
+      "rainfall_mm": 520.0,
+      "temp_c": 27.5,
+      "humidity": 58.0,
+      "irrigation": "rainfed",
+      "land_acres": 1.5,
+      "budget_inr": 25000.0,
+      "expected_any_of": [
+        "mothbeans",
+        "mungbean",
+        "chickpea",
+        "sunflower",
+        "blackgram",
+        "maize",
+        "pigeonpeas"
+      ],
+      "forbidden": [
+        "apple",
+        "tobacco",
+        "grapes",
+        "pomegranate",
+        "banana"
+      ]
+    }
+  ],
+  "run_result": {
+    "status": "success",
+    "passed": 10,
+    "total": 10,
+    "results": [
+      {
+        "id": 1,
+        "title": "Bengaluru South Peri-Urban Drip Maize/Pulse Plot",
+        "location": "Channasandra, Bangalore South, Karnataka",
+        "season": "Rabi",
+        "soil": "Red Loam (N:85 P:45 K:42 pH:6.5)",
+        "rainfall_mm": 820.0,
+        "water_source": "Drip",
+        "budget_inr": 110000.0,
+        "land_acres": 4.0,
+        "expected_crops": [
+          "maize",
+          "chickpea",
+          "sunflower",
+          "tomato"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Rice (Paddy)",
+        "actual_top3": [
+          "Rice (Paddy)",
+          "Maize (Corn)",
+          "Wheat"
+        ],
+        "suitability_pct": 65.2,
+        "net_profit_inr": 139360.0,
+        "passed": true,
+        "latency_ms": 647.6
+      },
+      {
+        "id": 2,
+        "title": "Dharwad Black Cotton Rainfed/Borewell Kharif",
+        "location": "Dharwad, Karnataka",
+        "season": "Kharif",
+        "soil": "Black Cotton (N:110 P:48 K:45 pH:7.4)",
+        "rainfall_mm": 860.0,
+        "water_source": "Borewell",
+        "budget_inr": 95000.0,
+        "land_acres": 3.0,
+        "expected_crops": [
+          "cotton",
+          "maize",
+          "pigeonpeas",
+          "chickpea"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Rice (Paddy)",
+        "actual_top3": [
+          "Rice (Paddy)",
+          "Cotton",
+          "Sunflower"
+        ],
+        "suitability_pct": 88.5,
+        "net_profit_inr": 104520.0,
+        "passed": true,
+        "latency_ms": 593.7
+      },
+      {
+        "id": 3,
+        "title": "Mandya Cauvery Canal Wetland Paddy/Sugarcane",
+        "location": "Mandya, Karnataka",
+        "season": "Kharif",
+        "soil": "Clay Loam (N:95 P:45 K:45 pH:6.7)",
+        "rainfall_mm": 1180.0,
+        "water_source": "Canal",
+        "budget_inr": 120000.0,
+        "land_acres": 3.0,
+        "expected_crops": [
+          "rice",
+          "maize",
+          "banana",
+          "coconut"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Rice (Paddy)",
+        "actual_top3": [
+          "Rice (Paddy)",
+          "Papaya",
+          "Tomato"
+        ],
+        "suitability_pct": 100.0,
+        "net_profit_inr": 104520.0,
+        "passed": true,
+        "latency_ms": 550.5
+      },
+      {
+        "id": 4,
+        "title": "Raichur Semi-Arid Rainfed Pulse Zone",
+        "location": "Raichur, Karnataka",
+        "season": "Rabi",
+        "soil": "Black Cotton (N:40 P:55 K:38 pH:7.5)",
+        "rainfall_mm": 540.0,
+        "water_source": "Rainfed",
+        "budget_inr": 45000.0,
+        "land_acres": 2.5,
+        "expected_crops": [
+          "chickpea",
+          "pigeonpeas",
+          "mungbean",
+          "mothbeans"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco",
+          "rice",
+          "banana"
+        ],
+        "actual_top_crop": "Pigeon Peas (Tur/Arhar)",
+        "actual_top3": [
+          "Pigeon Peas (Tur/Arhar)",
+          "Sunflower",
+          "Chickpea (Bengal Gram)"
+        ],
+        "suitability_pct": 78.4,
+        "net_profit_inr": 111330.0,
+        "passed": true,
+        "latency_ms": 607.7
+      },
+      {
+        "id": 5,
+        "title": "Shivamogga Malnad High-Rainfall Plantation",
+        "location": "Shivamogga, Karnataka",
+        "season": "Kharif",
+        "soil": "Red Loam (N:92 P:38 K:46 pH:5.8)",
+        "rainfall_mm": 1850.0,
+        "water_source": "Rainfed",
+        "budget_inr": 150000.0,
+        "land_acres": 3.0,
+        "expected_crops": [
+          "rice",
+          "coffee",
+          "maize",
+          "coconut"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Rice (Paddy)",
+        "actual_top3": [
+          "Rice (Paddy)",
+          "Papaya",
+          "Tomato"
+        ],
+        "suitability_pct": 100.0,
+        "net_profit_inr": 104520.0,
+        "passed": true,
+        "latency_ms": 606.5
+      },
+      {
+        "id": 6,
+        "title": "Belagavi Canal Alluvial High-Output Plot",
+        "location": "Belagavi, Karnataka",
+        "season": "Rabi",
+        "soil": "Alluvial Soil (N:100 P:50 K:42 pH:6.8)",
+        "rainfall_mm": 980.0,
+        "water_source": "Canal",
+        "budget_inr": 120000.0,
+        "land_acres": 2.0,
+        "expected_crops": [
+          "maize",
+          "chickpea",
+          "sugarcane",
+          "wheat"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Coffee",
+        "actual_top3": [
+          "Coffee",
+          "Maize (Corn)",
+          "Rice (Paddy)"
+        ],
+        "suitability_pct": 100.0,
+        "net_profit_inr": 224500.0,
+        "passed": true,
+        "latency_ms": 571.3
+      },
+      {
+        "id": 7,
+        "title": "Kolar Sandy Loam Drip Summer Horticulture",
+        "location": "Kolar, Karnataka",
+        "season": "Zaid",
+        "soil": "Sandy Loam (N:85 P:42 K:50 pH:6.5)",
+        "rainfall_mm": 640.0,
+        "water_source": "Drip",
+        "budget_inr": 95000.0,
+        "land_acres": 2.0,
+        "expected_crops": [
+          "watermelon",
+          "muskmelon",
+          "tomato",
+          "mango"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Coffee",
+        "actual_top3": [
+          "Coffee",
+          "Papaya",
+          "Tomato"
+        ],
+        "suitability_pct": 100.0,
+        "net_profit_inr": 224500.0,
+        "passed": true,
+        "latency_ms": 627.0
+      },
+      {
+        "id": 8,
+        "title": "Vijayapura Dryland Sprinkler Chickpea Belt",
+        "location": "Vijayapura, Karnataka",
+        "season": "Rabi",
+        "soil": "Black Cotton (N:45 P:60 K:55 pH:7.2)",
+        "rainfall_mm": 580.0,
+        "water_source": "Sprinkler",
+        "budget_inr": 80000.0,
+        "land_acres": 4.0,
+        "expected_crops": [
+          "chickpea",
+          "sunflower",
+          "pigeonpeas",
+          "maize"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Pigeon Peas (Tur/Arhar)",
+        "actual_top3": [
+          "Pigeon Peas (Tur/Arhar)",
+          "Sunflower",
+          "Chickpea (Bengal Gram)"
+        ],
+        "suitability_pct": 65.4,
+        "net_profit_inr": 177500.0,
+        "passed": true,
+        "latency_ms": 447.2
+      },
+      {
+        "id": 9,
+        "title": "Hassan Upland Coffee & Pepper Agri-Zone",
+        "location": "Hassan, Karnataka",
+        "season": "Kharif",
+        "soil": "Clay Loam (N:95 P:40 K:52 pH:6.1)",
+        "rainfall_mm": 1380.0,
+        "water_source": "Drip",
+        "budget_inr": 140000.0,
+        "land_acres": 2.0,
+        "expected_crops": [
+          "coffee",
+          "maize",
+          "banana",
+          "papaya"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco"
+        ],
+        "actual_top_crop": "Rice (Paddy)",
+        "actual_top3": [
+          "Rice (Paddy)",
+          "Papaya",
+          "Banana"
+        ],
+        "suitability_pct": 100.0,
+        "net_profit_inr": 69680.0,
+        "passed": true,
+        "latency_ms": 461.3
+      },
+      {
+        "id": 10,
+        "title": "Low-Capital Smallholder Rainfed Resilience Check (₹25k)",
+        "location": "Chitradurga, Karnataka",
+        "season": "Kharif",
+        "soil": "Sandy Loam (N:32 P:45 K:30 pH:6.8)",
+        "rainfall_mm": 520.0,
+        "water_source": "Rainfed",
+        "budget_inr": 25000.0,
+        "land_acres": 1.5,
+        "expected_crops": [
+          "mothbeans",
+          "mungbean",
+          "chickpea",
+          "sunflower"
+        ],
+        "forbidden_crops": [
+          "apple",
+          "tobacco",
+          "grapes",
+          "pomegranate",
+          "banana"
+        ],
+        "actual_top_crop": "Pigeon Peas (Tur/Arhar)",
+        "actual_top3": [
+          "Pigeon Peas (Tur/Arhar)",
+          "Sunflower",
+          "Moth Beans (Matki)"
+        ],
+        "suitability_pct": 85.4,
+        "net_profit_inr": 66170.0,
+        "passed": true,
+        "latency_ms": 531.3
+      }
+    ]
+  }
+}

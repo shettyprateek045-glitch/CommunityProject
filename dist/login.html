@@ -298,29 +298,39 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
     document.getElementById('btn-close-google-modal').onclick = () => modalGoogle.classList.add('hidden');
     document.getElementById('btn-close-google-modal-2').onclick = () => modalGoogle.classList.add('hidden');
 
-    // Detect live backend once; on static-only hosts gracefully route guest access to /dashboard
+    // Detect live backend once; on static-only hosts (e.g. Catalyst Slate) route guest access cleanly to /dashboard
     let _hasLiveBackend = null;
-    const _backendProbe = fetch('/health', { cache: 'no-store' })
-      .then(async (r) => {
-        const ct = r.headers.get('content-type') || '';
-        if (!r.ok || !ct.includes('application/json')) return false;
-        const j = await r.json();
-        return j && j.status === 'healthy';
-      })
-      .catch(() => false)
-      .then((ok) => { _hasLiveBackend = ok; return ok; });
+    const _backendProbe = Promise.race([
+      fetch('/health', { cache: 'no-store' })
+        .then(async (r) => {
+          const ct = (r.headers.get('content-type') || '').toLowerCase();
+          if (!r.ok || !ct.includes('application/json')) return false;
+          const j = await r.json();
+          return Boolean(j && j.status === 'healthy');
+        })
+        .catch(() => false),
+      new Promise((resolve) => setTimeout(() => resolve(false), 2500))
+    ]).then((ok) => { _hasLiveBackend = ok; return ok; });
+
+    function enterStaticGuestMode() {
+      try {
+        localStorage.setItem('agroprofit_static_guest', '1');
+        sessionStorage.setItem('agroprofit_post_login_leaf', '1');
+        document.cookie = 'agroprofit_guest=1; path=/; max-age=1800; SameSite=Lax';
+      } catch (_) {}
+      window.location.href = '/dashboard?guest=1';
+    }
 
     document.querySelectorAll('a[href="/api/auth/guest"]').forEach((link) => {
       link.addEventListener('click', async (e) => {
-        const live = _hasLiveBackend !== null ? _hasLiveBackend : await Promise.race([_backendProbe, new Promise((r) => setTimeout(() => r(true), 600))]);
+        if (_hasLiveBackend === true) return;
+        e.preventDefault();
+        const live = _hasLiveBackend !== null ? _hasLiveBackend : await _backendProbe;
         if (!live) {
-          e.preventDefault();
-          try {
-            localStorage.setItem('agroprofit_static_guest', '1');
-            sessionStorage.setItem('agroprofit_post_login_leaf', '1');
-            document.cookie = 'agroprofit_guest=1; path=/; max-age=1800; SameSite=Lax';
-          } catch (_) {}
-          window.location.href = '/dashboard?guest=1';
+          enterStaticGuestMode();
+        } else {
+          try { sessionStorage.setItem('agroprofit_post_login_leaf', '1'); } catch (_) {}
+          window.location.href = link.getAttribute('href') || '/api/auth/guest';
         }
       });
     });
@@ -329,7 +339,8 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
     document.getElementById('btn-google-login').onclick = async () => {
       try {
         const resp = await fetch('/api/auth/google/status');
-        if (resp.ok) {
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (resp.ok && ct.includes('application/json')) {
           const status = await resp.json();
           if (status.configured) {
             window.location.href = `/api/auth/google/login?next=${encodeURIComponent(nextParam)}`;
@@ -337,6 +348,10 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
           }
         }
       } catch (e) {}
+      if (_hasLiveBackend === false) {
+        showInfo('Static preview host detected — click "Continue as Guest" above for full instant access.');
+        return;
+      }
       modalGoogle.classList.remove('hidden');
     };
 
@@ -375,6 +390,12 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
         });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) {
+          showInfo('Static preview host active — entering instant Farmer Guest session.');
+          setTimeout(enterStaticGuestMode, 350);
+          return;
+        }
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.detail || 'Invalid email or password.');
@@ -403,6 +424,12 @@ GOOGLE_CLIENT_SECRET=your-client-secret</pre>
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, phone, password })
         });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (!ct.includes('application/json')) {
+          showInfo('Static preview host active — entering instant Farmer Guest session.');
+          setTimeout(enterStaticGuestMode, 350);
+          return;
+        }
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.detail || 'Registration failed.');

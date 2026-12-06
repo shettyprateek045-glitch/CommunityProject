@@ -4,12 +4,15 @@
  * - Stale-While-Revalidate: Earth textures, compiled CSS, local static images
  * - Network-First / Pass-through: HTML pages and live /api/* endpoints
  */
-const STATIC_CACHE = "agroprofit-static-v66";
+const STATIC_CACHE = "agroprofit-static-v67";
 
 const PRECACHE_ASSETS = [
   "/static/css/tailwind.built.css?v=63.0",
   "/static/css/styles.css?v=57.0",
-  "/static/js/agroCore.js?v=1.0",
+  "/static/js/agroCore.js?v=2.0",
+  "/static/data/model_card.json",
+  "/static/data/test_cases.json",
+  "/static/data/agronomy_catalog.json",
   "/static/js/three.min.js",
   "/static/img/earth_day.jpg",
   "/static/img/earth_clouds.jpg",

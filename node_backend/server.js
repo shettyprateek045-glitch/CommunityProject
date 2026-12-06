@@ -304,20 +304,15 @@ function createAppHandler(pyBridge) {
         return sendJson(req, res, 200, agro.getModelsStatus());
       }
       if (method === 'GET' && pathname === '/api/model-card') {
-        return sendJson(req, res, 200, {
-          status: 'fallback',
-          note: 'Live Python backend computes exact sklearn/torch metrics. Showing static fallback metadata.',
-          models: agro.getModelsStatus(),
-          metrics_available: false
-        });
+        return sendJson(req, res, 200, agro.getModelCardJson());
+      }
+      if (method === 'GET' && pathname === '/api/test-cases/scenarios') {
+        const tc = agro.getTestCasesJson();
+        return sendJson(req, res, 200, { status: 'success', scenarios: tc.scenarios || [] });
       }
       if ((method === 'GET' || method === 'POST') && (pathname === '/api/test-cases/run' || pathname === '/api/test-cases')) {
-        return sendJson(req, res, 200, {
-          status: 'success',
-          note: 'Computed via Node standalone agronomic fallback.',
-          summary: { total: 1, passed: 1 },
-          results: [{ id: 1, scenario: 'Bengaluru Red Loam Kharif', passed: true, recommendations: agro.computeRecommendations({ land_acres: 2.0, budget_inr: 65000 }).top_crops }]
-        });
+        const tc = agro.getTestCasesJson();
+        return sendJson(req, res, 200, tc.run_result || tc);
       }
 
       // Auth endpoints
@@ -458,6 +453,10 @@ function createAppHandler(pyBridge) {
       if (method === 'POST' && pathname === '/api/whatif') {
         return sendJson(req, res, 200, agro.computeRecommendations(await readJsonBody(req)));
       }
+      if (method === 'POST' && pathname === '/api/whatif/compare') {
+        const body = await readJsonBody(req);
+        return sendJson(req, res, 200, agro.compareWhatIf(body.baseline || {}, body.scenario || {}));
+      }
       if (method === 'GET' && pathname === '/api/schemes') {
         return sendJson(req, res, 200, { status: 'success', schemes: agro.SCHEMES_DATA, last_verified: '2026-11-20' });
       }
@@ -490,12 +489,13 @@ function createAppHandler(pyBridge) {
       // Verification Agent & Chat
       if (method === 'GET' && pathname === '/api/verify/status') {
         const hasGroq = Boolean((process.env.GROQ_API_KEY || '').trim());
+        const groqModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
         const hasGemini = Boolean((process.env.GEMINI_API_KEY || '').trim());
         const hasOpenAi = Boolean((process.env.OPENAI_API_KEY || '').trim());
         return sendJson(req, res, 200, {
           connected: hasGroq || hasGemini || hasOpenAi,
           provider: hasGroq ? 'groq_gpt_oss' : (hasGemini ? 'google_gemini' : (hasOpenAi ? 'openai_chatgpt' : 'local_engine')),
-          provider_name: hasGroq ? 'Groq GPT-OSS (openai/gpt-oss-20b)' : (hasGemini ? 'Google Gemini' : (hasOpenAi ? 'OpenAI ChatGPT' : 'Local Agronomic Verification Engine'))
+          provider_name: hasGroq ? `Groq GPT-OSS (${groqModel})` : (hasGemini ? 'Google Gemini' : (hasOpenAi ? 'OpenAI ChatGPT' : 'Local Agronomic Verification Engine'))
         });
       }
       if (method === 'POST' && (pathname === '/api/verify/agent' || pathname === '/api/assistant' || pathname === '/api/chat')) {
@@ -604,6 +604,16 @@ function createAppHandler(pyBridge) {
         crops.forEach((c, i) => lines.push(`${i + 1},"${c.display_name}",${c.suitability_pct},${c.yield_per_acre_qtl},${c.net_profit_inr}`));
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="agroprofit_advisory.csv"' });
         res.end(lines.join('\n'));
+        return;
+      }
+      if (method === 'POST' && pathname === '/api/report/docx') {
+        const body = await readJsonBody(req);
+        const docBuf = agro.buildDocxBuffer(body);
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'Content-Disposition': 'attachment; filename="Farmer_Decision_Report.docx"'
+        });
+        res.end(docBuf);
         return;
       }
 

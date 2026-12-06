@@ -48,9 +48,22 @@
     async function loadModelCard(refresh = false) {
       const root = document.getElementById('model-card-root');
       try {
-        const res = await fetch('/api/model-card' + (refresh ? '?refresh=true' : ''));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        let data = null;
+        let isStaticSnapshot = false;
+        try {
+          const res = await fetch('/api/model-card' + (refresh ? '?refresh=true' : ''), { cache: 'no-store' });
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && ct.includes('application/json')) {
+            const parsed = await res.json();
+            if (parsed && parsed.primary_model) data = parsed;
+          }
+        } catch (_) {}
+        if (!data) {
+          const staticRes = await fetch('/static/data/model_card.json', { cache: 'no-store' });
+          if (!staticRes.ok) throw new Error(`HTTP ${staticRes.status}`);
+          data = await staticRes.json();
+          isStaticSnapshot = true;
+        }
         const pm = data.primary_model || {};
         const aux = data.auxiliary_models || [];
         const split = pm.train_test_split || {};

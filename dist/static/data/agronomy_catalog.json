@@ -1,0 +1,1694 @@
+{
+  "status": "success",
+  "crops": [
+    {
+      "crop": "rice",
+      "display_name": "Rice (Paddy)",
+      "kannada_name": "ಭತ್ತ (Rice)",
+      "yield_per_acre_qtl": 24.5,
+      "cost_per_acre_inr": 22000.0,
+      "water_need_level": "High",
+      "water_need_mm": 1250.0,
+      "season": "Kharif",
+      "duration_days": 120,
+      "rotation_category": "Cereal",
+      "preferred_soil": "Clay Loam",
+      "ideal_n": 80.0,
+      "ideal_p": 40.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 23.7,
+      "ideal_humidity_pct": 82.3,
+      "ideal_rainfall_mm": 236.2,
+      "commodity_name": "Paddy (Common)",
+      "modal_price": 2320.0,
+      "min_price": 2150.0,
+      "max_price": 2480.0,
+      "volatility_std": 115.4,
+      "trend_12m": [
+        2180.0,
+        2200.0,
+        2240.0,
+        2260.0,
+        2290.0,
+        2300.0,
+        2310.0,
+        2340.0,
+        2360.0,
+        2350.0,
+        2330.0,
+        2320.0
+      ]
+    },
+    {
+      "crop": "maize",
+      "display_name": "Maize (Corn)",
+      "kannada_name": "ಮೆಕ್ಕೆಜೋಳ (Maize)",
+      "yield_per_acre_qtl": 26.0,
+      "cost_per_acre_inr": 16500.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 650.0,
+      "season": "Kharif/Rabi",
+      "duration_days": 105,
+      "rotation_category": "Cereal",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 100.0,
+      "ideal_p": 50.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 22.4,
+      "ideal_humidity_pct": 65.1,
+      "ideal_rainfall_mm": 84.8,
+      "commodity_name": "Maize",
+      "modal_price": 2350.0,
+      "min_price": 2100.0,
+      "max_price": 2520.0,
+      "volatility_std": 138.2,
+      "trend_12m": [
+        2150.0,
+        2180.0,
+        2240.0,
+        2290.0,
+        2310.0,
+        2350.0,
+        2380.0,
+        2420.0,
+        2400.0,
+        2370.0,
+        2360.0,
+        2350.0
+      ]
+    },
+    {
+      "crop": "chickpea",
+      "display_name": "Chickpea (Bengal Gram)",
+      "kannada_name": "ಕಡಲೆ (Gram)",
+      "yield_per_acre_qtl": 9.5,
+      "cost_per_acre_inr": 13500.0,
+      "water_need_level": "Low",
+      "water_need_mm": 350.0,
+      "season": "Rabi",
+      "duration_days": 100,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Black",
+      "ideal_n": 40.0,
+      "ideal_p": 60.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 18.9,
+      "ideal_humidity_pct": 16.9,
+      "ideal_rainfall_mm": 80.1,
+      "commodity_name": "Bengal Gram (Gram)",
+      "modal_price": 6150.0,
+      "min_price": 5600.0,
+      "max_price": 6600.0,
+      "volatility_std": 320.5,
+      "trend_12m": [
+        5700.0,
+        5800.0,
+        5950.0,
+        6050.0,
+        6100.0,
+        6200.0,
+        6300.0,
+        6350.0,
+        6280.0,
+        6200.0,
+        6180.0,
+        6150.0
+      ]
+    },
+    {
+      "crop": "kidneybeans",
+      "display_name": "Kidney Beans (Rajma)",
+      "kannada_name": "ರಾಜ್ಮಾ (Kidney Beans)",
+      "yield_per_acre_qtl": 8.0,
+      "cost_per_acre_inr": 18000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 500.0,
+      "season": "Rabi",
+      "duration_days": 115,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Loamy",
+      "ideal_n": 40.0,
+      "ideal_p": 60.0,
+      "ideal_k": 45.0,
+      "ideal_ph": 6.2,
+      "ideal_temp_c": 20.1,
+      "ideal_humidity_pct": 21.6,
+      "ideal_rainfall_mm": 105.9,
+      "commodity_name": "Rajma",
+      "modal_price": 9400.0,
+      "min_price": 8500.0,
+      "max_price": 10500.0,
+      "volatility_std": 580.0,
+      "trend_12m": [
+        8600.0,
+        8800.0,
+        9000.0,
+        9200.0,
+        9350.0,
+        9500.0,
+        9700.0,
+        9800.0,
+        9600.0,
+        9500.0,
+        9450.0,
+        9400.0
+      ]
+    },
+    {
+      "crop": "pigeonpeas",
+      "display_name": "Pigeon Peas (Tur/Arhar)",
+      "kannada_name": "ತೊಗರಿ (Tur)",
+      "yield_per_acre_qtl": 7.5,
+      "cost_per_acre_inr": 14500.0,
+      "water_need_level": "Low",
+      "water_need_mm": 400.0,
+      "season": "Kharif",
+      "duration_days": 160,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Alluvial/Black",
+      "ideal_n": 35.0,
+      "ideal_p": 60.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 27.7,
+      "ideal_humidity_pct": 48.1,
+      "ideal_rainfall_mm": 149.5,
+      "commodity_name": "Arhar (Tur)",
+      "modal_price": 7850.0,
+      "min_price": 7100.0,
+      "max_price": 8600.0,
+      "volatility_std": 440.2,
+      "trend_12m": [
+        7200.0,
+        7350.0,
+        7500.0,
+        7700.0,
+        7850.0,
+        8000.0,
+        8150.0,
+        8200.0,
+        8050.0,
+        7950.0,
+        7900.0,
+        7850.0
+      ]
+    },
+    {
+      "crop": "mothbeans",
+      "display_name": "Moth Beans (Matki)",
+      "kannada_name": "ಮಡಿಕೆ ಕಾಳು (Moth Beans)",
+      "yield_per_acre_qtl": 5.5,
+      "cost_per_acre_inr": 9500.0,
+      "water_need_level": "Low",
+      "water_need_mm": 250.0,
+      "season": "Kharif",
+      "duration_days": 85,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Sandy",
+      "ideal_n": 25.0,
+      "ideal_p": 40.0,
+      "ideal_k": 25.0,
+      "ideal_ph": 7.0,
+      "ideal_temp_c": 28.2,
+      "ideal_humidity_pct": 53.2,
+      "ideal_rainfall_mm": 51.2,
+      "commodity_name": "Matki",
+      "modal_price": 6700.0,
+      "min_price": 6000.0,
+      "max_price": 7300.0,
+      "volatility_std": 380.0,
+      "trend_12m": [
+        6100.0,
+        6250.0,
+        6400.0,
+        6550.0,
+        6650.0,
+        6750.0,
+        6900.0,
+        6850.0,
+        6800.0,
+        6750.0,
+        6720.0,
+        6700.0
+      ]
+    },
+    {
+      "crop": "mungbean",
+      "display_name": "Mung Bean (Green Gram)",
+      "kannada_name": "ಹೆಸರು ಕಾಳು (Mung)",
+      "yield_per_acre_qtl": 6.5,
+      "cost_per_acre_inr": 11000.0,
+      "water_need_level": "Low",
+      "water_need_mm": 300.0,
+      "season": "Kharif/Zaid",
+      "duration_days": 75,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 25.0,
+      "ideal_p": 45.0,
+      "ideal_k": 30.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 28.5,
+      "ideal_humidity_pct": 85.5,
+      "ideal_rainfall_mm": 48.4,
+      "commodity_name": "Moong (Green Gram)",
+      "modal_price": 8200.0,
+      "min_price": 7400.0,
+      "max_price": 8900.0,
+      "volatility_std": 425.8,
+      "trend_12m": [
+        7500.0,
+        7650.0,
+        7800.0,
+        8000.0,
+        8150.0,
+        8300.0,
+        8450.0,
+        8500.0,
+        8380.0,
+        8300.0,
+        8250.0,
+        8200.0
+      ]
+    },
+    {
+      "crop": "blackgram",
+      "display_name": "Black Gram (Urad)",
+      "kannada_name": "ಉದ್ದು (Urad)",
+      "yield_per_acre_qtl": 6.0,
+      "cost_per_acre_inr": 12000.0,
+      "water_need_level": "Low",
+      "water_need_mm": 350.0,
+      "season": "Kharif/Rabi",
+      "duration_days": 85,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Loamy",
+      "ideal_n": 30.0,
+      "ideal_p": 50.0,
+      "ideal_k": 30.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 30.0,
+      "ideal_humidity_pct": 65.1,
+      "ideal_rainfall_mm": 67.9,
+      "commodity_name": "Urad (Black Gram)",
+      "modal_price": 7600.0,
+      "min_price": 6900.0,
+      "max_price": 8300.0,
+      "volatility_std": 410.5,
+      "trend_12m": [
+        7000.0,
+        7150.0,
+        7300.0,
+        7450.0,
+        7600.0,
+        7750.0,
+        7900.0,
+        7950.0,
+        7820.0,
+        7700.0,
+        7650.0,
+        7600.0
+      ]
+    },
+    {
+      "crop": "lentil",
+      "display_name": "Lentil (Masoor)",
+      "kannada_name": "ಮಸೂರ (Lentil)",
+      "yield_per_acre_qtl": 7.0,
+      "cost_per_acre_inr": 12500.0,
+      "water_need_level": "Low",
+      "water_need_mm": 350.0,
+      "season": "Rabi",
+      "duration_days": 110,
+      "rotation_category": "Legume/Pulse",
+      "preferred_soil": "Clay Loam",
+      "ideal_n": 30.0,
+      "ideal_p": 50.0,
+      "ideal_k": 30.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 24.5,
+      "ideal_humidity_pct": 64.8,
+      "ideal_rainfall_mm": 45.7,
+      "commodity_name": "Masur (Lentil)",
+      "modal_price": 6450.0,
+      "min_price": 5800.0,
+      "max_price": 7000.0,
+      "volatility_std": 345.0,
+      "trend_12m": [
+        5900.0,
+        6050.0,
+        6200.0,
+        6350.0,
+        6450.0,
+        6600.0,
+        6700.0,
+        6650.0,
+        6580.0,
+        6500.0,
+        6480.0,
+        6450.0
+      ]
+    },
+    {
+      "crop": "pomegranate",
+      "display_name": "Pomegranate",
+      "kannada_name": "ದಾಳಿಂಬೆ (Pomegranate)",
+      "yield_per_acre_qtl": 45.0,
+      "cost_per_acre_inr": 72000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 600.0,
+      "season": "Annual",
+      "duration_days": 300,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Well-drained Loam",
+      "ideal_n": 35.0,
+      "ideal_p": 25.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 21.8,
+      "ideal_humidity_pct": 90.1,
+      "ideal_rainfall_mm": 107.5,
+      "commodity_name": "Pomegranate",
+      "modal_price": 6800.0,
+      "min_price": 5200.0,
+      "max_price": 8200.0,
+      "volatility_std": 880.6,
+      "trend_12m": [
+        5400.0,
+        5700.0,
+        6100.0,
+        6500.0,
+        6800.0,
+        7200.0,
+        7600.0,
+        7500.0,
+        7100.0,
+        6900.0,
+        6850.0,
+        6800.0
+      ]
+    },
+    {
+      "crop": "banana",
+      "display_name": "Banana",
+      "kannada_name": "ಬಾಳೆಹಣ್ಣು (Banana)",
+      "yield_per_acre_qtl": 180.0,
+      "cost_per_acre_inr": 62000.0,
+      "water_need_level": "High",
+      "water_need_mm": 1600.0,
+      "season": "Annual",
+      "duration_days": 330,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Alluvial/Clay",
+      "ideal_n": 100.0,
+      "ideal_p": 50.0,
+      "ideal_k": 120.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 27.4,
+      "ideal_humidity_pct": 80.4,
+      "ideal_rainfall_mm": 104.6,
+      "commodity_name": "Banana",
+      "modal_price": 1850.0,
+      "min_price": 1400.0,
+      "max_price": 2250.0,
+      "volatility_std": 245.3,
+      "trend_12m": [
+        1450.0,
+        1520.0,
+        1600.0,
+        1700.0,
+        1780.0,
+        1850.0,
+        1950.0,
+        2050.0,
+        1980.0,
+        1900.0,
+        1880.0,
+        1850.0
+      ]
+    },
+    {
+      "crop": "mango",
+      "display_name": "Mango",
+      "kannada_name": "ಮಾವಿನಹಣ್ಣು (Mango)",
+      "yield_per_acre_qtl": 55.0,
+      "cost_per_acre_inr": 48000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 800.0,
+      "season": "Annual",
+      "duration_days": 365,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Alluvial",
+      "ideal_n": 30.0,
+      "ideal_p": 25.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 31.2,
+      "ideal_humidity_pct": 50.2,
+      "ideal_rainfall_mm": 94.7,
+      "commodity_name": "Mango",
+      "modal_price": 3900.0,
+      "min_price": 2800.0,
+      "max_price": 5100.0,
+      "volatility_std": 720.4,
+      "trend_12m": [
+        3000.0,
+        3200.0,
+        3500.0,
+        3800.0,
+        4200.0,
+        4500.0,
+        4300.0,
+        4000.0,
+        3950.0,
+        3900.0,
+        3880.0,
+        3900.0
+      ]
+    },
+    {
+      "crop": "grapes",
+      "display_name": "Grapes",
+      "kannada_name": "ದ್ರಾಕ್ಷಿ (Grapes)",
+      "yield_per_acre_qtl": 85.0,
+      "cost_per_acre_inr": 85000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 700.0,
+      "season": "Annual",
+      "duration_days": 180,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 30.0,
+      "ideal_p": 30.0,
+      "ideal_k": 50.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 23.8,
+      "ideal_humidity_pct": 81.9,
+      "ideal_rainfall_mm": 69.6,
+      "commodity_name": "Grapes",
+      "modal_price": 4500.0,
+      "min_price": 3400.0,
+      "max_price": 5800.0,
+      "volatility_std": 680.5,
+      "trend_12m": [
+        3600.0,
+        3850.0,
+        4100.0,
+        4400.0,
+        4700.0,
+        5000.0,
+        4900.0,
+        4700.0,
+        4600.0,
+        4550.0,
+        4520.0,
+        4500.0
+      ]
+    },
+    {
+      "crop": "watermelon",
+      "display_name": "Watermelon",
+      "kannada_name": "ಕಲ್ಲಂಗಡಿ (Watermelon)",
+      "yield_per_acre_qtl": 140.0,
+      "cost_per_acre_inr": 24000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 500.0,
+      "season": "Zaid",
+      "duration_days": 90,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 80.0,
+      "ideal_p": 40.0,
+      "ideal_k": 60.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 25.6,
+      "ideal_humidity_pct": 85.2,
+      "ideal_rainfall_mm": 50.8,
+      "commodity_name": "Watermelon",
+      "modal_price": 1150.0,
+      "min_price": 850.0,
+      "max_price": 1450.0,
+      "volatility_std": 180.2,
+      "trend_12m": [
+        900.0,
+        950.0,
+        1020.0,
+        1100.0,
+        1180.0,
+        1250.0,
+        1300.0,
+        1220.0,
+        1180.0,
+        1160.0,
+        1150.0,
+        1150.0
+      ]
+    },
+    {
+      "crop": "muskmelon",
+      "display_name": "Muskmelon",
+      "kannada_name": "ಕರಬೂಜ (Muskmelon)",
+      "yield_per_acre_qtl": 110.0,
+      "cost_per_acre_inr": 22000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 450.0,
+      "season": "Zaid",
+      "duration_days": 85,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 80.0,
+      "ideal_p": 40.0,
+      "ideal_k": 50.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 28.7,
+      "ideal_humidity_pct": 92.3,
+      "ideal_rainfall_mm": 24.7,
+      "commodity_name": "Muskmelon",
+      "modal_price": 1450.0,
+      "min_price": 1100.0,
+      "max_price": 1800.0,
+      "volatility_std": 215.0,
+      "trend_12m": [
+        1150.0,
+        1220.0,
+        1300.0,
+        1380.0,
+        1450.0,
+        1550.0,
+        1600.0,
+        1520.0,
+        1480.0,
+        1460.0,
+        1450.0,
+        1450.0
+      ]
+    },
+    {
+      "crop": "apple",
+      "display_name": "Apple",
+      "kannada_name": "ಸೇಬು (Apple)",
+      "yield_per_acre_qtl": 70.0,
+      "cost_per_acre_inr": 80000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 900.0,
+      "season": "Annual",
+      "duration_days": 240,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Loamy",
+      "ideal_n": 20.0,
+      "ideal_p": 30.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.0,
+      "ideal_temp_c": 22.6,
+      "ideal_humidity_pct": 92.3,
+      "ideal_rainfall_mm": 112.7,
+      "commodity_name": "Apple",
+      "modal_price": 7800.0,
+      "min_price": 6200.0,
+      "max_price": 9500.0,
+      "volatility_std": 950.8,
+      "trend_12m": [
+        6400.0,
+        6700.0,
+        7100.0,
+        7500.0,
+        7800.0,
+        8300.0,
+        8700.0,
+        8500.0,
+        8100.0,
+        7950.0,
+        7880.0,
+        7800.0
+      ]
+    },
+    {
+      "crop": "orange",
+      "display_name": "Orange (Citrus)",
+      "kannada_name": "ಕಿತ್ತಳೆ (Orange)",
+      "yield_per_acre_qtl": 65.0,
+      "cost_per_acre_inr": 52000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 850.0,
+      "season": "Annual",
+      "duration_days": 270,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Deep Loam",
+      "ideal_n": 25.0,
+      "ideal_p": 25.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 22.8,
+      "ideal_humidity_pct": 92.2,
+      "ideal_rainfall_mm": 110.5,
+      "commodity_name": "Orange",
+      "modal_price": 3600.0,
+      "min_price": 2700.0,
+      "max_price": 4500.0,
+      "volatility_std": 510.3,
+      "trend_12m": [
+        2800.0,
+        3000.0,
+        3250.0,
+        3500.0,
+        3700.0,
+        3950.0,
+        4100.0,
+        3900.0,
+        3750.0,
+        3680.0,
+        3640.0,
+        3600.0
+      ]
+    },
+    {
+      "crop": "papaya",
+      "display_name": "Papaya",
+      "kannada_name": "ಪಪ್ಪಾಯಿ (Papaya)",
+      "yield_per_acre_qtl": 160.0,
+      "cost_per_acre_inr": 38000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 1000.0,
+      "season": "Annual",
+      "duration_days": 270,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 50.0,
+      "ideal_p": 45.0,
+      "ideal_k": 50.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 33.7,
+      "ideal_humidity_pct": 92.4,
+      "ideal_rainfall_mm": 142.6,
+      "commodity_name": "Papaya",
+      "modal_price": 1750.0,
+      "min_price": 1300.0,
+      "max_price": 2150.0,
+      "volatility_std": 230.5,
+      "trend_12m": [
+        1350.0,
+        1420.0,
+        1500.0,
+        1600.0,
+        1680.0,
+        1780.0,
+        1880.0,
+        1850.0,
+        1800.0,
+        1760.0,
+        1750.0,
+        1750.0
+      ]
+    },
+    {
+      "crop": "coconut",
+      "display_name": "Coconut",
+      "kannada_name": "ತೆಂಗಿನಕಾಯಿ (Coconut)",
+      "yield_per_acre_qtl": 50.0,
+      "cost_per_acre_inr": 32000.0,
+      "water_need_level": "High",
+      "water_need_mm": 1300.0,
+      "season": "Annual",
+      "duration_days": 365,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Coastal Sandy",
+      "ideal_n": 30.0,
+      "ideal_p": 25.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.2,
+      "ideal_temp_c": 27.4,
+      "ideal_humidity_pct": 94.8,
+      "ideal_rainfall_mm": 175.7,
+      "commodity_name": "Coconut (per 1000 nuts eq qtl)",
+      "modal_price": 3200.0,
+      "min_price": 2600.0,
+      "max_price": 3800.0,
+      "volatility_std": 340.0,
+      "trend_12m": [
+        2700.0,
+        2800.0,
+        2950.0,
+        3100.0,
+        3200.0,
+        3350.0,
+        3500.0,
+        3450.0,
+        3350.0,
+        3280.0,
+        3240.0,
+        3200.0
+      ]
+    },
+    {
+      "crop": "cotton",
+      "display_name": "Cotton",
+      "kannada_name": "ಹತ್ತಿ (Cotton)",
+      "yield_per_acre_qtl": 9.0,
+      "cost_per_acre_inr": 24500.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 700.0,
+      "season": "Kharif",
+      "duration_days": 160,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Black Cotton",
+      "ideal_n": 120.0,
+      "ideal_p": 50.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 24.0,
+      "ideal_humidity_pct": 79.8,
+      "ideal_rainfall_mm": 80.4,
+      "commodity_name": "Cotton (Kapas)",
+      "modal_price": 7250.0,
+      "min_price": 6500.0,
+      "max_price": 8100.0,
+      "volatility_std": 460.2,
+      "trend_12m": [
+        6600.0,
+        6750.0,
+        6950.0,
+        7150.0,
+        7300.0,
+        7450.0,
+        7650.0,
+        7700.0,
+        7520.0,
+        7400.0,
+        7320.0,
+        7250.0
+      ]
+    },
+    {
+      "crop": "jute",
+      "display_name": "Jute",
+      "kannada_name": "ಸೆಣಬು (Jute)",
+      "yield_per_acre_qtl": 14.0,
+      "cost_per_acre_inr": 17500.0,
+      "water_need_level": "High",
+      "water_need_mm": 1100.0,
+      "season": "Kharif",
+      "duration_days": 120,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Alluvial",
+      "ideal_n": 75.0,
+      "ideal_p": 40.0,
+      "ideal_k": 40.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 25.0,
+      "ideal_humidity_pct": 79.6,
+      "ideal_rainfall_mm": 174.8,
+      "commodity_name": "Raw Jute",
+      "modal_price": 5400.0,
+      "min_price": 4800.0,
+      "max_price": 6100.0,
+      "volatility_std": 370.4,
+      "trend_12m": [
+        4900.0,
+        5050.0,
+        5200.0,
+        5350.0,
+        5450.0,
+        5600.0,
+        5750.0,
+        5700.0,
+        5580.0,
+        5480.0,
+        5440.0,
+        5400.0
+      ]
+    },
+    {
+      "crop": "coffee",
+      "display_name": "Coffee",
+      "kannada_name": "ಕಾಫಿ (Coffee)",
+      "yield_per_acre_qtl": 8.5,
+      "cost_per_acre_inr": 45000.0,
+      "water_need_level": "High",
+      "water_need_mm": 1500.0,
+      "season": "Annual",
+      "duration_days": 365,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Hill Loam",
+      "ideal_n": 80.0,
+      "ideal_p": 40.0,
+      "ideal_k": 60.0,
+      "ideal_ph": 6.0,
+      "ideal_temp_c": 25.5,
+      "ideal_humidity_pct": 58.9,
+      "ideal_rainfall_mm": 158.1,
+      "commodity_name": "Coffee (Raw Beans)",
+      "modal_price": 18500.0,
+      "min_price": 16000.0,
+      "max_price": 21500.0,
+      "volatility_std": 1420.0,
+      "trend_12m": [
+        16500.0,
+        17000.0,
+        17600.0,
+        18200.0,
+        18700.0,
+        19300.0,
+        20000.0,
+        19800.0,
+        19200.0,
+        18800.0,
+        18650.0,
+        18500.0
+      ]
+    },
+    {
+      "crop": "wheat",
+      "display_name": "Wheat",
+      "kannada_name": "ಗೋಧಿ (Wheat)",
+      "yield_per_acre_qtl": 19.0,
+      "cost_per_acre_inr": 16500.0,
+      "water_need_level": "Low",
+      "water_need_mm": 400.0,
+      "season": "Rabi",
+      "duration_days": 120,
+      "rotation_category": "Cereal",
+      "preferred_soil": "Alluvial Loam",
+      "ideal_n": 90.0,
+      "ideal_p": 45.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 26.0,
+      "ideal_humidity_pct": 65.0,
+      "ideal_rainfall_mm": 400.0,
+      "commodity_name": "Wheat",
+      "modal_price": 2450.0,
+      "min_price": 2275.0,
+      "max_price": 2650.0,
+      "volatility_std": 108.5,
+      "trend_12m": [
+        2300.0,
+        2320.0,
+        2360.0,
+        2390.0,
+        2420.0,
+        2460.0,
+        2490.0,
+        2520.0,
+        2500.0,
+        2480.0,
+        2460.0,
+        2450.0
+      ]
+    },
+    {
+      "crop": "sugarcane",
+      "display_name": "Sugarcane",
+      "kannada_name": "ಕಬ್ಬು (Sugarcane)",
+      "yield_per_acre_qtl": 360.0,
+      "cost_per_acre_inr": 55000.0,
+      "water_need_level": "High",
+      "water_need_mm": 1800.0,
+      "season": "Annual",
+      "duration_days": 360,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Clay Loam",
+      "ideal_n": 120.0,
+      "ideal_p": 60.0,
+      "ideal_k": 80.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 26.0,
+      "ideal_humidity_pct": 65.0,
+      "ideal_rainfall_mm": 1800.0,
+      "commodity_name": "Sugarcane (FRP/Factory benchmark)",
+      "modal_price": 340.0,
+      "min_price": 315.0,
+      "max_price": 370.0,
+      "volatility_std": 18.5,
+      "trend_12m": [
+        320.0,
+        322.0,
+        326.0,
+        330.0,
+        335.0,
+        340.0,
+        345.0,
+        348.0,
+        344.0,
+        342.0,
+        341.0,
+        340.0
+      ]
+    },
+    {
+      "crop": "sunflower",
+      "display_name": "Sunflower",
+      "kannada_name": "ಸೂರ್ಯಕಾಂತಿ (Sunflower)",
+      "yield_per_acre_qtl": 8.5,
+      "cost_per_acre_inr": 14000.0,
+      "water_need_level": "Low",
+      "water_need_mm": 450.0,
+      "season": "Kharif/Rabi",
+      "duration_days": 90,
+      "rotation_category": "Oilseed",
+      "preferred_soil": "Black/Loamy",
+      "ideal_n": 55.0,
+      "ideal_p": 45.0,
+      "ideal_k": 35.0,
+      "ideal_ph": 6.8,
+      "ideal_temp_c": 26.0,
+      "ideal_humidity_pct": 65.0,
+      "ideal_rainfall_mm": 450.0,
+      "commodity_name": "Sunflower Seed",
+      "modal_price": 5200.0,
+      "min_price": 4600.0,
+      "max_price": 5800.0,
+      "volatility_std": 335.0,
+      "trend_12m": [
+        4700.0,
+        4850.0,
+        5000.0,
+        5150.0,
+        5250.0,
+        5400.0,
+        5550.0,
+        5500.0,
+        5380.0,
+        5280.0,
+        5240.0,
+        5200.0
+      ]
+    },
+    {
+      "crop": "tobacco",
+      "display_name": "Tobacco",
+      "kannada_name": "ತಂಬಾಕು (Tobacco)",
+      "yield_per_acre_qtl": 10.0,
+      "cost_per_acre_inr": 28000.0,
+      "water_need_level": "Low",
+      "water_need_mm": 450.0,
+      "season": "Rabi",
+      "duration_days": 120,
+      "rotation_category": "Cash Crop",
+      "preferred_soil": "Sandy Loam",
+      "ideal_n": 60.0,
+      "ideal_p": 40.0,
+      "ideal_k": 50.0,
+      "ideal_ph": 6.2,
+      "ideal_temp_c": 26.0,
+      "ideal_humidity_pct": 65.0,
+      "ideal_rainfall_mm": 450.0,
+      "commodity_name": "Tobacco Leaf",
+      "modal_price": 13500.0,
+      "min_price": 11500.0,
+      "max_price": 15800.0,
+      "volatility_std": 1150.0,
+      "trend_12m": [
+        11800.0,
+        12200.0,
+        12700.0,
+        13200.0,
+        13700.0,
+        14300.0,
+        14900.0,
+        14700.0,
+        14100.0,
+        13800.0,
+        13650.0,
+        13500.0
+      ]
+    },
+    {
+      "crop": "tomato",
+      "display_name": "Tomato",
+      "kannada_name": "ಟೊಮೆಟೊ (Tomato)",
+      "yield_per_acre_qtl": 120.0,
+      "cost_per_acre_inr": 35000.0,
+      "water_need_level": "Medium",
+      "water_need_mm": 600.0,
+      "season": "All Seasons",
+      "duration_days": 100,
+      "rotation_category": "Horticulture/Fruit",
+      "preferred_soil": "Loamy",
+      "ideal_n": 90.0,
+      "ideal_p": 50.0,
+      "ideal_k": 60.0,
+      "ideal_ph": 6.5,
+      "ideal_temp_c": 26.0,
+      "ideal_humidity_pct": 65.0,
+      "ideal_rainfall_mm": 600.0,
+      "commodity_name": "Tomato",
+      "modal_price": 1650.0,
+      "min_price": 1000.0,
+      "max_price": 2600.0,
+      "volatility_std": 480.0,
+      "trend_12m": [
+        1100.0,
+        1250.0,
+        1450.0,
+        1700.0,
+        1900.0,
+        2150.0,
+        1850.0,
+        1600.0,
+        1550.0,
+        1620.0,
+        1640.0,
+        1650.0
+      ]
+    }
+  ],
+  "schemes": [
+    {
+      "id": "pm-kisan",
+      "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+      "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ (ಪಿಎಂ-ಕಿಸಾನ್)",
+      "name_hi": "प्रधानमंत्री किसान सम्मान निधि (पीएम-किसान)",
+      "ministry": "Ministry of Agriculture and Farmers Welfare, Govt. of India",
+      "category": "Direct Income Support",
+      "benefit": "₹6,000 per year paid in three equal installments of ₹2,000 directly to farmer bank accounts via DBT.",
+      "benefit_kn": "ವರ್ಷಕ್ಕೆ ₹6,000, ತಲಾ ₹2,000 ರಂತೆ 3 ಕಂತುಗಳಲ್ಲಿ ರೈತರ ಬ್ಯಾಂಕ್ ಖಾತೆಗೆ ನೇರ ನಗದು ವರ್ಗಾವಣೆ.",
+      "benefit_hi": "प्रति वर्ष ₹6,000 की वित्तीय सहायता, ₹2,000 की तीन समान किश्तों में सीधे बैंक खाते में।",
+      "eligibility": "All landholding farmer families with cultivable land in their names (subject to exclusion criteria for higher income individuals).",
+      "eligibility_kn": "ತಮ್ಮ ಹೆಸರಿನಲ್ಲಿ ಸಾಗುವಳಿ ಭೂಮಿ ಹೊಂದಿರುವ ಎಲ್ಲಾ ರೈತ ಕುಟುಂಬಗಳು (ಹೆಚ್ಚಿನ ಆದಾಯದ ವರ್ಗಗಳನ್ನು ಹೊರತುಪಡಿಸಿ).",
+      "eligibility_hi": "अपने नाम पर कृषि योग्य भूमि रखने वाले सभी किसान परिवार (उच्च आय वर्ग को छोड़कर)।",
+      "portal_url": "https://pmkisan.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://pmkisan.gov.in"
+    },
+    {
+      "id": "pmfby",
+      "name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+      "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಫಸಲ್ ಬಿಮಾ ಯೋಜನೆ (ಪಿಎಂಎಫ್‌ಬಿವೈ)",
+      "name_hi": "प्रधानमंत्री फसल बीमा योजना (पीएमएफबीवाई)",
+      "ministry": "Ministry of Agriculture and Farmers Welfare, Govt. of India",
+      "category": "Crop Insurance",
+      "benefit": "Comprehensive risk insurance covering yield loss and localized calamities. Farmer premium is only 2% for Kharif, 1.5% for Rabi, and 5% for commercial/horticultural crops.",
+      "benefit_kn": "ಬೆಳೆ ನಷ್ಟ ಮತ್ತು ಪ್ರಕೃತಿ ವಿಕೋಪಗಳಿಗೆ ಸಮಗ್ರ ವಿಮೆ. ರೈತರ ಪ್ರೀಮಿಯಂ ಖಾರೀಫ್ ಬೆಳೆಗೆ ಕೇವಲ 2%, ರಬಿಗೆ 1.5%, ಮತ್ತು ವಾಣಿಜ್ಯ/ತೋಟಗಾರಿಕೆಗೆ 5%.",
+      "benefit_hi": "फसल क्षति पर व्यापक जोखिम बीमा। किसान का प्रीमियम खरीफ के लिए केवल 2%, रबी के लिए 1.5% और बागवानी के लिए 5%।",
+      "eligibility": "All farmers growing notified crops in notified areas (both loanee and non-loanee farmers).",
+      "eligibility_kn": "ಅಧಿಸೂಚಿತ ಪ್ರದೇಶಗಳಲ್ಲಿ ಅಧಿಸೂಚಿತ ಬೆಳೆಗಳನ್ನು ಬೆಳೆಯುವ ಎಲ್ಲಾ ರೈತರು (ಸಾಲಗಾರ ಮತ್ತು ಸಾಲೇತರ ರೈತರು).",
+      "eligibility_hi": "अधिसूचित क्षेत्रों में अधिसूचित फसलें उगाने वाले सभी किसान।",
+      "portal_url": "https://pmfby.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://pmfby.gov.in"
+    },
+    {
+      "id": "pmksy",
+      "name": "Pradhan Mantri Krishi Sinchayee Yojana (PMKSY - Per Drop More Crop)",
+      "name_kn": "ಪ್ರಧಾನ ಮಂತ್ರಿ ಕೃಷಿ ಸಿಂಚಾಯಿ ಯೋಜನೆ (ಹನಿ ನೀರಾವರಿ ಸಬ್ಸಿಡಿ)",
+      "name_hi": "प्रधानमंत्री कृषि सिंचाई योजना (प्रति बूंद अधिक फसल)",
+      "ministry": "Ministry of Agriculture & Farmers Welfare / Ministry of Jal Shakti",
+      "category": "Micro-Irrigation & Water Conservation",
+      "benefit": "Up to 55% capital subsidy for small and marginal farmers (45% for other farmers) for installing drip and sprinkler irrigation systems.",
+      "benefit_kn": "ಸಣ್ಣ ಮತ್ತು ಅತಿ ಸಣ್ಣ ರೈತರಿಗೆ ಹನಿ ಮತ್ತು ತುಂತುರು ನೀರಾವರಿ ಅಳವಡಿಕೆಗೆ 55% ವರೆಗೆ ಹಾಗೂ ಇತರೆ ರೈತರಿಗೆ 45% ವರೆಗೆ ಸಬ್ಸಿಡಿ.",
+      "benefit_hi": "ड्रिप और स्प्रिंकलर सिंचाई प्रणाली स्थापित करने के लिए छोटे और सीमांत किसानों को 55% तक और अन्य को 45% तक सब्सिडी।",
+      "eligibility": "Farmers having cultivable land with an assured water source (well, borewell, or canal).",
+      "eligibility_kn": "ಖಾತರಿಪಡಿಸಿದ ನೀರಿನ ಮೂಲ (ಬಾವಿ, ಕೊಳವೆಬಾವಿ, ಕಾಲುವೆ) ಹೊಂದಿರುವ ಸಾಗುವಳಿ ಜಮೀನುಳ್ಳ ರೈತರು.",
+      "eligibility_hi": "निश्चित जल स्रोत (कुआं, नलकूप, नहर) के साथ कृषि योग्य भूमि वाले किसान।",
+      "portal_url": "https://pmksy.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://pmksy.gov.in"
+    },
+    {
+      "id": "soil-health-card",
+      "name": "Soil Health Card Scheme",
+      "name_kn": "ಮಣ್ಣು ಆರೋಗ್ಯ ಕಾರ್ಡ್ ಯೋಜನೆ",
+      "name_hi": "मृदा स्वास्थ्य कार्ड योजना",
+      "ministry": "Department of Agriculture, Cooperation & Farmers Welfare",
+      "category": "Soil Testing & Nutrient Management",
+      "benefit": "Free laboratory soil test report issuing 12 chemical and physical parameters with crop-wise fertilizer dosage recommendations every 2-3 years.",
+      "benefit_kn": "ಪ್ರತಿ 2-3 ವರ್ಷಗಳಿಗೊಮ್ಮೆ ಉಚಿತ ಪ್ರಯೋಗಾಲಯ ಮಣ್ಣು ಪರೀಕ್ಷೆ, 12 ನಿಯತಾಂಕಗಳು ಮತ್ತು ಬೆಳೆವಾರು ಶಿಫಾರಸುಗಳ ವರದಿ.",
+      "benefit_hi": "मुफ्त मिट्टी परीक्षण रिपोर्ट, 12 मापदंडों के आधार पर फसल-वार उर्वरक अनुशंसाएं।",
+      "eligibility": "All agricultural landowners across all states and Union Territories.",
+      "eligibility_kn": "ದೇಶದ ಎಲ್ಲಾ ರಾಜ್ಯ ಮತ್ತು ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶಗಳ ಕೃಷಿ ಭೂಮಾಲೀಕರು.",
+      "eligibility_hi": "सभी राज्यों और केंद्र शासित प्रदेशों के सभी किसान।",
+      "portal_url": "https://soilhealth.dac.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://soilhealth.dac.gov.in"
+    },
+    {
+      "id": "pkvy",
+      "name": "Paramparagat Krishi Vikas Yojana (PKVY - Organic Farming)",
+      "name_kn": "ಪರಂಪರಾಗತ್ ಕೃಷಿ ವಿಕಾಸ ಯೋಜನೆ (ಸಾವಯವ ಕೃಷಿ)",
+      "name_hi": "परम्परागत कृषि विकास योजना (जैविक खेती)",
+      "ministry": "Ministry of Agriculture and Farmers Welfare, Govt. of India",
+      "category": "Organic Farming & Certification",
+      "benefit": "Financial assistance of ₹50,000 per hectare over 3 years for organic conversion, bio-fertilizers, PGS certification, and value addition.",
+      "benefit_kn": "ಸಾವಯವ ಕೃಷಿ ಪರಿವರ್ತನೆ, ಜೈವಿಕ ಗೊಬ್ಬರ ಮತ್ತು ಪ್ರಮಾಣೀಕರಣಕ್ಕಾಗಿ 3 ವರ್ಷಗಳಲ್ಲಿ ಹೆಕ್ಟೇರ್‌ಗೆ ₹50,000 ಸಹಾಯಧನ.",
+      "benefit_hi": "जैविक खेती, जैव-उर्वरक और प्रमाणन के लिए 3 वर्षों में ₹50,000 प्रति हेक्टेयर की वित्तीय सहायता।",
+      "eligibility": "Farmers willing to form clusters of 20 or more farmers with a minimum of 50 acres contiguous land.",
+      "eligibility_kn": "ಕನಿಷ್ಠ 50 ಎಕರೆ ಜಮೀನಿನಲ್ಲಿ 20 ಅಥವಾ ಹೆಚ್ಚು ರೈತರ ಗುಂಪುಗಳನ್ನು ರಚಿಸಲು ಸಿದ್ಧರಿರುವ ರೈತರು.",
+      "eligibility_hi": "कम से कम 50 एकड़ भूमि पर 20 या अधिक किसानों का समूह बनाने वाले किसान।",
+      "portal_url": "https://pgsindia-ncof.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://pgsindia-ncof.gov.in"
+    },
+    {
+      "id": "rkvy",
+      "name": "Rashtriya Krishi Vikas Yojana (RKVY - RAFTAAR)",
+      "name_kn": "ರಾಷ್ಟ್ರೀಯ ಕೃಷಿ ವಿಕಾಸ ಯೋಜನೆ (ಆರ್‌ಕೆವಿವೈ)",
+      "name_hi": "राष्ट्रीय कृषि विकास योजना (आरकेवीवाई)",
+      "ministry": "Ministry of Agriculture and Farmers Welfare, Govt. of India",
+      "category": "Infrastructure & Agri-Entrepreneurship",
+      "benefit": "Agri-business grants, custom hiring centres for farm machinery, and post-harvest storage infrastructure support.",
+      "benefit_kn": "ಕೃಷಿ ಉದ್ಯಮ ಅನುದಾನ, ಕೃಷಿ ಯಂತ್ರೋಪಕರಣ ಬಾಡಿಗೆ ಕೇಂದ್ರಗಳು ಮತ್ತು ಕೊಯ್ಲೋತ್ತರ ಗೋದಾಮು ಬೆಂಬಲ.",
+      "benefit_hi": "कृषि-व्यवसाय अनुदान, कृषि मशीनरी केंद्र और कटाई उपरांत भंडारण सहायता।",
+      "eligibility": "Farmers, FPOs (Farmer Producer Organizations), and rural agri-entrepreneurs.",
+      "eligibility_kn": "ರೈತರು, ರೈತ ಉತ್ಪಾದಕ ಸಂಸ್ಥೆಗಳು (FPO) ಮತ್ತು ಗ್ರಾಮೀಣ ಕೃಷಿ ಉದ್ಯಮಿಗಳು.",
+      "eligibility_hi": "किसान, एफपीओ (किसान उत्पादक संगठन) और ग्रामीण कृषि उद्यमी।",
+      "portal_url": "https://rkvy.nic.in",
+      "last_verified": "2026-11-20",
+      "status": "Active",
+      "official_portal_url": "https://rkvy.nic.in"
+    },
+    {
+      "id": "krishi-bhagya",
+      "name": "Karnataka Krishi Bhagya Scheme (Farm Pond & Micro-Irrigation)",
+      "name_kn": "ಕರ್ನಾಟಕ ಕೃಷಿ ಭಾಗ್ಯ ಯೋಜನೆ (ಕೃಷಿ ಹೊಂಡ ಮತ್ತು ಹನಿ ನೀರಾವರಿ)",
+      "name_hi": "कर्नाटक कृषि भाग्य योजना (खेत तालाब और सूक्ष्म सिंचाई)",
+      "ministry": "Department of Agriculture, Government of Karnataka",
+      "category": "Water Conservation & Subsidy",
+      "benefit": "80% to 90% subsidy for SC/ST farmers and up to 50% for general farmers for digging farm ponds (Krishi Honda), polythene lining, diesel pumps, and shade nets.",
+      "benefit_kn": "ಕೃಷಿ ಹೊಂಡ ನಿರ್ಮಾಣ, ಪಾಲಿಥೀನ್ ಹೊದಿಕೆ, ಡೀಸೆಲ್ ಪಂಪ್ ಮತ್ತು ನೆರಳು ಪರದೆಗಳಿಗೆ ಪರಿಶಿಷ್ಟ ಜಾತಿ/ಪಂಗಡದ ರೈತರಿಗೆ 80%-90% ಹಾಗೂ ಸಾಮಾನ್ಯ ರೈತರಿಗೆ 50% ಸಹಾಯಧನ.",
+      "benefit_hi": "खेत तालाब निर्माण, पॉलीथीन लाइनिंग और पंपसेट के लिए एससी/एसटी किसानों को 80%-90% तथा सामान्य किसानों को 50% तक सब्सिडी।",
+      "eligibility": "Farmers of dry-land agriculture zones across Karnataka holding valid RTC/Pahani.",
+      "eligibility_kn": "ಮಾನ್ಯವಾದ ಆರ್‌ಟಿಸಿ/ಪಹಣಿ ಹೊಂದಿರುವ ಕರ್ನಾಟಕದ ಮಳೆಯಾಶ್ರಿತ ಒಣಭೂಮಿ ಪ್ರದೇಶಗಳ ರೈತರು.",
+      "eligibility_hi": "कर्नाटक के वर्षा आधारित शुष्क कृषि क्षेत्रों के सभी भूमिधारक किसान।",
+      "portal_url": "https://raitamitra.karnataka.gov.in",
+      "official_portal_url": "https://raitamitra.karnataka.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active"
+    },
+    {
+      "id": "fruits-karnataka",
+      "name": "FRUITS Karnataka (Farmer Registration & Unified Beneficiary Portal)",
+      "name_kn": "ಫ್ರೂಟ್ಸ್ ಕರ್ನಾಟಕ (ರೈತರ ನೋಂದಣಿ ಮತ್ತು ಏಕೀಕೃತ ಫಲಾನುಭವಿ ಪೋರ್ಟಲ್)",
+      "name_hi": "फ्रूट्स कर्नाटक (किसान पंजीकरण और एकीकृत लाभार्थी पोर्टल)",
+      "ministry": "e-Governance / Agriculture Department, Government of Karnataka",
+      "category": "Farmer DBT & Unified Services",
+      "benefit": "Single-window digital identification (FID) linking land ownership, Aadhaar, and bank accounts for direct release of all state & central subsidies without middlemen.",
+      "benefit_kn": "ಎಲ್ಲಾ ರಾಜ್ಯ ಮತ್ತು ಕೇಂದ್ರ ಸಬ್ಸಿಡಿಗಳನ್ನು ಮಧ್ಯವರ್ತಿಗಳಿಲ್ಲದೆ ನೇರವಾಗಿ ಪಡೆಯಲು ಭೂ ಒಡೆತನ, ಆಧಾರ್ ಮತ್ತು ಬ್ಯಾಂಕ್ ಲಿಂಕ್ ಮಾಡುವ ಏಕೈಕ ಡಿಜಿಟಲ್ ಗುರುತು (FID).",
+      "benefit_hi": "बिना बिचौलियों के सीधे राज्य और केंद्रीय सब्सिडी प्राप्त करने हेतु भूमि स्वामित्व, आधार और बैंक खाते से जुड़ा एकल डिजिटल किसान पहचान पत्र (FID)।",
+      "eligibility": "All farmers owning or cultivating agricultural land in Karnataka State.",
+      "eligibility_kn": "ಕರ್ನಾಟಕ ರಾಜ್ಯದಲ್ಲಿ ಕೃಷಿ ಭೂಮಿ ಹೊಂದಿರುವ ಅಥವಾ ಸಾಗುವಳಿ ಮಾಡುವ ಎಲ್ಲಾ ರೈತರು.",
+      "eligibility_hi": "कर्नाटक राज्य में कृषि भूमि रखने वाले या खेती करने वाले सभी किसान।",
+      "portal_url": "https://fruits.karnataka.gov.in",
+      "official_portal_url": "https://fruits.karnataka.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active"
+    },
+    {
+      "id": "raitha-siri",
+      "name": "Karnataka Raitha Siri Scheme (Millet Promotion Incentive)",
+      "name_kn": "ಕರ್ನಾಟಕ ರೈತ ಸಿರಿ ಯೋಜನೆ (ಸಿರಿಧಾನ್ಯ ಪ್ರೋತ್ಸಾಹ ಧನ)",
+      "name_hi": "कर्नाटक रैथा सिरी योजना (मोटा अनाज प्रोत्साहन)",
+      "ministry": "Department of Agriculture, Government of Karnataka",
+      "category": "Millet Cash Incentive",
+      "state": "Karnataka",
+      "max_acres": 5.0,
+      "benefit": "Direct cash assistance of ₹10,000 per hectare (₹4,000/acre) via DBT for farmers cultivating Ragi, Foxtail Millet, Little Millet, and Kodo Millet.",
+      "benefit_kn": "ರಾಗಿ, ನವಣೆ, ಸಾಮೆ ಮುಂತಾದ ಸಿರಿಧಾನ್ಯ ಬೆಳೆಯುವ ರೈತರಿಗೆ ಪ್ರತಿ ಹೆಕ್ಟೇರ್‌ಗೆ ₹10,000 ನೇರ ನಗದು ಪ್ರೋತ್ಸಾಹಧನ.",
+      "benefit_hi": "रागी और मोटे अनाज उगाने वाले किसानों को प्रति हेक्टेयर ₹10,000 की सीधी नकद सहायता।",
+      "eligibility": "Karnataka farmers registered on FRUITS portal growing notified minor millets or Ragi.",
+      "eligibility_kn": "FRUITS ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ನೋಂದಾಯಿತ ಕರ್ನಾಟಕದ ಸಿರಿಧಾನ್ಯ ಬೆಳೆಗಾರರು.",
+      "eligibility_hi": "FRUITS पोर्टल पर पंजीकृत कर्नाटक के मोटे अनाज उत्पादक किसान।",
+      "portal_url": "https://raitamitra.karnataka.gov.in",
+      "official_portal_url": "https://raitamitra.karnataka.gov.in",
+      "last_verified": "2026-11-20",
+      "status": "Active"
+    }
+  ],
+  "rotation_rules": {
+    "rules": {
+      "gram": {
+        "display_name": "Gram / Chickpea (ಕಡಲೆ)",
+        "family": "Fabaceae (Legume)",
+        "fertility_impact": "Improved",
+        "fertility_impact_kn": "ಸುಧಾರಿಸಿದೆ (ಮಣ್ಣಿನ ಸಾರವರ್ಧಕ)",
+        "nitrogen_fixation": true,
+        "biomass_addition": "High root nodule biomass adds ~20-30 kg/ha atmospheric nitrogen",
+        "n_adjust": 25.0,
+        "p_adjust": 5.0,
+        "k_adjust": 0.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Maize",
+            "reason": "Maize is a heavy nitrogen consumer and thrives on residual legume nitrogen."
+          },
+          {
+            "crop": "Wheat",
+            "reason": "Excellent post-kharif/rabi cereal rotation with reduced fertilizer requirement."
+          },
+          {
+            "crop": "Cotton",
+            "reason": "Breaks soil-borne pest cycles and restores topsoil structure for deep roots."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Pigeonpeas / Lentil",
+            "reason": "Repeated pulse cultivation can build up Fusarium wilt and root rot pathogens in soil."
+          }
+        ],
+        "soil_health_tips": [
+          "Incorporate pulse crop residues directly into soil to accelerate microbial humification.",
+          "Residual soil moisture after gram is ideal for early rabi or zaid sowing."
+        ],
+        "soil_health_tips_kn": [
+          "ಕಡಲೆಯ ಉಳಿಕೆಗಳನ್ನು ಮಣ್ಣಿನಲ್ಲಿ ಬೆರೆಸುವುದರಿಂದ ಜೈವಿಕ ಇಂಗಾಲ ಮತ್ತು ಸಾರಜನಕ ಹೆಚ್ಚುತ್ತದೆ.",
+          "ಕಡಲೆಯ ನಂತರ ಮುಸುಕಿನ ಜೋಳ ಅಥವಾ ಗೋಧಿ ಬೆಳೆಯುವುದು ಅತ್ಯಂತ ಲಾಭದಾಯಕ."
+        ]
+      },
+      "soyabean": {
+        "display_name": "Soybean (ಸೋಯಾಬೀನ್)",
+        "family": "Fabaceae (Legume)",
+        "fertility_impact": "Improved",
+        "fertility_impact_kn": "ಸುಧಾರಿಸಿದೆ (ಸಾರಜನಕ ಸ್ಥಿರೀಕರಣ)",
+        "nitrogen_fixation": true,
+        "biomass_addition": "Dense foliage drop enriches organic carbon and fixes 30-40 kg N/ha",
+        "n_adjust": 20.0,
+        "p_adjust": 0.0,
+        "k_adjust": 0.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Wheat",
+            "reason": "Classic soybean-wheat cropping system gives highest fertilizer efficiency."
+          },
+          {
+            "crop": "Gram",
+            "reason": "Low moisture rabi legume rotation in dry tracts."
+          },
+          {
+            "crop": "Jowar",
+            "reason": "Sorghum benefits from residual organic nitrogen and loose soil tilth."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Groundnut",
+            "reason": "Continuous legume cropping invites Rhizoctonia and nematode buildup."
+          }
+        ],
+        "soil_health_tips": [
+          "Leaf-fall prior to harvest deposits natural mulch, conserving moisture and enriching topsoil organic matter."
+        ],
+        "soil_health_tips_kn": [
+          "ಉದುರಿದ ಎಲೆಗಳು ನೈಸರ್ಗಿಕ ಮಲ್ಚಿಂಗ್ ಆಗಿ ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ಫಲವತ್ತತೆ ಕಾಪಾಡುತ್ತವೆ."
+        ]
+      },
+      "vigna-radiati(Mung)": {
+        "display_name": "Moong / Blackgram (ಹೆಸರು / ಉದ್ದು)",
+        "family": "Fabaceae (Short Legume)",
+        "fertility_impact": "Improved",
+        "fertility_impact_kn": "ಸುಧಾರಿಸಿದೆ (ಹಸಿರು ಗೊಬ್ಬರ)",
+        "nitrogen_fixation": true,
+        "biomass_addition": "Quick 60-day crop adds fast-decomposing green manure biomass",
+        "n_adjust": 20.0,
+        "p_adjust": 0.0,
+        "k_adjust": 0.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Rice",
+            "reason": "Moong green-manure residue before transplanted paddy cuts urea requirement by 25%."
+          },
+          {
+            "crop": "Wheat",
+            "reason": "Cereal succession makes optimal use of fixed nitrogen."
+          },
+          {
+            "crop": "Mustard",
+            "reason": "Moong-mustard is a premier short-season cash rotation."
+          }
+        ],
+        "crops_to_avoid": [],
+        "soil_health_tips": [
+          "Plough under crop residues immediately after second picking for maximum green manuring benefit."
+        ],
+        "soil_health_tips_kn": [
+          "ಕಾಯಿ ಬಿಡಿಸಿದ ನಂತರ ಗಿಡಗಳನ್ನು ಮಣ್ಣಿನಲ್ಲಿ ಉತ್ತು ಹಸಿರೆಲೆ ಗೊಬ್ಬರವಾಗಿಸಿ."
+        ]
+      },
+      "maize": {
+        "display_name": "Maize / Corn (ಮುಸುಕಿನ ಜೋಳ)",
+        "family": "Poaceae (Gramineae)",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ಕ್ಷೀಣಿಸಿದೆ (ಹೆಚ್ಚು ಪೋಷಕಾಂಶ ಹೀರಿಕೆ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "High stubble biomass but draws heavy N, P and K reserves",
+        "n_adjust": -20.0,
+        "p_adjust": -10.0,
+        "k_adjust": -10.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Gram",
+            "reason": "Legume restores soil nitrogen depleted by heavy-feeding maize crop."
+          },
+          {
+            "crop": "Soybean",
+            "reason": "Recovers organic matter and breaks stem-borer pest cycle."
+          },
+          {
+            "crop": "Groundnut",
+            "reason": "Groundnut nodules actively replenish the nitrogen deficit."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Jowar / Sugarcane",
+            "reason": "Consecutive heavy cereal crops exhaust soil micronutrients and foster stem borer."
+          }
+        ],
+        "soil_health_tips": [
+          "Apply 5-8 tons of Farm Yard Manure (FYM) or vermicompost before the next crop.",
+          "Add Azotobacter bio-fertilizer with seed treatment for the incoming crop."
+        ],
+        "soil_health_tips_kn": [
+          "ಮುಸುಕಿನ ಜೋಳದ ನಂತರ ಕಡ್ಡಾಯವಾಗಿ ಕಡಲೆ ಅಥವಾ ದ್ವಿದಳ ಧಾನ್ಯ ಬೆಳೆಯಿರಿ.",
+          "ಮುಂದಿನ ಬೆಳೆಗೆ 5 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಸೇರಿಸಿ."
+        ]
+      },
+      "rice": {
+        "display_name": "Rice / Paddy (ಭತ್ತ)",
+        "family": "Poaceae (Gramineae)",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ಕ್ಷೀಣಿಸಿದೆ (ಮಣ್ಣು ಗಟ್ಟಿಯಾಗುವುದು)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Anaerobic puddling reduces soil structure and hardens subsoil layer",
+        "n_adjust": -15.0,
+        "p_adjust": -5.0,
+        "k_adjust": -15.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Gram",
+            "reason": "Relay pulse cropping (utera) into drying paddy field utilizes residual moisture and fixes nitrogen."
+          },
+          {
+            "crop": "Mustard",
+            "reason": "Thrives in post-paddy moisture conditions with minimal tillage."
+          },
+          {
+            "crop": "Groundnut",
+            "reason": "Breaks hardpan in sandy/alluvial paddy soils."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Continuous Paddy",
+            "reason": "Monocropping paddy depletes zinc and leads to persistent methane emission and soil compaction."
+          }
+        ],
+        "soil_health_tips": [
+          "Incorporate Zinc Sulphate (ZnSO4) at 10 kg/acre if signs of Khaira disease were noted.",
+          "Deep subsoil chiselling breaks the hard plough-pan created by continuous puddling."
+        ],
+        "soil_health_tips_kn": [
+          "ಭತ್ತದ ನಂತರ ಕಡಲೆ ಅಥವಾ ಹೆಸರು ಬೆಳೆಯುವುದರಿಂದ ಮಣ್ಣಿನ ಬಿಗಿತ ಕಡಿಮೆಯಾಗುತ್ತದೆ.",
+          "ಭತ್ತದ ಗದ್ದೆಗೆ ಜಿಂಕ್ ಸಲ್ಫೇಟ್ ನೀಡಿದರೆ ಮುಂದಿನ ಬೆಳೆಗೆ ಉತ್ತಮ."
+        ]
+      },
+      "cotton": {
+        "display_name": "Cotton (ಹತ್ತಿ)",
+        "family": "Malvaceae",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ಕ್ಷೀಣಿಸಿದೆ (ದೀರ್ಘಾವಧಿ ಪೋಷಕಾಂಶ ಹೀರಿಕೆ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Deep taproot extracts potassium and phosphorus from lower soil horizons",
+        "n_adjust": -15.0,
+        "p_adjust": -5.0,
+        "k_adjust": -20.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Soybean",
+            "reason": "Legume restores biological activity and replenishes depleted nitrogen."
+          },
+          {
+            "crop": "Wheat",
+            "reason": "Fast shallow-rooted cereal prevents nutrient leaching."
+          },
+          {
+            "crop": "Gram",
+            "reason": "Chickpea taproot works well in deep black cotton soils after cotton stalks are shredded."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Tomato / Chilli / Bhendi",
+            "reason": "Shares common bollworm, whitefly and verticillium wilt pests with cotton."
+          }
+        ],
+        "soil_health_tips": [
+          "Shred cotton stalks into mulch rather than burning them to replenish 1.5 tons of organic carbon per acre.",
+          "Top-dress potash (MOP) if consecutive deep-rooted crops are planted."
+        ],
+        "soil_health_tips_kn": [
+          "ಹತ್ತಿ ಗಿಡಗಳನ್ನು ಸುಡದೆ ಪುಡಿಮಾಡಿ ಮಣ್ಣಿಗೆ ಸೇರಿಸಿ, ಇಂಗಾಲ ಹೆಚ್ಚುತ್ತದೆ.",
+          "ಹತ್ತಿಯ ನಂತರ ಮೆಣಸಿನಕಾಯಿ ಅಥವಾ ಟೊಮೆಟೊ ಬೆಳೆಯಬೇಡಿ (ಕೀಟ ರೋಗಗಳ ಬಾಧೆ ಹೆಚ್ಚು)."
+        ]
+      },
+      "wheat": {
+        "display_name": "Wheat (ಗೋಧಿ)",
+        "family": "Poaceae (Cereal)",
+        "fertility_impact": "Neutral",
+        "fertility_impact_kn": "ತಟಸ್ಥ (ಮಧ್ಯಮ ಪೋಷಕಾಂಶ ಬಳಕೆ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Fibrous root system maintains soil aggregation and tilth",
+        "n_adjust": -5.0,
+        "p_adjust": 0.0,
+        "k_adjust": -5.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Mungbean / Moong",
+            "reason": "Summer moong utilizes the 65-day gap before kharif, fixing 30kg N."
+          },
+          {
+            "crop": "Maize",
+            "reason": "Standard kharif cereal following rabi wheat."
+          },
+          {
+            "crop": "Soybean",
+            "reason": "Soybean in kharif balances the carbon-nitrogen ratio perfectly."
+          }
+        ],
+        "crops_to_avoid": [],
+        "soil_health_tips": [
+          "Do not burn wheat straw; decompose with bio-decomposer or incorporate as mulch."
+        ],
+        "soil_health_tips_kn": [
+          "ಗೋಧಿ ಕೊಯ್ಲಿನ ನಂತರ ಬೇಸಿಗೆ ಹೆಸರು ಅಥವಾ ಉದ್ದು ಬೆಳೆಯಿರಿ."
+        ]
+      },
+      "sugarcane": {
+        "display_name": "Sugarcane (ಕಬ್ಬು)",
+        "family": "Poaceae (High Biomass)",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ತೀವ್ರ ಕ್ಷೀಣಿಸಿದೆ (ಅಧಿಕ ಪೋಷಕಾಂಶ ಮತ್ತು ನೀರು ಬಳಕೆ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Enormous biomass extraction over 12-14 months heavily exhausts soil K and N",
+        "n_adjust": -25.0,
+        "p_adjust": -10.0,
+        "k_adjust": -25.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Sunn Hemp / Dhaincha (Green Manure)",
+            "reason": "Crucial green manure crop required to restore soil organic microbial biology."
+          },
+          {
+            "crop": "Gram",
+            "reason": "Restores nitrogen and loosens compacted subsoil."
+          },
+          {
+            "crop": "Soybean",
+            "reason": "Fast legume recovery crop."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Continuous Sugarcane Ratoon (>2 years)",
+            "reason": "Severe root knot nematode and red rot accumulation."
+          }
+        ],
+        "soil_health_tips": [
+          "Trash mulching between rows saves 30% water and replenishes organic carbon.",
+          "Apply 10 tons of FYM or pressmud compost before rotating to next crop."
+        ],
+        "soil_health_tips_kn": [
+          "ಕಬ್ಬಿನ ನಂತರ ಸೆಣಬು ಅಥವಾ ಡೈಂಚಾ ಬೆಳೆದು ಹಸಿರೆಲೆ ಗೊಬ್ಬರ ಮಾಡುವುದು ಕಡ್ಡಾಯ.",
+          "ಕಬ್ಬಿನ ರವದೆಯನ್ನು ಸುಡದೆ ಮುಚ್ಚಿಗೆ (ಮಲ್ಚಿಂಗ್) ಮಾಡಿ."
+        ]
+      },
+      "tomato": {
+        "display_name": "Tomato (ಟೊಮೆಟೊ)",
+        "family": "Solanaceae (Nightshade)",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ಕ್ಷೀಣಿಸಿದೆ (ರೋಗಕಾರಕಗಳ ಸಂಗ್ರಹ ಅಪಾಯ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Susceptible to bacterial wilt, early blight, and root-knot nematodes",
+        "n_adjust": -10.0,
+        "p_adjust": -5.0,
+        "k_adjust": -15.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Maize",
+            "reason": "Gramineae non-host cereal starves solanaceous bacterial wilt and nematodes."
+          },
+          {
+            "crop": "Gram",
+            "reason": "Legume restores soil fertility and alters root microbial ecosystem."
+          },
+          {
+            "crop": "Marigold",
+            "reason": "Marigold roots secrete alpha-terthienyl which actively kills root-knot nematodes."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Chilli / Brinjal / Potato",
+            "reason": "Strictly avoid Solanaceae crops consecutively to prevent catastrophic bacterial wilt and viral epidemics."
+          }
+        ],
+        "soil_health_tips": [
+          "Solarize soil during summer months with transparent polythene sheets to destroy soil-borne fungal spores.",
+          "Apply Trichoderma viride and Pseudomonas fluorescens enriched in neem cake."
+        ],
+        "soil_health_tips_kn": [
+          "ಟೊಮೆಟೊ ನಂತರ ಮೆಣಸಿನಕಾಯಿ ಅಥವಾ ಬದನೆ ಬೆಳೆಯಬೇಡಿ (ರೋಗಗಳ ಅಪಾಯ).",
+          "ಟೊಮೆಟೊ ನಂತರ ಮುಸುಕಿನ ಜೋಳ ಅಥವಾ ಚೆಂಡುಹೂ ಬೆಳೆದರೆ ಜಂತುಹುಳು (ನೆಮಟೋಡ್) ನಾಶವಾಗುತ್ತದೆ."
+        ]
+      },
+      "chilli": {
+        "display_name": "Chilli (ಮೆಣಸಿನಕಾಯಿ)",
+        "family": "Solanaceae (Nightshade)",
+        "fertility_impact": "Depleted",
+        "fertility_impact_kn": "ಕ್ಷೀಣಿಸಿದೆ (ನಂಜು ರೋಗ ಮತ್ತು ಬೇರು ಕೊಳೆತ ಅಪಾಯ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "High nutrient feeder with intensive micronutrient requirements",
+        "n_adjust": -10.0,
+        "p_adjust": -5.0,
+        "k_adjust": -15.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Gram",
+            "reason": "Fixes nitrogen and breaks thrips and mite pupation cycles in soil."
+          },
+          {
+            "crop": "Maize",
+            "reason": "Tall cereal crop breaks the viral vector chain (thrips/whiteflies)."
+          },
+          {
+            "crop": "Groundnut",
+            "reason": "Leguminous rotation that improves topsoil porosity."
+          }
+        ],
+        "crops_to_avoid": [
+          {
+            "crop": "Tomato / Tobacco-plant",
+            "reason": "Cross-host for leaf curl virus, anthracnose and root wilt."
+          }
+        ],
+        "soil_health_tips": [
+          "Drench soil with neem cake extract to suppress soil pupating thrips and mites.",
+          "Add micro-nutrient mixture (Zinc, Boron, Iron) at land preparation."
+        ],
+        "soil_health_tips_kn": [
+          "ಮೆಣಸಿನಕಾಯಿ ನಂತರ ಕಡಲೆ ಅಥವಾ ಜೋಳ ಬೆಳೆಯಿರಿ.",
+          "ಟೊಮೆಟೊ ಅಥವಾ ತಂಬಾಕು ಬೆಳೆಯುವುದನ್ನು ತಪ್ಪಿಸಿ."
+        ]
+      },
+      "jowar": {
+        "display_name": "Jowar / Sorghum (ಜೋಳ)",
+        "family": "Poaceae (Gramineae)",
+        "fertility_impact": "Neutral",
+        "fertility_impact_kn": "ತಟಸ್ಥ (ಬರ ನಿರೋಧಕ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Deep fibrous root system loosens heavy clay; slight allelopathic root exudates",
+        "n_adjust": -5.0,
+        "p_adjust": 0.0,
+        "k_adjust": -5.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Gram",
+            "reason": "Sorghum-chickpea is the most resilient dryland rainfed cropping system."
+          },
+          {
+            "crop": "Soybean",
+            "reason": "Overcomes sorghum allelopathy and replenishes nitrate nitrogen."
+          },
+          {
+            "crop": "Sunflower",
+            "reason": "Deep-rooting rotation with different nutrient zone absorption."
+          }
+        ],
+        "crops_to_avoid": [],
+        "soil_health_tips": [
+          "Allow a 15-day fallow or decomposition window after sorghum harvest before sowing sensitive vegetables."
+        ],
+        "soil_health_tips_kn": [
+          "ಜೋಳದ ನಂತರ ಕಡಲೆ ಬೆಳೆಯುವುದು ಒಣಬೇಸಾಯಕ್ಕೆ ಅತ್ಯುತ್ತಮ."
+        ]
+      },
+      "sunflower": {
+        "display_name": "Sunflower (ಸೂರ್ಯಕಾಂತಿ)",
+        "family": "Asteraceae",
+        "fertility_impact": "Neutral",
+        "fertility_impact_kn": "ತಟಸ್ಥ (ಆಳ ಬೇರಿನ ಬೆಳೆ)",
+        "nitrogen_fixation": false,
+        "biomass_addition": "Deep taproot extracts subsoil moisture and breaks hard subsoil layers",
+        "n_adjust": -5.0,
+        "p_adjust": -5.0,
+        "k_adjust": -10.0,
+        "recommended_next_crops": [
+          {
+            "crop": "Gram",
+            "reason": "Recharges soil nitrogen and benefits from loose soil structure."
+          },
+          {
+            "crop": "Wheat",
+            "reason": "Cereal after oilseed balances nutrient consumption."
+          },
+          {
+            "crop": "Moong",
+            "reason": "Short duration green manure restores active microbial biomass."
+          }
+        ],
+        "crops_to_avoid": [],
+        "soil_health_tips": [
+          "Sunflower taproots open aeration channels in dense black soils, aiding water infiltration for subsequent crops."
+        ],
+        "soil_health_tips_kn": [
+          "ಸೂರ್ಯಕಾಂತಿಯ ಆಳವಾದ ಬೇರುಗಳು ಮಣ್ಣನ್ನು ಸಡಿಲಗೊಳಿಸಿ ಗಾಳಿಯಾಡುವಂತೆ ಮಾಡುತ್ತವೆ."
+        ]
+      }
+    },
+    "default_rule": {
+      "display_name": "General Field Crop (ಸಾಮಾನ್ಯ ಬೆಳೆ)",
+      "family": "Mixed Agriculture",
+      "fertility_impact": "Neutral",
+      "fertility_impact_kn": "ತಟಸ್ಥ",
+      "nitrogen_fixation": false,
+      "biomass_addition": "Moderate organic matter contribution",
+      "n_adjust": 0.0,
+      "p_adjust": 0.0,
+      "k_adjust": 0.0,
+      "recommended_next_crops": [
+        {
+          "crop": "Gram",
+          "reason": "Pulses naturally enhance soil nitrogen and break pathogen cycles."
+        },
+        {
+          "crop": "Maize",
+          "reason": "Productive cereal crop with wide soil adaptability."
+        }
+      ],
+      "crops_to_avoid": [],
+      "soil_health_tips": [
+        "Incorporate well-rotted compost or FYM at 4-5 tonnes/acre to maintain soil fertility and microbial vigor."
+      ],
+      "soil_health_tips_kn": [
+        "ಮಣ್ಣಿನ ಫಲವತ್ತತೆ ಕಾಪಾಡಲು ಎಕರೆಗೆ 4-5 ಟನ್ ಕೊಟ್ಟಿಗೆ ಗೊಬ್ಬರ ಸೇರಿಸಿ."
+      ]
+    }
+  }
+}

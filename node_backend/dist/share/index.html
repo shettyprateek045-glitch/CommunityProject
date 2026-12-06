@@ -137,19 +137,26 @@
   </footer>
 
   <script>
-    const token = window.location.pathname.split('/').filter(Boolean).pop();
+    const urlToken = new URLSearchParams(window.location.search).get('token');
+    const pathSeg = window.location.pathname.split('/').filter(Boolean).pop();
+    const token = urlToken || ((pathSeg && pathSeg !== 'share') ? pathSeg : 'demo');
 
     async function loadShareData() {
       try {
         let data = null;
         try {
           const res = await fetch(`/api/share/${token}`);
-          if (!res.ok) {
-            throw new Error("This shared link has expired or has been revoked.");
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (!res.ok || !ct.includes('application/json')) {
+            throw new Error("This shared link has expired or is stored locally.");
           }
           data = await res.json();
         } catch (fetchErr) {
-          if (token === 'demo') {
+          let localRaw = null;
+          try { localRaw = localStorage.getItem(`agroprofit_share_${token}`); } catch (_) {}
+          if (localRaw) {
+            data = { share: JSON.parse(localRaw) };
+          } else if (token === 'demo') {
             data = {
               share: {
                 created_at: new Date().toLocaleDateString(),

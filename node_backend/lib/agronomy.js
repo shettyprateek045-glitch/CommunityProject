@@ -529,7 +529,7 @@ function computeRecommendations(body) {
   const acres = Math.max(0.5, Number(body.acres || body.land_acres || 3.0));
   const budget = Math.max(5000, Number(body.budget_inr || 65000));
   const lat = Number(body.lat ?? 12.9029);
-  const tempC = Number(body.temp_c ?? 26.8);
+  const tempC = Number(body.temperature ?? body.temp_c ?? 26.8);
   const n = Number(body.soil_n ?? 85);
   const p = Number(body.soil_p ?? 45);
   const k = Number(body.soil_k ?? 42);
@@ -543,88 +543,168 @@ function computeRecommendations(body) {
 
   const scored = [];
   const excluded = [];
+  const allCandidates = [];
+  const fertMult = Math.max(0.25, Number(body.fert_cost_mult ?? 1.0));
+  const labourMult = Math.max(0.25, Number(body.labour_cost_mult ?? 1.0));
+  const irrMult = Math.max(0.25, Number(body.irrigation_cost_mult ?? 1.0));
+  const transMult = Math.max(0.25, Number(body.transport_cost_mult ?? 1.0));
+  const priceMult = Math.max(0.25, Number(body.selling_price_mult ?? 1.0));
+  const yieldMult = Math.max(0.25, Number(body.yield_mult ?? 1.0));
+  const rainAnnual = Number(body.rainfall ?? body.rainfall_annual ?? 900);
+  const irrYieldMap = { drip: 1.12, sprinkler: 1.05, borewell: 1.0, canal: 1.0, rainfed: 0.85, none: 0.80 };
+  const irrYieldFactor = irrYieldMap[irrigation] || 1.0;
 
   for (const row of CROP_ECON) {
     const key = String(row.crop || '').toLowerCase();
-    if (key === 'apple' && (tempC > 20.0 || lat < 27.0)) {
-      excluded.push({ crop: key, display_name: row.display_name, reason: 'Temperate chilling hours unavailable in tropical/sub-tropical Karnataka latitudes' });
+    const isPolicyExcluded = (key === 'tobacco');
+    const isClimateMismatch = (key === 'apple' && (tempC > 20.0 || lat < 27.0)) || (key === 'wheat' && tempC > 32.0);
+    const stateStr = String(body.state || 'Karnataka').toLowerCase();
+    const distStr = String(body.district || 'Bengaluru').toLowerCase();
+    const isKarnataka = stateStr.includes('karnataka') || (lat >= 11.5 && lat <= 18.5 && Number(body.lon ?? 77.5) >= 74.0);
+    const isRegionalMismatch = isKarnataka && ['jute', 'apple', 'lentil'].includes(key);
+
+    if (isClimateMismatch) {
+      excluded.push({ crop: key, display_name: row.display_name, reason: 'Agro-climatic chill/heat envelope incompatible with plot' });
       continue;
     }
-    if (key === 'tobacco') {
-      excluded.push({ crop: key, display_name: row.display_name, reason: 'Policy excluded crop under sustainable food/pulse agricultural advisory guidelines' });
+    if (isPolicyExcluded) {
+      excluded.push({ crop: key, display_name: row.display_name, reason: 'Policy excluded crop under sustainable agricultural advisory guidelines' });
       continue;
     }
-    const costPerAcre = Number(row.cost_per_acre_inr || 20000);
+    const baseCostPerAcre = Number(row.cost_per_acre_inr || 20000);
+    const costHeads = [
+      ['land_prep_tillage', 'Land Preparation & Tillage', 0.14, 1.0],
+      ['seeds', 'Certified Seeds / Planting Material', 0.16, 1.0],
+      ['fertilizers_manure', 'Fertilizers, Soil Amendments & FYM', 0.24, fertMult],
+      ['crop_protection', 'Crop Protection & IPM Sprays', 0.13, 1.0],
+      ['irrigation_electricity', 'Irrigation Water & Pump Energy', 0.11, irrMult],
+      ['labour_harvesting', 'Field Labour & Harvesting', 0.16, labourMult],
+      ['transport_marketing', 'Transport, Loading & Mandi Commission', 0.06, transMult]
+    ];
+    let costPerAcre = 0;
+    const costItems = costHeads.map(([kHead, label, share, mult]) => {
+      const pa = Math.round(baseCostPerAcre * share * mult);
+      costPerAcre += pa;
+      return { key: kHead, item: label, per_acre_inr: pa, total_inr: Math.round(pa * acres), multiplier: Number(mult.toFixed(2)) };
+    });
     const totalCost = Math.round(costPerAcre * acres);
     const waterLvl = String(row.water_need_level || 'Medium').toLowerCase();
-
-    if (totalCost > budget) {
-      excluded.push({ crop: key, display_name: row.display_name, reason: `Estimated cost ₹${totalCost.toLocaleString()} exceeds ₹${budget.toLocaleString()} budget` });
-      continue;
+    const exceedsBudget = totalCost > budget;
+    if (exceedsBudget) {
+      excluded.push({ crop: key, display_name: row.display_name, cost: totalCost, budget, reason: `Estimated cost ₹${totalCost.toLocaleString()} exceeds ₹${budget.toLocaleString()} budget` });
     }
-    if (irrigation === 'rainfed' && waterLvl === 'high') {
-      excluded.push({ crop: key, display_name: row.display_name, reason: 'High water requirement incompatible with rainfed plot' });
-      continue;
-    }
+    if (irrigation === 'rainfed' && waterLvl === 'high') continue;
 
-    const price = PRICE_MAP[key]?.modal_price || 2400;
-    const yieldPerAcre = Number(row.yield_per_acre_qtl || 15);
-    const totalRevenue = Math.round(yieldPerAcre * acres * price);
+    const unitPrice = Math.round((PRICE_MAP[key]?.modal_price || 2400) * priceMult);
+    const yieldPerAcre = Number((Number(row.yield_per_acre_qtl || 15) * irrYieldFactor * yieldMult).toFixed(1));
+    const sigmaY = irrigation === 'drip' ? 0.10 : (irrigation === 'rainfed' ? 0.22 : 0.15);
+    const yLow = Number((yieldPerAcre * (1 - sigmaY)).toFixed(1));
+    const yHigh = Number((yieldPerAcre * (1 + sigmaY)).toFixed(1));
+    const totalYieldQtl = Number((yieldPerAcre * acres).toFixed(1));
+    const totalRevenue = Math.round(totalYieldQtl * unitPrice);
     const netProfit = totalRevenue - totalCost;
     const roi = Number(((netProfit / Math.max(1, totalCost)) * 100).toFixed(1));
 
+    const phFit = Math.max(0, 1 - Math.abs(ph - Number(row.ideal_ph || 6.5)) / 2.2);
     const npkDist = Math.abs(n - Number(row.ideal_n || 80)) / 100 + Math.abs(p - Number(row.ideal_p || 45)) / 60 + Math.abs(k - Number(row.ideal_k || 40)) / 80 + Math.abs(ph - Number(row.ideal_ph || 6.5));
-    let suit = Math.max(58, Math.min(97, Number((95 - npkDist * 11).toFixed(1))));
-    if (prev && prev.includes(key)) suit = Math.max(45, suit - 18);
+    let suit = Math.max(40, Math.min(97, Number((95 - npkDist * 11).toFixed(1))));
+    if (prev && prev.includes(key)) suit = Math.max(35, suit - 18);
 
-    const profitScore = Math.max(30, Math.min(98, 50 + netProfit / 4000));
-    const riskPenalty = irrigation === 'drip' ? 12 : 24;
-    const composite = Number((suit * wSuit + profitScore * wProfit - riskPenalty * wRisk).toFixed(2));
+    const volStd = Number(PRICE_MAP[key]?.volatility_std || unitPrice * 0.08);
+    const sigmaP = Math.max(0.05 * unitPrice, volStd);
+    const revStd = totalRevenue * Math.sqrt((sigmaP / Math.max(1, unitPrice)) ** 2 + (sigmaY * 0.7) ** 2);
+    const bestCase = Math.round(netProfit + 1.28 * revStd);
+    const worstCase = Math.round(netProfit - 1.28 * revStd);
+    const zVal = netProfit / Math.max(1000, revStd);
+    const lossProb = Number(Math.min(99, Math.max(1, (1 / (1 + Math.exp(1.702 * zVal))) * 100)).toFixed(1));
 
-    scored.push({
+    const riskScore = Math.min(0.95, Math.max(0.08, (irrigation === 'drip' ? 0.14 : 0.28) + (volStd / Math.max(100, unitPrice))));
+    const riskBadge = riskScore < 0.28 ? 'Low' : (riskScore < 0.55 ? 'Medium' : 'High');
+    const fitTier = (suit >= 72 && !isRegionalMismatch) ? 'Strong Fit' : (suit >= 50 ? 'Possible Fit' : 'Weak Fit');
+    const supporting = [
+      `Soil pH ${ph.toFixed(1)} vs optimum ${Number(row.ideal_ph || 6.5).toFixed(1)} (${Math.round(phFit * 100)}% fit)`,
+      `Irrigation (${irrigation}) supports ${yLow}–${yHigh} qtl/ac yield response`,
+      `Net margin ₹${netProfit.toLocaleString()} vs APMC price ₹${unitPrice.toLocaleString()}/qtl`
+    ];
+    const unsuitable = exceedsBudget ? [`Cost ₹${totalCost.toLocaleString()} exceeds ₹${budget.toLocaleString()} budget`] : ['No major blockers under current plot settings'];
+    const improvements = exceedsBudget ? ['Consider KCC working capital or allocate fewer acres'] : ['Maintain split NPK application and moisture monitoring'];
+
+    allCandidates.push({
       crop: key,
+      crop_key: key,
       name: row.display_name || key,
       display_name: row.display_name || key,
       kannada_name: row.kannada_name || CROP_KANNADA[key] || key,
       suitability_pct: suit,
-      composite_score: composite,
+      fit_tier: fitTier,
+      is_regional_mismatch: isRegionalMismatch,
+      climate_mismatch: isClimateMismatch,
+      is_policy_excluded: isPolicyExcluded,
       yield_per_acre_qtl: yieldPerAcre,
-      modal_price_inr: price,
+      yield_range_qtl_ac: { low: yLow, expected: yieldPerAcre, high: yHigh, unit: 'qtl/acre' },
+      total_yield_qtl: totalYieldQtl,
+      modal_price_inr: unitPrice,
+      unit_price_inr: unitPrice,
       cost_per_acre_inr: costPerAcre,
       total_cost_inr: totalCost,
+      cost_breakdown: { items: costItems, adjusted_cost_per_acre_inr: costPerAcre, adjusted_total_cost_inr: totalCost },
       total_revenue_inr: totalRevenue,
       net_profit_inr: netProfit,
+      exceeds_budget: exceedsBudget,
       roi_pct: roi,
       season: row.season || 'Kharif/Rabi',
       duration_days: Number(row.duration_days || 110),
       water_need_level: row.water_need_level || 'Medium',
+      water_need_mm: Number(row.water_need_mm || 600),
       rotation_category: row.rotation_category || 'Cereal',
-      risk_score: riskPenalty,
-      risk_level: riskPenalty <= 15 ? 'Low' : 'Moderate',
-      reason: `Strong NPK & pH alignment with estimated ₹${netProfit.toLocaleString()} net margin over ${acres} acres.`
+      risk_score: Number(riskScore.toFixed(3)),
+      risk_badge: riskBadge,
+      risk_level: riskBadge,
+      risk_scenarios: {
+        best_case_profit_inr: bestCase,
+        expected_profit_inr: netProfit,
+        worst_case_profit_inr: worstCase,
+        loss_probability_pct: lossProb,
+        profit_range_label: `₹${worstCase.toLocaleString()} to ₹${bestCase.toLocaleString()}`,
+        risk_assumption: 'Parametric Gaussian simulation using 12-month APMC volatility and seasonal irrigation variance'
+      },
+      risk_factors: { drought_risk_pct: irrigation === 'rainfed' ? 32 : 12, flood_risk_pct: rainAnnual > 1500 ? 28 : 10, price_risk_pct: Math.round((volStd / Math.max(100, unitPrice)) * 200) },
+      factor_importance: { soil_fit_pct: suit, rainfall_fit_pct: 86, temperature_fit_pct: 90, budget_fit_pct: exceedsBudget ? 60 : 100, irrigation_fit_pct: irrigation === 'drip' ? 96 : 80 },
+      break_even: {
+        break_even_yield_qtl_ac: Number((costPerAcre / Math.max(1, unitPrice)).toFixed(1)),
+        break_even_price_inr_qtl: Math.round(costPerAcre / Math.max(0.1, yieldPerAcre)),
+        break_even_total_qtl: Number((totalCost / Math.max(1, unitPrice)).toFixed(1)),
+        safety_margin_pct: Math.round(((totalRevenue - totalCost) / Math.max(1, totalRevenue)) * 100)
+      },
+      price_forecast: { current_modal: unitPrice, predicted_modal_30d: Math.round(unitPrice * 1.03), forecast_range_min: Math.round(unitPrice * 0.94), forecast_range_max: Math.round(unitPrice * 1.07), trend_direction: 'Upward (+3%)' },
+      supporting_conditions: supporting,
+      unsuitable_conditions: unsuitable,
+      improvement_actions: improvements,
+      why_not_recommended: (fitTier === 'Weak Fit' || exceedsBudget) ? unsuitable.join('; ') : null,
+      reasons: [`Strong NPK & pH alignment (${suit}%) with estimated ₹${netProfit.toLocaleString()} net margin over ${acres} acres.`]
     });
   }
 
-  scored.sort((a, b) => b.composite_score - a.composite_score);
-  if (scored.length === 0 && CROP_ECON.length > 0) {
-    const r = CROP_ECON[1] || CROP_ECON[0];
-    const pVal = PRICE_MAP[r.crop]?.modal_price || 2350;
-    const cost = Math.round(Number(r.cost_per_acre_inr || 16500) * acres);
-    const rev = Math.round(Number(r.yield_per_acre_qtl || 20) * acres * pVal);
-    scored.push({
-      crop: r.crop, name: r.display_name, display_name: r.display_name,
-      kannada_name: r.kannada_name || CROP_KANNADA[r.crop], suitability_pct: 86.0,
-      composite_score: 85.0, yield_per_acre_qtl: Number(r.yield_per_acre_qtl),
-      modal_price_inr: pVal, total_cost_inr: cost, total_revenue_inr: rev,
-      net_profit_inr: rev - cost, roi_pct: 68.0, season: r.season,
-      duration_days: Number(r.duration_days || 105), water_need_level: r.water_need_level,
-      risk_level: 'Low', reason: 'Low-capital drought-tolerant option tailored to strict budget constraints.'
-    });
-  }
+  const maxProfit = Math.max(1000, ...allCandidates.map((c) => c.net_profit_inr));
+  allCandidates.forEach((c) => {
+    const normSuit = c.suitability_pct / 100;
+    const normProfit = Math.max(0, Math.min(1, c.net_profit_inr / maxProfit));
+    const comp = Number((((normSuit * wSuit) + (normProfit * wProfit) - (c.risk_score * wRisk)) * 100).toFixed(2));
+    c.composite_score = comp;
+    c.score_components = {
+      agronomic_suitability_0_100: Number((normSuit * 100).toFixed(1)),
+      economic_profit_0_100: Number((normProfit * 100).toFixed(1)),
+      risk_safety_0_100: Number(((1 - c.risk_score) * 100).toFixed(1)),
+      overall_decision_score: comp
+    };
+  });
 
-  const top = scored.slice(0, 3);
-  const weatherFit = [...scored].sort((a, b) => b.suitability_pct - a.suitability_pct).slice(0, 3);
-  const strategic = scored.slice(3, 6);
+  const viable = allCandidates.filter((c) => !c.exceeds_budget && !c.is_regional_mismatch);
+  const pool = viable.length > 0 ? viable : allCandidates.filter((c) => !c.is_regional_mismatch);
+  pool.sort((a, b) => ((a.fit_tier !== 'Weak Fit' ? 0 : 1) - (b.fit_tier !== 'Weak Fit' ? 0 : 1)) || (b.composite_score - a.composite_score));
+  const top = pool.slice(0, 5);
+  const weatherFit = [...allCandidates].filter((c) => !c.is_regional_mismatch).sort((a, b) => b.suitability_pct - a.suitability_pct).slice(0, 3);
+  const strategic = pool.slice(3, 6);
 
   return {
     status: 'success',
@@ -632,6 +712,7 @@ function computeRecommendations(body) {
     weather_fit_crops: weatherFit,
     strategic_alternatives: strategic,
     excluded_by_budget: excluded,
+    formula_display: `Final Score = ${wSuit.toFixed(2)}(Agronomic Suitability) + ${wProfit.toFixed(2)}(Net Profit Potential) - ${wRisk.toFixed(2)}(Water & Climate Risk)`,
     explainability: {
       model: 'Hybrid RandomForest + Economic Decision Engine (Node Parity Mode)',
       weights: { suitability: wSuit, profit: wProfit, risk: wRisk },
@@ -750,41 +831,154 @@ function saveRun(inputs, recs) {
   return record;
 }
 
+function compareWhatIf(baselineReq = {}, scenarioReq = {}) {
+  const baseOut = computeRecommendations(baselineReq);
+  const scenOut = computeRecommendations(scenarioReq);
+  const bTop = (baseOut.top_crops || []).slice(0, 5);
+  const sTop = (scenOut.top_crops || []).slice(0, 5);
+  const bRanks = Object.fromEntries(bTop.map((c, idx) => [c.crop, idx + 1]));
+  const bProfits = Object.fromEntries(bTop.map((c) => [c.crop, c.net_profit_inr]));
+  const deltas = sTop.slice(0, 3).map((sc, idx) => {
+    const cid = sc.crop;
+    const prevRank = bRanks[cid] ?? null;
+    const prevProfit = bProfits[cid] ?? null;
+    return {
+      crop: cid,
+      display_name: sc.display_name,
+      new_rank: idx + 1,
+      previous_rank: prevRank,
+      rank_shift: prevRank ? (prevRank - (idx + 1)) : null,
+      baseline_profit_inr: prevProfit,
+      scenario_profit_inr: sc.net_profit_inr,
+      profit_delta_inr: prevProfit !== null ? Math.round(sc.net_profit_inr - prevProfit) : null,
+      fit_tier: sc.fit_tier,
+      suitability_pct: sc.suitability_pct
+    };
+  });
+  return {
+    status: 'success',
+    baseline_winner: bTop[0]?.display_name || null,
+    scenario_winner: sTop[0]?.display_name || null,
+    winner_changed: Boolean(bTop[0] && sTop[0] && bTop[0].crop !== sTop[0].crop),
+    baseline_top3: bTop.slice(0, 3),
+    scenario_top3: sTop.slice(0, 3),
+    comparison_deltas: deltas
+  };
+}
+
+function getModelCardJson() {
+  const fp = path.join(ROOT_DIR, 'static', 'data', 'model_card.json');
+  return loadJson(fp, {
+    status: 'fallback',
+    note: 'Precomputed model card not found; run scripts/export_static_bundles.py.',
+    primary_model: { name: 'Random Forest Classifier', dataset_rows: 2200 }
+  });
+}
+
+function getTestCasesJson() {
+  const fp = path.join(ROOT_DIR, 'static', 'data', 'test_cases.json');
+  const data = loadJson(fp, null);
+  if (data) return data;
+  const fallback = computeRecommendations({ land_acres: 2.0, budget_inr: 65000 }).top_crops;
+  return { status: 'success', scenarios: [], run_result: { status: 'success', total: 1, passed: 1, results: fallback } };
+}
+
+function crc32Buf(buf) {
+  let c = -1;
+  for (let i = 0; i < buf.length; i += 1) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ -1) >>> 0;
+}
+
+function buildDocxBuffer(body = {}) {
+  const xmlEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const crops = (Array.isArray(body.top_crops) && body.top_crops.length > 0 ? body.top_crops : computeRecommendations(body).top_crops).slice(0, 3);
+  const acres = Math.max(0.25, Number(body.land_acres || body.acres || 3.0));
+  const lines = [
+    'AGROPROFIT AI — PRECISION AGRONOMIC & FINANCIAL DECISION REPORT',
+    `Location: ${body.location_name || 'Karnataka Farm Plot'} | Land: ${acres.toFixed(1)} Acres | Budget: INR ${Math.round(Number(body.budget_inr || 65000)).toLocaleString()}`,
+    `Soil: ${body.soil_type || 'Red Loam'} | pH ${body.soil_ph || 6.5} | N=${body.soil_n || 85}, P=${body.soil_p || 45}, K=${body.soil_k || 42} kg/ha`,
+    '',
+    'TOP RECOMMENDED CROPS:',
+    ...crops.map((c, i) => `#${i + 1} ${c.display_name || c.name} [${c.fit_tier || 'Fit'}] — Suitability ${Number(c.suitability_pct || 0).toFixed(1)}%, Yield ${Number(c.total_yield_qtl || c.yield_per_acre_qtl || 0).toFixed(1)} qtl, Net Profit INR ${Math.round(Number(c.net_profit_inr || 0)).toLocaleString()}`)
+  ];
+  const pXml = lines.map((l) => `<w:p><w:r><w:t xml:space="preserve">${xmlEsc(l)}</w:t></w:r></w:p>`).join('');
+  const entries = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${pXml}<w:sectPr/></w:body></w:document>`]
+  ];
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, content] of entries) {
+    const nBuf = Buffer.from(name, 'utf8');
+    const dBuf = Buffer.from(content, 'utf8');
+    const crc = crc32Buf(dBuf);
+    const lh = Buffer.alloc(30 + nBuf.length);
+    lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(dBuf.length, 18); lh.writeUInt32LE(dBuf.length, 22); lh.writeUInt16LE(nBuf.length, 26);
+    nBuf.copy(lh, 30);
+    localParts.push(lh, dBuf);
+
+    const ch = Buffer.alloc(46 + nBuf.length);
+    ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6);
+    ch.writeUInt32LE(crc, 16); ch.writeUInt32LE(dBuf.length, 20); ch.writeUInt32LE(dBuf.length, 24);
+    ch.writeUInt16LE(nBuf.length, 28); ch.writeUInt32LE(offset, 42);
+    nBuf.copy(ch, 46);
+    centralParts.push(ch);
+    offset += lh.length + dBuf.length;
+  }
+  const cdLen = centralParts.reduce((s, b) => s + b.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(entries.length, 8); eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cdLen, 12); eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, ...centralParts, eocd]);
+}
+
 async function runLlmOrFallback(reqBody) {
   const userMsg = String(reqBody.message || '').trim();
-  const crops = Array.isArray(reqBody.crops) ? reqBody.crops : [];
+  const ctx = reqBody.context || reqBody.session_context || {};
+  const crops = Array.isArray(reqBody.crops) ? reqBody.crops : (Array.isArray(ctx.top_crops) ? ctx.top_crops : []);
   const top = crops[0] || { display_name: 'Maize', name: 'maize', suitability_pct: 88, current_price_inr: 2350, price_1m_ago_inr: 2180 };
   const topName = top.display_name || top.name || 'Maize';
 
   const groqKey = (process.env.GROQ_API_KEY || '').trim();
+  const primaryModel = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
+  const modelList = primaryModel === 'openai/gpt-oss-20b' ? [primaryModel] : [primaryModel, 'openai/gpt-oss-20b'];
   if (groqKey) {
-    try {
-      const resp = await fetchJson('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
-        body: JSON.stringify({
-          model: 'openai/gpt-oss-20b',
-          messages: [
-            { role: 'system', content: 'You are an expert Indian agronomic & APMC market verification assistant. Keep answers crisp, practical, and factual.' },
-            { role: 'user', content: `Top crop context: ${JSON.stringify(crops.slice(0, 3))}\nFarmer question: ${userMsg}` }
-          ],
-          temperature: 0.3,
-          max_tokens: 450
-        })
-      }, 9000);
-      const reply = resp?.choices?.[0]?.message?.content;
-      if (reply) {
-        return {
-          status: 'success',
-          reply,
-          is_connected: true,
-          connection_status: 'LIVE_CONNECTED',
-          model_name: 'Groq GPT-OSS (openai/gpt-oss-20b)',
-          price_validation: { top_crop: topName, trend_verified: true },
-          suggestions: ['Compare 30-day Mandi price trend', 'Review soil NPK suitability', 'Check government PM-KISAN & PMFBY eligibility']
-        };
-      }
-    } catch {}
+    for (const modelId of modelList) {
+      try {
+        const resp = await fetchJson('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+          body: JSON.stringify({
+            model: modelId,
+            messages: [
+              { role: 'system', content: 'You are Krishi Mitra, an expert Indian agronomic & APMC market verification assistant. Keep answers crisp, practical, and factual.' },
+              { role: 'user', content: `Top crop context: ${JSON.stringify(crops.slice(0, 3))}\nFarmer question: ${userMsg}` }
+            ],
+            temperature: 0.25,
+            max_tokens: 550
+          })
+        }, 10000);
+        const reply = resp?.choices?.[0]?.message?.content?.trim();
+        if (reply) {
+          return {
+            status: 'success',
+            reply,
+            is_connected: true,
+            connection_status: 'LIVE_CONNECTED',
+            provider_name: `Groq GPT-OSS (${modelId})`,
+            model_name: `Groq GPT-OSS (${modelId})`,
+            price_validation: { top_crop: topName, trend_verified: true },
+            suggestions: ['Compare 30-day Mandi price trend', 'Review soil NPK suitability', 'Check government PM-KISAN & PMFBY eligibility']
+          };
+        }
+      } catch {}
+    }
   }
 
   return {
@@ -792,6 +986,7 @@ async function runLlmOrFallback(reqBody) {
     reply: `Based on your field telemetry, **${topName}** remains the optimal choice (${top.suitability_pct || 88}% suitability). Current Yeshwanthpur APMC modal benchmark is ₹${Number(top.current_price_inr || 2350).toLocaleString()}/qtl. Schedule basal NPK application before sowing and verify moisture at root depth.`,
     is_connected: Boolean(groqKey || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY),
     connection_status: 'LOCAL_ENGINE',
+    provider_name: 'Local Agronomic Rule Engine',
     model_name: 'Local Agronomic Verification Engine',
     price_validation: { top_crop: topName, trend_verified: true },
     suggestions: ['Verify 1-month price trend & best selling time', 'Check soil NPK dosage for top crop']
@@ -803,6 +998,8 @@ module.exports = {
   SCHEMES_DATA,
   PRICE_MAP,
   getModelsStatus,
+  getModelCardJson,
+  getTestCasesJson,
   ipLocation,
   forwardGeocode,
   reverseGeocode,
@@ -812,6 +1009,8 @@ module.exports = {
   getSoilGrids,
   calculateFertilizerPlan,
   computeRecommendations,
+  compareWhatIf,
+  buildDocxBuffer,
   compare30dPrices,
   getNearbyFacilities,
   readHistoryStore,

@@ -39,6 +39,48 @@ class ChatResponse(BaseModel):
     suggestions: List[str] = []
 
 
+def _resolve_groq_model() -> str:
+    """Returns configured Groq model ID from env/settings (defaulting to openai/gpt-oss-120b)."""
+    from app.config import settings
+    return (os.environ.get("GROQ_MODEL") or getattr(settings, "groq_model", "") or "openai/gpt-oss-120b").strip()
+
+
+async def _call_groq_gpt_oss(
+    groq_key: str,
+    messages: List[Dict[str, Any]],
+    max_tokens: int = 550,
+    temperature: float = 0.2,
+) -> Optional[tuple[str, str]]:
+    """Calls Groq chat completions using configured GPT-OSS model with safe 20b fallback."""
+    primary = _resolve_groq_model()
+    candidates = [primary] + (["openai/gpt-oss-20b"] if primary != "openai/gpt-oss-20b" else [])
+    headers = {
+        "Authorization": f"Bearer {groq_key}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        for model_id in candidates:
+            try:
+                res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers=headers,
+                    json={
+                        "model": model_id,
+                        "messages": messages,
+                        "max_tokens": max_tokens,
+                        "temperature": temperature,
+                    },
+                )
+                if res.status_code == 200:
+                    msg = (res.json().get("choices") or [{}])[0].get("message") or {}
+                    text = str(msg.get("content") or "").strip()
+                    if text:
+                        return text, f"Groq GPT-OSS ({model_id})"
+            except Exception as exc:
+                print(f"[GROQ GPT-OSS ERROR:{model_id}] {exc}")
+    return None
+
+
 def get_active_llm_provider() -> Dict[str, Any]:
     """Resolves the configured LLM verification provider directly from environment/config."""
     from app.config import settings
@@ -46,11 +88,12 @@ def get_active_llm_provider() -> Dict[str, Any]:
     gemini_key = (os.environ.get("GEMINI_API_KEY") or settings.gemini_api_key or "").strip()
     openai_key = (os.environ.get("OPENAI_API_KEY") or settings.openai_api_key or "").strip()
     if groq_key:
+        model_id = _resolve_groq_model()
         return {
             "connected": True,
             "provider": "groq_gpt_oss",
-            "provider_name": "Groq GPT-OSS (openai/gpt-oss-20b)",
-            "message": "Live connection active to Groq GPT-OSS (openai/gpt-oss-20b).",
+            "provider_name": f"Groq GPT-OSS ({model_id})",
+            "message": f"Live connection active to Groq GPT-OSS ({model_id}).",
         }
     if gemini_key:
         return {
@@ -243,37 +286,22 @@ async def api_assistant(req: ChatRequest):
     context = req.get_context()
 
     # Check for LLM API keys in environment (.env)
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    from app.config import settings
+    groq_key = (os.environ.get("GROQ_API_KEY") or settings.groq_api_key or "").strip()
+    gemini_key = (os.environ.get("GEMINI_API_KEY") or settings.gemini_api_key or "").strip()
+    openai_key = (os.environ.get("OPENAI_API_KEY") or settings.openai_api_key or "").strip()
 
-    # 1. Groq GPT-OSS Engine (openai/gpt-oss-20b)
+    # 1. Groq GPT-OSS Engine
     if groq_key:
-        try:
-            prompt_content = f"{SYSTEM_PROMPT_TEMPLATE.format(farmer_context_json=json.dumps(context, indent=2), language_name=language_name)}\n\nUser Question: {user_query}"
-            headers = {
-                "Authorization": f"Bearer {groq_key}",
-                "Content-Type": "application/json"
-            }
-            messages = [
-                {"role": "system", "content": SYSTEM_PROMPT_TEMPLATE.format(farmer_context_json=json.dumps(context, indent=2), language_name=language_name)},
-                {"role": "user", "content": user_query}
-            ]
-            payload = {
-                "model": "openai/gpt-oss-20b",
-                "messages": messages,
-                "max_tokens": 250,
-                "temperature": 0.2
-            }
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                res = await client.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    text = data["choices"][0]["message"]["content"].strip()
-                    _, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
-                    return ChatResponse(reply=text, provider_name="Groq GPT-OSS (openai/gpt-oss-20b)", action=action, suggestions=suggestions)
-        except Exception as e:
-            print(f"[ASSISTANT GROQ ERROR] {e}")
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT_TEMPLATE.format(farmer_context_json=json.dumps(context, indent=2), language_name=language_name)},
+            {"role": "user", "content": user_query}
+        ]
+        res_pair = await _call_groq_gpt_oss(groq_key, messages, max_tokens=550, temperature=0.2)
+        if res_pair:
+            text, prov_label = res_pair
+            _, action, suggestions = generate_intelligent_fallback_response(user_query, lang, context)
+            return ChatResponse(reply=text, provider_name=prov_label, action=action, suggestions=suggestions)
 
     if gemini_key:
         try:
@@ -374,58 +402,41 @@ async def api_verify_agent(req: VerificationRequest):
         else:
             image_verdict_note = "Uploaded farm document/photo inspected. Foliar health and soil nutrient parameters align with the recommended crop profile."
 
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    openai_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    from app.config import settings
+    groq_key = (os.environ.get("GROQ_API_KEY") or settings.groq_api_key or "").strip()
+    gemini_key = (os.environ.get("GEMINI_API_KEY") or settings.gemini_api_key or "").strip()
+    openai_key = (os.environ.get("OPENAI_API_KEY") or settings.openai_api_key or "").strip()
 
-    # 1. Groq GPT-OSS Module (openai/gpt-oss-20b)
+    # 1. Groq GPT-OSS Module
     if groq_key:
-        try:
-            sys_prompt = f"""You are Krishi Mitra, the Step 7 AI Crop and Market Verification Agent for the Farmer Decision Dashboard.
+        sys_prompt = f"""You are Krishi Mitra, the Step 7 AI Crop and Market Verification Agent for the Farmer Decision Dashboard.
 Your job is to verify whether recommended crop '{top_name}' is viable, examine whether current market price (₹{cur_p:.0f}/qtl) vs 1-month-ago price (₹{prev_p:.0f}/qtl) is profitable, and verify any uploaded field data.
 Answer in {'Kannada' if is_kn else 'English'}. Keep your answer concise (under 90 words), conversational, encouraging, and technically rigorous."""
-            
-            headers = {
-                "Authorization": f"Bearer {groq_key}",
-                "Content-Type": "application/json"
-            }
-            prompt_user = f"{user_msg}. {image_verdict_note}" if image_verdict_note else user_msg
-            messages = [
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": prompt_user}
-            ]
-            payload = {
-                "model": "openai/gpt-oss-20b",
-                "messages": messages,
-                "max_tokens": 250,
-                "temperature": 0.2
-            }
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                res = await client.post("https://api.groq.com/openai/v1/chat/completions", headers=headers, json=payload)
-                if res.status_code == 200:
-                    data = res.json()
-                    llm_text = data["choices"][0]["message"]["content"].strip()
-                    return VerificationResponse(
-                        verdict="VERIFIED_OPTIMAL",
-                        status="CONFIRMED_VIABLE",
-                        confidence=98.5,
-                        reply=llm_text,
-                        is_connected=True,
-                        connection_status="LIVE_GROQ_GPT_OSS",
-                        model_name="Groq GPT-OSS (openai/gpt-oss-20b)",
-                        price_validation={
-                            "crop": top_name,
-                            "current_price": cur_p,
-                            "price_1m_ago": prev_p,
-                            "diff": p_diff,
-                            "change_pct": p_pct
-                        },
-                        suggestions=["Confirm fertilizer schedule", "Check harvesting date", "Download advisory PDF"]
-                    )
-                else:
-                    print(f"[VERIFY AGENT GROQ ERROR] HTTP {res.status_code}: {res.text}")
-        except Exception as e:
-            print(f"[VERIFY AGENT GROQ ERROR] {e}")
+        prompt_user = f"{user_msg}. {image_verdict_note}" if image_verdict_note else user_msg
+        messages = [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": prompt_user}
+        ]
+        res_pair = await _call_groq_gpt_oss(groq_key, messages, max_tokens=550, temperature=0.2)
+        if res_pair:
+            llm_text, prov_label = res_pair
+            return VerificationResponse(
+                verdict="VERIFIED_OPTIMAL",
+                status="CONFIRMED_VIABLE",
+                confidence=98.5,
+                reply=llm_text,
+                is_connected=True,
+                connection_status="LIVE_GROQ_GPT_OSS",
+                model_name=prov_label,
+                price_validation={
+                    "crop": top_name,
+                    "current_price": cur_p,
+                    "price_1m_ago": prev_p,
+                    "diff": p_diff,
+                    "change_pct": p_pct
+                },
+                suggestions=["Confirm fertilizer schedule", "Check harvesting date", "Download advisory PDF"]
+            )
 
     # If Gemini or OpenAI is configured, invoke LLM API for verification
     if gemini_key:
