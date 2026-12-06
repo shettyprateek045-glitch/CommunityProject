@@ -20,6 +20,26 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
+const AET_SUN_DIRECTION = new THREE.Vector3(6.5, 2.2, 4.2).normalize();
+
+function createCosmicNebulaTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export const TILE_PROVIDER_CONFIG = {
   /** Zero-key default high-res satellite tiles (Esri World Imagery) */
   satelliteTemplate:
@@ -268,8 +288,12 @@ export class LocationDiveEngine {
   private globeScene: THREE.Scene;
   private globeCamera: THREE.PerspectiveCamera;
   private earthGroup: THREE.Group;
-  private cloudMesh!: THREE.Mesh;
+  private cloudMesh?: THREE.Mesh;
   private atmosMat!: THREE.ShaderMaterial;
+  private starShaderMat?: THREE.ShaderMaterial;
+  private farStarGroup?: THREE.Group;
+  private nearStarGroup?: THREE.Group;
+  private envTex?: THREE.Texture;
   private beaconRing!: THREE.Mesh;
   private beaconGroup!: THREE.Group;
   private globeDragging = false;
@@ -403,9 +427,9 @@ export class LocationDiveEngine {
     overlayPass.clear = false;
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2))),
-      0.52,
-      0.48,
-      0.78
+      0.24,
+      0.42,
+      0.88
     );
     this.composer.addPass(this.basePass);
     this.composer.addPass(overlayPass);
@@ -433,59 +457,218 @@ export class LocationDiveEngine {
 
   private buildGlobeScene(lat: number, lon: number): void {
     const loader = new THREE.TextureLoader();
-    const ambient = new THREE.AmbientLight('#e2e8f0', 0.95);
-    const sun = new THREE.DirectionalLight('#fffbeb', 1.85);
-    sun.position.set(6, 2.5, 4.5);
-    this.globeScene.add(ambient, sun);
 
-    // Space Starfield
-    const starCount = 700;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const r = 18 + Math.random() * 25;
-      const a = Math.random() * Math.PI * 2;
-      const b = Math.acos(2 * Math.random() - 1);
-      starPos[i * 3] = r * Math.sin(b) * Math.cos(a);
-      starPos[i * 3 + 1] = r * Math.cos(b);
-      starPos[i * 3 + 2] = r * Math.sin(b) * Math.sin(a);
+    // Natural space sunlight without studio RoomEnvironment white glare
+    const ambient = new THREE.AmbientLight('#9fb4d9', 0.36);
+    const sun = new THREE.DirectionalLight('#fff8eb', 1.75);
+    sun.position.set(6.5, 2.2, 4.2);
+    const rim = new THREE.DirectionalLight('#38bdf8', 0.22);
+    rim.position.set(-5.0, -1.5, -4.0);
+    this.globeScene.add(ambient, sun, rim);
+
+    // AET Multi-layered Deep Space Twinkling Starfield + Spiral Galaxy + Burgundy/Violet Nebula
+    const createStarLayer = (count: number, minR: number, maxR: number, minSize: number, maxSize: number) => {
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const sizes = new Float32Array(count);
+      const phases = new Float32Array(count);
+      const palette = [
+        new THREE.Color('#cfe5ff'),
+        new THREE.Color('#f8fafc'),
+        new THREE.Color('#fff1d6'),
+        new THREE.Color('#ffd6a5'),
+        new THREE.Color('#f5d0fe'),
+      ];
+      for (let i = 0; i < count; i++) {
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * Math.PI * 2;
+        const rawCosPhi = 2 * v - 1;
+        const galacticBias = i % 3 === 0 ? rawCosPhi * 0.35 : rawCosPhi;
+        const phi = Math.acos(THREE.MathUtils.clamp(galacticBias, -1, 1));
+        const r = minR + Math.random() * (maxR - minR);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const c = palette[i % palette.length];
+        const brightness = 0.52 + Math.random() * 0.48;
+        colors[i * 3] = c.r * brightness;
+        colors[i * 3 + 1] = c.g * brightness;
+        colors[i * 3 + 2] = c.b * brightness;
+        sizes[i] = minSize + Math.pow(Math.random(), 2.4) * (maxSize - minSize);
+        phases[i] = Math.random() * Math.PI * 2;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+      geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+      geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+      return geo;
+    };
+
+    this.starShaderMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        attribute float aSize;
+        attribute float aPhase;
+        attribute vec3 aColor;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vColor = aColor;
+          vTwinkle = 0.72 + 0.28 * sin(uTime * 1.15 + aPhase);
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * uPixelRatio * (26.0 / -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vec2 cxy = 2.0 * gl_PointCoord - 1.0;
+          float r2 = dot(cxy, cxy);
+          if (r2 > 1.0) discard;
+          float alpha = exp(-r2 * 5.8) * vTwinkle;
+          gl_FragColor = vec4(vColor, alpha);
+        }
+      `,
+    });
+
+    const farStars = createStarLayer(3200, 38, 72, 1.3, 3.2);
+    const midStars = createStarLayer(1100, 22, 38, 1.8, 4.4);
+    const galaxyCluster = createStarLayer(360, 42, 54, 1.1, 2.4);
+
+    // Subtle burgundy/violet cosmic nebula wisps
+    const nebTex = createCosmicNebulaTexture();
+    const nebCount = 42;
+    const nebPos = new Float32Array(nebCount * 3);
+    const nebCol = new Float32Array(nebCount * 3);
+    const nebPalette = [
+      new THREE.Color('#6b1031'),
+      new THREE.Color('#4c1d95'),
+      new THREE.Color('#831843'),
+      new THREE.Color('#1e1b4b'),
+    ];
+    for (let i = 0; i < nebCount; i++) {
+      const t = (i / nebCount) * Math.PI * 2;
+      const bandTilt = Math.sin(t * 2.0) * 8.5;
+      const radius = 34 + (i % 7) * 2.8;
+      nebPos[i * 3] = Math.cos(t) * radius;
+      nebPos[i * 3 + 1] = bandTilt + ((i % 5) - 2) * 3.2;
+      nebPos[i * 3 + 2] = Math.sin(t) * radius - 10;
+      const nc = nebPalette[i % nebPalette.length];
+      nebCol[i * 3] = nc.r;
+      nebCol[i * 3 + 1] = nc.g;
+      nebCol[i * 3 + 2] = nc.b;
     }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    const starMat = new THREE.PointsMaterial({ color: '#e2e8f0', size: 0.085, transparent: true, opacity: 0.78 });
-    this.globeScene.add(new THREE.Points(starGeo, starMat));
+    const nebGeo = new THREE.BufferGeometry();
+    nebGeo.setAttribute('position', new THREE.BufferAttribute(nebPos, 3));
+    nebGeo.setAttribute('color', new THREE.BufferAttribute(nebCol, 3));
+    const nebMat = new THREE.PointsMaterial({
+      map: nebTex,
+      size: 24,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
 
-    // Earth Surface with day texture + bump relief
+    this.farStarGroup = new THREE.Group();
+    this.farStarGroup.rotation.set(0.28, 0.4, -0.35);
+    this.farStarGroup.add(new THREE.Points(farStars, this.starShaderMat));
+    this.farStarGroup.add(new THREE.Points(nebGeo, nebMat));
+    const galaxyGroup = new THREE.Group();
+    galaxyGroup.position.set(-12, 7.5, -26);
+    galaxyGroup.rotation.set(0.9, 0.3, 0.4);
+    galaxyGroup.scale.set(0.45, 0.18, 0.45);
+    galaxyGroup.add(new THREE.Points(galaxyCluster, this.starShaderMat));
+    this.farStarGroup.add(galaxyGroup);
+
+    this.nearStarGroup = new THREE.Group();
+    this.nearStarGroup.add(new THREE.Points(midStars, this.starShaderMat));
+    this.globeScene.add(this.farStarGroup, this.nearStarGroup);
+
+    // Real Earth Surface (Natural Matte Continents & Oceans + Night Terminator City Lights)
     const dayTex = loader.load('/static/img/earth_day.jpg');
     dayTex.colorSpace = THREE.SRGBColorSpace;
+    const nightTex = loader.load('/static/img/earth_lights.png');
+    nightTex.colorSpace = THREE.SRGBColorSpace;
     const earthGeo = new THREE.SphereGeometry(1, 72, 72);
     const earthMat = new THREE.MeshStandardMaterial({
       map: dayTex,
       bumpMap: dayTex,
       bumpScale: 0.018,
-      roughness: 0.72,
-      metalness: 0.08,
+      emissive: new THREE.Color('#ffbe6b'),
+      emissiveMap: nightTex,
+      emissiveIntensity: 1.15,
+      roughness: 0.86,
+      metalness: 0.02,
     });
+    earthMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSunDir = { value: AET_SUN_DIRECTION };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vEarthWorldNormal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEarthWorldNormal = normalize(mat3(modelMatrix) * normal);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nvarying vec3 vEarthWorldNormal;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           float earthSunDot = dot(normalize(vEarthWorldNormal), normalize(uSunDir));
+           float earthNightMask = smoothstep(0.14, -0.22, earthSunDot);
+           totalEmissiveRadiance *= earthNightMask;`
+        );
+    };
     this.earthGroup.add(new THREE.Mesh(earthGeo, earthMat));
 
-    // Cloud Shell
-    const cloudTex = loader.load('/static/img/earth_clouds.jpg');
-    const cloudGeo = new THREE.SphereGeometry(1.018, 64, 64);
-    const cloudMat = new THREE.MeshStandardMaterial({
-      map: cloudTex,
-      alphaMap: cloudTex,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-    });
-    this.cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
-    this.earthGroup.add(this.cloudMesh);
+    // Cloud shell & front-face translucent haze removed for crystal-clear real Earth surface
 
-    // Rayleigh Atmosphere Halo Shader
-    const atmosGeo = new THREE.SphereGeometry(1.065, 64, 64);
+    // Clean Limb-Only Atmospheric Blue Halo (BackSide only, never covers Earth face)
+    const atmosGeo = new THREE.SphereGeometry(1.06, 64, 64);
     this.atmosMat = new THREE.ShaderMaterial({
-      vertexShader: ATMOS_VERT,
-      fragmentShader: ATMOS_FRAG,
-      uniforms: { uIntensity: { value: 0.95 } },
+      uniforms: {
+        uSunDir: { value: AET_SUN_DIRECTION },
+        uIntensity: { value: 0.95 },
+      },
+      vertexShader: `
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormalView = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uIntensity;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        varying vec3 vWorldNormal;
+        void main() {
+          float intensity = pow(0.66 - dot(vNormalView, -vViewDir), 4.0);
+          float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float dayFactor = smoothstep(-0.4, 0.6, sunDot);
+          vec3 outerBlue = vec3(0.32, 0.66, 1.0);
+          vec3 outerViolet = vec3(0.45, 0.22, 0.58);
+          vec3 col = mix(outerViolet, outerBlue, 0.45 + dayFactor * 0.55);
+          gl_FragColor = vec4(col, clamp(intensity * (0.28 + dayFactor * 0.58) * uIntensity, 0.0, 0.72));
+        }
+      `,
       transparent: true,
       blending: THREE.AdditiveBlending,
       side: THREE.BackSide,
@@ -501,7 +684,7 @@ export class LocationDiveEngine {
     );
     this.beaconRing = new THREE.Mesh(
       new THREE.RingGeometry(0.024, 0.036, 28),
-      new THREE.MeshBasicMaterial({ color: '#22c55e', transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#22c55e', transparent: true, opacity: 0.85, side: THREE.DoubleSide })
     );
     this.beaconGroup.add(core, this.beaconRing);
     this.earthGroup.add(this.beaconGroup);
@@ -727,7 +910,7 @@ export class LocationDiveEngine {
           );
           this.globeCamera.position.set(0, 0.06 * (1 - camState.slerpP), camState.z);
           this.atmosMat.uniforms.uIntensity.value = camState.atmos;
-          this.cloudMesh.scale.setScalar(camState.cloudScale);
+          if (this.cloudMesh) this.cloudMesh.scale.setScalar(camState.cloudScale);
         } else {
           if (!this.isTerrainActive) {
             this.activateTerrainView();
@@ -765,7 +948,7 @@ export class LocationDiveEngine {
         this.deactivateTerrainView();
         this.globeCamera.position.set(0, 0.06, 3.25);
         this.atmosMat.uniforms.uIntensity.value = 0.95;
-        this.cloudMesh.scale.setScalar(1.0);
+        if (this.cloudMesh) this.cloudMesh.scale.setScalar(1.0);
         this.callbacks.onReturnedToGlobe?.();
       },
     });
@@ -838,7 +1021,7 @@ export class LocationDiveEngine {
     this.deactivateTerrainView();
     this.globeCamera.position.set(0, 0.06, 3.25);
     this.atmosMat.uniforms.uIntensity.value = 0.95;
-    this.cloudMesh.scale.setScalar(1);
+    if (this.cloudMesh) this.cloudMesh.scale.setScalar(1);
   }
 
   private bindInteractionListeners(): void {
@@ -912,10 +1095,17 @@ export class LocationDiveEngine {
       this.overlayUniforms.uClockTime.value = time;
 
       if (!this.isTerrainActive) {
+        if (this.starShaderMat) {
+          this.starShaderMat.uniforms.uTime.value = time;
+        }
+        if (!this.reducedMotion) {
+          if (this.farStarGroup) this.farStarGroup.rotation.y -= 0.00006;
+          if (this.nearStarGroup) this.nearStarGroup.rotation.y -= 0.00014;
+        }
         if (!this.globeDragging && !this.isPlaying && !this.fastMode && !this.reducedMotion) {
           this.earthGroup.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), 0.0015);
         }
-        this.cloudMesh.rotation.y += 0.0005;
+        if (this.cloudMesh) this.cloudMesh.rotation.y += 0.0005;
         if (this.beaconRing) {
           const s = 1 + (Math.sin(time * 5.2) * 0.5 + 0.5) * 0.5;
           this.beaconRing.scale.set(s, s, 1);
@@ -941,6 +1131,7 @@ export class LocationDiveEngine {
     this.masterTl?.kill();
     (this as unknown as { _cleanupEvents?: () => void })._cleanupEvents?.();
     this.terrainControls.dispose();
+    this.envTex?.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     if (this.renderer.domElement.parentNode === this.container) {

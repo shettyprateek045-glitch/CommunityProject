@@ -478,7 +478,13 @@ export const farmStore = createAgroProfitStore(farmContext);
       cache_live: "Live API",
       cache_offline: "Cached 30-day Median — Offline Ready",
       print_advisory: "Print / Save PDF Advisory",
-      whatsapp_advisory: "WhatsApp Summary"
+      whatsapp_advisory: "WhatsApp Summary",
+      hero_title_prefix: "Smarter Crop Choices for",
+      hero_title_highlight: "Every Farmer",
+      hero_subtitle: "Machine Learning analyzes farm inputs — geographic location, microclimate, soil texture, land acreage, irrigation source, and capital budget — to recommend the most profitable crop rotation.",
+      orbital_telemetry: "Orbital Telemetry",
+      load_sample_plot: "Load Sample Plot",
+      geo_precision_badge: "✨ 3D Geo-Precision Engine"
     });
   }
   if (I18N.kn) {
@@ -502,7 +508,13 @@ export const farmStore = createAgroProfitStore(farmContext);
       whatsapp_advisory: "ವಾಟ್ಸಾಪ್ ಸಾರಾಂಶ",
       label_detected_soil: "ಗುರುತಿಸಿದ ಮಣ್ಣಿನ ವಿಧ",
       heading_sowing_window: "ಬಿತ್ತನೆ ಸಮಯ ಸಲಹೆ",
-      heading_irrigation_schedule: "7 ದಿನಗಳ ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ"
+      heading_irrigation_schedule: "7 ದಿನಗಳ ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ",
+      hero_title_prefix: "ಪ್ರತಿ ರೈತರಿಗೆ ಚುರುಕಾದ",
+      hero_title_highlight: "ಬೆಳೆ ಆಯ್ಕೆಗಳು",
+      hero_subtitle: "ಯಂತ್ರ ಕಲಿಕೆ (Machine Learning) ನಿಮ್ಮ ಜಮೀನಿನ ಸ್ಥಳ, ಸೂಕ್ಷ್ಮ ಹವಾಮಾನ, ಮಣ್ಣಿನ ವಿಧ, ವಿಸ್ತೀರ್ಣ, ನೀರಾವರಿ ಮೂಲ ಮತ್ತು ಬಂಡವಾಳ ಬಜೆಟ್ ಅನ್ನು ವಿಶ್ಲೇಷಿಸಿ ಅತ್ಯಂತ ಲಾಭದಾಯಕ ಬೆಳೆ ಸರದಿಯನ್ನು ಶಿಫಾರಸು ಮಾಡುತ್ತದೆ.",
+      orbital_telemetry: "ಉಪಗ್ರಹ ಟೆಲಿಮೆಟ್ರಿ",
+      load_sample_plot: "ಮಾದರಿ ಜಮೀನು ಲೋಡ್ ಮಾಡಿ",
+      geo_precision_badge: "✨ 3D ಭೂ-ನಿಖರತಾ ಎಂಜಿನ್"
     });
   }
   if (I18N.hi) {
@@ -526,7 +538,13 @@ export const farmStore = createAgroProfitStore(farmContext);
       whatsapp_advisory: "व्हाट्सएप सारांश",
       label_detected_soil: "पहचानी गई मिट्टी का प्रकार",
       heading_sowing_window: "बुवाई समय सलाह",
-      heading_irrigation_schedule: "7-दिवसीय स्मार्ट सिंचाई अनुसूची"
+      heading_irrigation_schedule: "7-दिवसीय स्मार्ट सिंचाई अनुसूची",
+      hero_title_prefix: "हर किसान के लिए स्मार्ट",
+      hero_title_highlight: "फसल चुनाव",
+      hero_subtitle: "मशीन लर्निंग खेत के इनपुट — भौगोलिक स्थान, सूक्ष्म जलवायु, मिट्टी की बनावट, भूमि क्षेत्रफल, सिंचाई स्रोत और पूंजी बजट — का विश्लेषण कर सबसे लाभदायक फसल चक्र की सिफारिश करती है।",
+      orbital_telemetry: "ऑर्बिटल टेलीमेट्री",
+      load_sample_plot: "नमूना प्लॉट लोड करें",
+      geo_precision_badge: "✨ 3D भू-सटीकता इंजन"
     });
   }
 })();
@@ -539,7 +557,14 @@ export function syncGlobalFarmState(patch = {}, opts = {}) {
   updateFarmTelemetryStrip();
 }
 
-let currentLang = 'en';
+let currentLang = (function () {
+  try {
+    const saved = localStorage.getItem('agroprofit_lang');
+    return (saved === 'kn' || saved === 'hi' || saved === 'en') ? saved : 'en';
+  } catch (_) {
+    return 'en';
+  }
+})();
 let currentStep = 1;
 let currentUser = null;
 
@@ -574,11 +599,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=69.0";
+    link.href = "/static/results3d/results3d-widget.css?v=73.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=69.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=73.0");
   }
   return await _agro3dModulePromise;
 }
@@ -1891,8 +1916,10 @@ function updateDashboardAlerts() {
 // 6. DOM Shell & Navigation Header
 // ============================================================================
 export function renderDashboardShell(container, lang) {
-  currentLang = lang;
-  const t = I18N[lang] || I18N['en'];
+  currentLang = (lang === 'kn' || lang === 'hi' || lang === 'en') ? lang : 'en';
+  try { localStorage.setItem('agroprofit_lang', currentLang); } catch (_) {}
+  if (typeof farmContext === 'object' && farmContext) farmContext.language = currentLang;
+  const t = I18N[currentLang] || I18N['en'];
 
   container.innerHTML = `
     <!-- Top Navigation Bar (Refreshing Light Green Theme) -->
@@ -2689,7 +2716,7 @@ export function renderDashboardShell(container, lang) {
   `;
 
   bindShellListeners();
-  renderCurrentStepView();
+  navigateToStep(currentStep);
 }
 
 // ============================================================================
@@ -2714,25 +2741,19 @@ function renderLocationStepView(container) {
         <div class="max-w-2xl space-y-2">
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-xs">
             <i class="fa-solid fa-satellite-dish text-emerald-600 animate-pulse"></i>
-            <span>Orbital Telemetry</span>
+            <span>${t.orbital_telemetry || 'Orbital Telemetry'}</span>
             <span class="text-slate-300">·</span>
             <span class="font-mono text-slate-900 font-bold" id="header-loc-coords">${farmContext.lat.toFixed(2)}°N, ${farmContext.lon.toFixed(2)}°E</span>
           </div>
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            Smarter Crop Choices for <span class="font-editorial text-emerald-700 text-3xl sm:text-4xl lg:text-5xl">Every Farmer</span>
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-            Machine Learning analyzes farm inputs — geographic location, microclimate, soil texture, land acreage, irrigation source, and capital budget — to recommend the most profitable crop rotation.
-          </p>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
           <button type="button" id="btn-load-sample-farm" class="px-3.5 py-2 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-300 text-[#064e3b] text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer transition">
             <i class="fa-solid fa-wand-magic-sparkles text-emerald-700"></i>
-            <span>Load Sample Plot</span>
+            <span>${t.load_sample_plot || 'Load Sample Plot'}</span>
           </button>
           <span class="leaf-pill px-3.5 py-2 rounded-full text-xs shadow-xs">
-            ✨ 3D Geo-Precision Engine
+            ${t.geo_precision_badge || '✨ 3D Geo-Precision Engine'}
           </span>
         </div>
       </div>
