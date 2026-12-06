@@ -1657,7 +1657,8 @@ async function fetchMandiTrends() {
     const fetchPromise = (async () => {
       try {
         const res = await fetch(`/api/prices/mandi-trends?lat=${latNum}&lon=${lonNum}&target_price=${target}`);
-        if (res.ok) {
+        const ct = (res.headers.get("content-type") || "").toLowerCase();
+        if (res.ok && ct.includes("application/json")) {
           mandiTrendsData = await res.json();
           mandiCache.set(cacheKey, { data: mandiTrendsData, time: Date.now() });
           saveToSessionCache(`fdd_mandi_v2_${cacheKey}`, mandiTrendsData);

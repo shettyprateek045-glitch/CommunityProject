@@ -22,6 +22,27 @@
           var seg = p.split('/').filter(Boolean).pop() || 'demo';
           window.location.replace('/share.html' + (q ? q + '&' : '?') + 'token=' + encodeURIComponent(seg));
         }
+        var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (!isLocal) {
+          document.addEventListener('click', function (ev) {
+            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+            if (!a) return;
+            var href = a.getAttribute('href') || '';
+            var staticMap = {
+              '/login': '/login.html',
+              '/dashboard': '/dashboard.html',
+              '/model-card': '/model-card.html',
+              '/test-cases': '/test-cases.html',
+              '/logout': '/logout.html'
+            };
+            var parts = href.split('?');
+            var clean = parts[0].replace(/\/$/, '') || '/';
+            if (staticMap[clean]) {
+              ev.preventDefault();
+              window.location.assign(staticMap[clean] + (parts[1] ? '?' + parts[1] : ''));
+            }
+          }, true);
+        }
       })();
     </script>
 
