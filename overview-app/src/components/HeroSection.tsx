@@ -45,9 +45,18 @@ export const HeroSection: React.FC = () => {
   }, []);
 
   return (
-    <section id="overview" className="h-screen w-full overflow-hidden bg-[#030a14] relative flex flex-col justify-between">
+    <section id="overview" className="h-screen w-full overflow-hidden bg-night-950 relative flex flex-col justify-between">
       {/* IntroLight Full-Screen WebGL Shader + Half-Res UnrealBloomPass Behind Content */}
       <IntroLight ref={introRef} onSettledStaggerTrigger={handleSettledStagger} />
+
+      {/* Visible Lime-Green Ambient Radial Backdrop */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 44%, rgba(163, 230, 53, 0.22) 0%, rgba(22, 101, 52, 0.16) 38%, rgba(5, 9, 10, 0.0) 75%)',
+        }}
+      />
 
       {/* Background drone video softly blended below/after hero settle */}
       <div
@@ -66,7 +75,7 @@ export const HeroSection: React.FC = () => {
         className="absolute inset-0 z-[2] pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 48%, rgba(3, 10, 20, 0.72) 0%, rgba(3, 10, 20, 0.42) 45%, rgba(0, 0, 0, 0.78) 100%)',
+            'radial-gradient(circle at 50% 48%, rgba(5, 9, 10, 0.48) 0%, rgba(5, 9, 10, 0.24) 48%, rgba(5, 9, 10, 0.72) 100%)',
         }}
       />
 
@@ -112,7 +121,7 @@ export const HeroSection: React.FC = () => {
 
           <a
             href="/login"
-            className="ml-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-black text-xs lg:text-sm font-semibold hover:bg-neutral-200 transition-colors shadow-xs whitespace-nowrap"
+            className="ml-1 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-lime-400 text-night-950 text-xs lg:text-sm font-semibold hover:bg-lime-400/90 transition-colors shadow-xs whitespace-nowrap"
           >
             <span>Login / Get Started</span>
             <ArrowUpRight size={14} strokeWidth={2} />
@@ -171,13 +180,13 @@ export const HeroSection: React.FC = () => {
         >
           <a
             href="/login"
-            className="liquid-glass-strong rounded-full px-5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-white hover:text-leaf transition-colors group whitespace-nowrap"
+            className="rounded-full px-5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-semibold bg-lime-400 text-night-950 hover:bg-lime-400/90 transition-colors group whitespace-nowrap shadow-lg"
           >
             <span>Analyze My Farm</span>
             <ArrowUpRight
               size={15}
-              strokeWidth={1.5}
-              className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-leaf"
+              strokeWidth={2}
+              className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-night-950"
             />
           </a>
 

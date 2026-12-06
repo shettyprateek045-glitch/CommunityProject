@@ -30,14 +30,14 @@ export const INTRO_LIGHT_CONFIG = {
   shape: 'disc' as IntroShapeType,
   /** Multiplier for 6.0s timeline pacing (1.0 = exact 6s, 0.7 = faster) */
   durationScale: 1.0,
-  /** Background deep navy color */
-  bgHex: '#030a14',
+  /** Background night-950 color */
+  bgHex: '#05090A',
   /** Core highlight color */
   coreColor: '#ffffff',
-  /** Bloom glow color during circular & swirling phases */
-  glowColor: '#26a0ff',
-  /** Silver metallic multiplier tint [R, G, B] */
-  silverTint: [0.93, 0.95, 1.0] as [number, number, number],
+  /** Bloom glow color during circular & swirling phases (lime-400) */
+  glowColor: '#A3E635',
+  /** Green-silver metallic multiplier tint [R, G, B] */
+  silverTint: [0.78, 0.98, 0.42] as [number, number, number],
   /** Ring cadence count (emitted every 0.3s in 0.0-2.2s window) */
   ringCount: 7,
   /** Spiral arms count (8 desktop, reduced to 5 on <=768px mobile) */

@@ -574,11 +574,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=63.0";
+    link.href = "/static/results3d/results3d-widget.css?v=69.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=63.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=69.0");
   }
   return await _agro3dModulePromise;
 }
@@ -1964,20 +1964,28 @@ export function renderDashboardShell(container, lang) {
       </div>
     </header>
 
-    <!-- Compact Step Indicator Banner (Replacing Bulky Row Stepper) -->
-    <div class="bg-white border-b-2 border-emerald-300 py-2.5 px-4 shadow-xs sticky top-16 z-30">
-      <div class="max-w-7xl mx-auto flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="px-3 py-1 rounded-full bg-emerald-700 text-white font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 7</span>
-          <span class="font-editorial text-base sm:text-xl text-[#064e3b] truncate" id="step-name-indicator">${t.step_loc}</span>
+    <!-- Compact Step Indicator Banner with Progress Bar & Step Pills -->
+    <div id="stepper-bar-container" class="bg-white border-b py-2.5 px-4 shadow-xs sticky top-16 z-30">
+      <div class="max-w-7xl mx-auto flex flex-col gap-2">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-3 py-1 rounded-full font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 7</span>
+            <span class="font-editorial text-base sm:text-xl truncate" id="step-name-indicator">${t.step_loc}</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1.5" id="step-pills-row">
+            ${[1,2,3,4,5,6,7].map(s => `<button type="button" data-step="${s}" class="step-btn step-pill-dot w-6 h-6 text-[11px] font-bold flex items-center justify-center cursor-pointer transition ${s === 1 ? 'step-pill-active' : 'step-pill-upcoming'}" title="Step ${s}">${s}</button>`).join('')}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="btn-top-prev" class="px-3.5 py-1.5 font-bold text-xs cursor-pointer transition">
+              ⬅️ Prev
+            </button>
+            <button type="button" id="btn-top-next" class="px-4 py-1.5 font-black text-xs cursor-pointer shadow-xs transition">
+              Next ➡️
+            </button>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="btn-top-prev" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-300 cursor-pointer transition">
-            ⬅️ Prev
-          </button>
-          <button type="button" id="btn-top-next" class="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs cursor-pointer shadow-xs transition">
-            Next ➡️
-          </button>
+        <div id="step-progress-track" class="w-full h-1.5">
+          <div id="step-progress-fill" class="h-full" style="width: 14%"></div>
         </div>
       </div>
     </div>
@@ -3764,8 +3772,8 @@ async function renderWeatherStepView(container) {
     : "bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white shadow-md";
   const weatherIcon = isDay === 1 ? (cur.icon || "☀️") : "🌙";
   const dayNightBadge = isDay === 1
-    ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold border border-white/30 shadow-xs">☀️ Daytime (ಹಗಲು)</span>`
-    : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold border border-white/30 shadow-xs">🌙 Nighttime (ರಾತ್ರಿ)</span>`;
+    ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F7F5EC] text-[#12261A] text-xs font-bold border border-[#D6E4CF] shadow-xs">☀️ Daytime (ಹಗಲು)</span>`
+    : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F7F5EC] text-[#12261A] text-xs font-bold border border-[#D6E4CF] shadow-xs">🌙 Nighttime (ರಾತ್ರಿ)</span>`;
 
   const lastUpdated = cur.last_updated || new Date().toLocaleTimeString();
 
@@ -3789,7 +3797,7 @@ async function renderWeatherStepView(container) {
     <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6 text-slate-900">
       
       <!-- Current Weather Hero Card -->
-      <div class="${heroGradient} rounded-3xl p-6 sm:p-8 text-white space-y-5 shadow-md transition-all duration-700">
+      <div id="weather-hero-card" class="bg-white border border-[#D6E4CF] rounded-3xl p-6 sm:p-8 text-[#12261A] space-y-5 shadow-sm transition-all duration-700">
         <div class="flex items-center justify-between flex-wrap gap-4">
           <div class="flex items-center space-x-4">
             <span class="text-5xl">${weatherIcon}</span>
@@ -8593,6 +8601,15 @@ export function navigateToStep(step) {
   const name = document.getElementById("step-name-indicator");
   if (badge) badge.innerText = `STEP ${step} OF 7`;
   if (name && stepTitles[step - 1]) name.innerText = stepTitles[step - 1];
+  const progressFill = document.getElementById("step-progress-fill");
+  if (progressFill) progressFill.style.width = `${Math.round((step / 7) * 100)}%`;
+  document.querySelectorAll(".step-pill-dot").forEach((pill) => {
+    const s = parseInt(pill.getAttribute("data-step") || "0", 10);
+    pill.classList.remove("step-pill-done", "step-pill-active", "step-pill-upcoming");
+    if (s < step) pill.classList.add("step-pill-done");
+    else if (s === step) pill.classList.add("step-pill-active");
+    else pill.classList.add("step-pill-upcoming");
+  });
 
   for (let i = 1; i <= 7; i++) {
     const p = document.getElementById(`panel-step-${i}`);
@@ -8689,8 +8706,8 @@ function bindShellListeners() {
     }
 
     const modalBadges = [
-      ["#modal-leaf-scanner h3", "badge-leaf-tag", tNav.badge_proposed || "Proposed Extension", "bg-amber-100 text-amber-900 border-amber-300"],
-      ["#modal-schemes h3", "badge-schemes-tag", tNav.badge_proposed || "Proposed Extension", "bg-amber-100 text-amber-900 border-amber-300"],
+      ["#modal-leaf-scanner h3", "badge-leaf-tag", tNav.badge_proposed || "Proposed Extension", "scanner-accent-chip px-2.5 py-0.5 text-[10px] font-bold"],
+      ["#modal-schemes h3", "badge-schemes-tag", tNav.badge_proposed || "Proposed Extension", "schemes-accent-chip px-2.5 py-0.5 text-[10px] font-bold"],
       ["#modal-history h3", "badge-history-tag", tNav.badge_proposed || "Proposed Extension", "bg-amber-100 text-amber-900 border-amber-300"],
       ["#modal-expert-sandbox h3", "badge-expert-tag", tNav.badge_core || "Core Engine", "bg-emerald-100 text-emerald-900 border-emerald-300"]
     ];

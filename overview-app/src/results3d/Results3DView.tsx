@@ -58,15 +58,21 @@ class SceneErrorBoundary extends Component<
 }
 
 const DOT_COLOR: Record<'green' | 'yellow' | 'red', string> = {
-  green: 'bg-leaf shadow-[0_0_8px_rgba(163,230,53,0.7)]',
-  yellow: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]',
-  red: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.6)]',
+  green: 'bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.7)]',
+  yellow: 'bg-warn shadow-[0_0_8px_rgba(245,158,11,0.6)]',
+  red: 'bg-danger shadow-[0_0_8px_rgba(220,38,38,0.6)]',
 };
 
 const FIT_BADGE_STYLE: Record<RankedCropResult['fitLabel'], string> = {
-  'Strong fit': 'bg-leaf text-black',
-  'Possible fit': 'bg-amber-300/90 text-black',
-  'Weak fit': 'bg-rose-400/90 text-black',
+  'Strong fit': 'bg-lime-400 text-night-950',
+  'Possible fit': 'bg-warn text-night-950',
+  'Weak fit': 'bg-danger text-white',
+};
+
+const FIT_BAR_STYLE: Record<RankedCropResult['fitLabel'], string> = {
+  'Strong fit': 'bg-lime-400',
+  'Possible fit': 'bg-warn',
+  'Weak fit': 'bg-danger',
 };
 
 export const Results3DView: React.FC<Results3DViewProps> = ({
@@ -271,7 +277,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="results3d-root relative w-full bg-black text-white font-body rounded-3xl overflow-hidden border border-white/15 shadow-2xl min-[901px]:h-[760px]">
+      <div className="results3d-root relative w-full bg-night-900 text-white font-body rounded-3xl overflow-hidden border border-white/20 shadow-2xl min-[901px]:h-[760px]">
         {/* Top Header Overlay */}
         <header className="relative min-[901px]:absolute min-[901px]:top-4 min-[901px]:left-4 min-[901px]:right-4 z-20 flex items-center justify-between flex-wrap gap-3 px-4 py-3 min-[901px]:p-0 bg-black/80 min-[901px]:bg-transparent border-b border-white/10 min-[901px]:border-none">
           <div className="flex items-center gap-2.5">
@@ -389,15 +395,15 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                   type="button"
                   onClick={() => setSelectedCropId(card1.id)}
                   aria-pressed={selectedCropId === card1.id}
-                  className={`w-full max-[900px]:min-w-[260px] max-[900px]:snap-start text-left rounded-2xl p-4 border transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf ${
+                  className={`w-full max-[900px]:min-w-[260px] max-[900px]:snap-start text-left rounded-2xl p-4 border transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-400 ${
                     selectedCropId === card1.id
-                      ? 'bg-white/10 border-leaf/80 shadow-[0_0_24px_rgba(163,230,53,0.18)]'
-                      : 'bg-white/[0.03] border-white/15 hover:border-white/35'
+                      ? 'bg-white/10 border-lime-400 shadow-[0_0_24px_rgba(163,230,53,0.18)]'
+                      : 'bg-white/[0.04] border-white/20 hover:border-white/35'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-semibold text-leaf">#1</span>
+                      <span className="text-xs font-semibold text-lime-400">#1</span>
                       <span className="font-heading italic text-4xl text-white leading-none">{card1.name}</span>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${FIT_BADGE_STYLE[card1.fitLabel]}`}>
@@ -406,7 +412,7 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                   </div>
                   <div className="mt-3 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-leaf transition-all duration-500"
+                      className={`h-full rounded-full transition-all duration-500 ${FIT_BAR_STYLE[card1.fitLabel]}`}
                       style={{ width: `${Math.round(card1.score * 100)}%` }}
                     />
                   </div>
@@ -423,10 +429,10 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                       type="button"
                       onClick={() => setSelectedCropId(crop.id)}
                       aria-pressed={isSel}
-                      className={`w-full max-[900px]:min-w-[215px] max-[900px]:snap-start text-left rounded-xl p-3 border transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf ${
+                      className={`w-full max-[900px]:min-w-[215px] max-[900px]:snap-start text-left rounded-xl p-3 border transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime-400 ${
                         isSel
-                          ? 'bg-white/10 border-leaf/80'
-                          : 'bg-white/[0.02] border-white/15 hover:border-white/35'
+                          ? 'bg-white/10 border-lime-400'
+                          : 'bg-white/[0.04] border-white/20 hover:border-white/35'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -434,11 +440,11 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
                           <span className="text-[11px] font-semibold text-white/60">#{idx + 2}</span>
                           <span className="font-heading italic text-2xl text-white leading-none">{crop.name}</span>
                         </div>
-                        <span className="text-xs font-medium text-white/85">{fitText(crop.fitLabel)}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${FIT_BADGE_STYLE[crop.fitLabel]}`}>{fitText(crop.fitLabel)}</span>
                       </div>
                       <div className="mt-2 h-1 w-full rounded-full bg-white/15 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-leaf/85 transition-all duration-500"
+                          className={`h-full rounded-full transition-all duration-500 ${FIT_BAR_STYLE[crop.fitLabel]}`}
                           style={{ width: `${Math.round(crop.score * 100)}%` }}
                         />
                       </div>

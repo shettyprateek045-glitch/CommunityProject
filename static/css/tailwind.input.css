@@ -1,3 +1,26 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --color-leaf-700: #166534;
+  --color-leaf-900: #14532D;
+  --color-lime-400: #A3E635;
+  --color-cream-50: #F7F5EC;
+  --color-card: #FFFFFF;
+  --color-line: #D6E4CF;
+  --color-ink: #12261A;
+  --color-ink-soft: #55705E;
+  --color-warn: #F59E0B;
+  --color-danger: #DC2626;
+  --color-water: #0284C7;
+  --color-night-950: #05090A;
+  --color-night-900: #07100A;
+  --color-scanner-teal: #0F766E;
+  --color-schemes-gold: #B45309;
+}
+
+body {
+  background-color: var(--color-cream-50);
+  color: var(--color-ink);
+}

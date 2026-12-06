@@ -94,13 +94,13 @@ export const CapabilitiesSection: React.FC = () => {
   ];
 
   return (
-    <section id="features" className="min-h-screen overflow-hidden bg-black relative flex flex-col justify-between">
+    <section id="features" className="min-h-screen overflow-hidden bg-night-950 relative flex flex-col justify-between">
       {/* Background Video with dark overlay */}
       <FadingVideo
         src={['/videos/crops-closeup.mp4', '/static/videos/crops-closeup.mp4']}
         className="absolute inset-0 w-full h-full object-cover z-0"
       />
-      <div className="absolute inset-0 bg-black/60 z-[1] pointer-events-none" />
+      <div className="absolute inset-0 bg-night-950/60 z-[1] pointer-events-none" />
 
       {/* Content */}
       <div className="relative z-10 px-6 sm:px-10 md:px-16 lg:px-20 pt-20 pb-10 flex flex-col justify-between min-h-screen max-w-7xl mx-auto w-full">
@@ -135,7 +135,7 @@ export const CapabilitiesSection: React.FC = () => {
 
           <a
             href="/login"
-            className="inline-flex items-center gap-2 rounded-full px-6 py-3 bg-white text-black font-semibold hover:bg-neutral-200 transition-colors shadow-md group whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-full px-6 py-3 bg-lime-400 text-night-950 font-semibold hover:bg-lime-400/90 transition-colors shadow-md group whitespace-nowrap"
           >
             <span>Start With Your Location</span>
             <ArrowUpRight

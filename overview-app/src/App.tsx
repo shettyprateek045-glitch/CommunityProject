@@ -11,7 +11,7 @@ const CapabilitiesSection = lazy(() =>
 export const App: React.FC = () => {
   return (
     <MotionConfig reducedMotion="user">
-      <main className="bg-black text-white min-h-screen selection:bg-leaf selection:text-black">
+      <main className="bg-night-950 text-white min-h-screen selection:bg-lime-400 selection:text-night-950">
         <HeroSection />
         <Suspense fallback={null}>
           <CapabilitiesSection />

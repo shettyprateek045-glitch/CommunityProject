@@ -23,28 +23,37 @@
           window.location.replace('/share.html' + (q ? q + '&' : '?') + 'token=' + encodeURIComponent(seg));
         }
         var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        if (!isLocal) {
-          document.addEventListener('click', function (ev) {
-            var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-            if (!a) return;
-            var href = a.getAttribute('href') || '';
-            var staticMap = {
-              '/login': '/login.html',
-              '/dashboard': '/dashboard.html',
-              '/model-card': '/model-card.html',
-              '/test-cases': '/test-cases.html',
-              '/logout': '/logout.html'
-            };
-            var parts = href.split('?');
-            var clean = parts[0].replace(/\/$/, '') || '/';
-            if (staticMap[clean]) {
-              ev.preventDefault();
-              window.location.assign(staticMap[clean] + (parts[1] ? '?' + parts[1] : ''));
+        document.addEventListener('click', function (ev) {
+          var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+          if (!a) return;
+          var href = a.getAttribute('href') || '';
+          var staticMap = {
+            '/login': '/login.html',
+            '/dashboard': '/dashboard.html',
+            '/model-card': '/model-card.html',
+            '/test-cases': '/test-cases.html',
+            '/logout': '/logout.html'
+          };
+          var parts = href.split('?');
+          var clean = parts[0].replace(/\/$/, '') || '/';
+          var dest = (!isLocal && staticMap[clean]) ? (staticMap[clean] + (parts[1] ? '?' + parts[1] : '')) : href;
+          if (clean === '/login' || clean === '/login.html') {
+            ev.preventDefault();
+            if (typeof window.playHandsSparkTransition === 'function') {
+              window.playHandsSparkTransition(dest);
+            } else {
+              window.location.assign(dest);
             }
-          }, true);
-        }
+            return;
+          }
+          if (!isLocal && staticMap[clean]) {
+            ev.preventDefault();
+            window.location.assign(dest);
+          }
+        }, true);
       })();
     </script>
+    <script src="/static/js/handsSparkTransition.js?v=1.0" defer></script>
 
     <!-- Google Fonts: Instrument Serif (italic) and Barlow (300, 400, 500, 600) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,12 +62,12 @@
       href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Instrument+Serif:ital@1&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/static/overview/assets/index-DqjDyEVb.js"></script>
+    <script type="module" crossorigin src="/static/overview/assets/index-BDt2rAcj.js"></script>
     <link rel="modulepreload" crossorigin href="/static/overview/assets/vendor-react-Ds7D3P6J.js">
     <link rel="modulepreload" crossorigin href="/static/overview/assets/vendor-gsap-Cv7Rbbxj.js">
     <link rel="modulepreload" crossorigin href="/static/overview/assets/vendor-ui-D7oOKhvR.js">
     <link rel="modulepreload" crossorigin href="/static/overview/assets/vendor-three-Br-36g1P.js">
-    <link rel="stylesheet" crossorigin href="/static/overview/assets/index-BNT9cQyT.css">
+    <link rel="stylesheet" crossorigin href="/static/overview/assets/index-RQx5q5OD.css">
   </head>
   <body class="bg-black text-white font-body selection:bg-leaf selection:text-black">
     <div id="root"></div>
