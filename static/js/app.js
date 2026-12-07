@@ -957,16 +957,22 @@ function setupVoiceInput(targetInputId, micButtonId) {
   if (!micBtn || !targetInput) return;
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) {
-    micBtn.classList.add("hidden");
-    return;
-  }
-
   micBtn.classList.remove("hidden");
-  micBtn.title = I18N[currentLang].voice_mic_title;
+  micBtn.title = (I18N[currentLang] && I18N[currentLang].voice_mic_title) || "Voice Input";
 
   micBtn.onclick = (e) => {
     e.preventDefault();
+    if (!SpeechRecognition) {
+      const msg = currentLang === 'kn'
+        ? "ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು Chrome ಅಥವಾ Edge ಬಳಸಿ."
+        : (currentLang === 'hi'
+          ? "इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। कृपया Chrome या Edge का उपयोग करें।"
+          : "Voice input requires Chrome or Edge Web Speech API.");
+      alert(msg);
+      targetInput.focus();
+      return;
+    }
+
     const recognition = new SpeechRecognition();
     recognition.lang = currentLang === 'kn' ? 'kn-IN' : (currentLang === 'hi' ? 'hi-IN' : 'en-IN');
     recognition.interimResults = false;
@@ -975,21 +981,34 @@ function setupVoiceInput(targetInputId, micButtonId) {
     micBtn.classList.add("text-rose-500", "animate-pulse");
 
     recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      // Extract numbers and decimal points
-      const numericMatches = transcript.match(/[\d.]+/g);
-      if (numericMatches && numericMatches.length > 0) {
-        const val = parseFloat(numericMatches.join(''));
-        if (!isNaN(val)) {
-          targetInput.value = val;
-          targetInput.dispatchEvent(new Event('input', { bubbles: true }));
-          targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+      const transcript = (event.results[0] && event.results[0][0] && event.results[0][0].transcript) || "";
+      if (!transcript) return;
+      if (targetInput.type === "number") {
+        const numericMatches = transcript.match(/[\d.]+/g);
+        if (numericMatches && numericMatches.length > 0) {
+          const val = parseFloat(numericMatches.join(''));
+          if (!isNaN(val)) {
+            targetInput.value = val;
+            targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+          }
         }
+      } else {
+        targetInput.value = transcript.trim();
+        targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+        targetInput.dispatchEvent(new Event('change', { bubbles: true }));
       }
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (err) => {
       micBtn.classList.remove("text-rose-500", "animate-pulse");
+      if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
+        alert(currentLang === 'hi'
+          ? "माइक्रोफ़ोन अनुमति अस्वीकृत है। कृपया ब्राउज़र सेटिंग्स में माइक्रोफ़ोन की अनुमति दें।"
+          : (currentLang === 'kn'
+            ? "ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅನುಮತಿ ನೀಡಿ."
+            : "Microphone permission denied. Please allow microphone access in your browser."));
+      }
     };
 
     recognition.onend = () => {
@@ -7060,13 +7079,13 @@ async function renderStep7MarketVerificationView(container) {
             <span class="text-xs text-slate-500 font-bold">30-Day Price Trajectory</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-            ${currentLang === 'kn' ? '30 ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : '30-Day Market Prices'}
+            ${currentLang === 'kn' ? '30 ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : (currentLang === 'hi' ? '30-दिन के मंडी भाव' : '30-Day Market Prices')}
           </h2>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="btn-refresh-step7-prices" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs border border-slate-300" title="Refresh market data">
             <i class="fa-solid fa-arrows-rotate text-emerald-700"></i>
-            <span>Refresh Prices</span>
+            <span>${currentLang === 'kn' ? 'ಧಾರಣೆ ನವೀಕರಿಸಿ' : (currentLang === 'hi' ? 'भाव रिफ्रेश करें' : 'Refresh Prices')}</span>
           </button>
         </div>
       </div>
@@ -7270,14 +7289,14 @@ export async function renderStep8AIVerificationView(container) {
             <div>
               <div class="flex items-center gap-2 flex-wrap">
                 <h3 class="text-lg sm:text-xl font-black text-slate-900">
-                  ${currentLang === 'kn' ? 'AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನಾ ಸಹಾಯಕ' : 'AI Crop & Market Verification Agent'}
+                  ${currentLang === 'kn' ? 'AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನಾ ಸಹಾಯಕ' : (currentLang === 'hi' ? 'AI फसल और बाज़ार सत्यापन सहायक' : 'AI Crop & Market Verification Agent')}
                 </h3>
                 <span id="step7-llm-status-badge" class="${step7LLMStatus.connected ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5' : 'hidden'}">
                   <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
                   <span>Live Connected: ${step7LLMStatus.provider_name}</span>
                 </span>
               </div>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Multi-Modal Agronomy Verification • Text, Speech & Document/Photo Upload</p>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${currentLang === 'hi' ? 'मल्टी-मॉडल कृषि सत्यापन • टेक्स्ट, आवाज़ और दस्तावेज़/फोटो अपलोड' : 'Multi-Modal Agronomy Verification • Text, Speech & Document/Photo Upload'}</p>
             </div>
           </div>
 
@@ -7353,9 +7372,9 @@ export async function renderStep8AIVerificationView(container) {
           <button type="button" id="btn-step7-mic" class="w-12 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center transition cursor-pointer shrink-0 shadow-xs" title="Speak your question (English or Kannada)">
             <i class="fa-solid fa-microphone text-base text-emerald-700"></i>
           </button>
-          <input type="text" id="input-step7-msg" placeholder="${currentLang === 'kn' ? 'ಬೆಳೆ ಅಥವಾ ಧಾರಣೆ ಬಗ್ಗೆ ಪ್ರಶ್ನಿಸಿ / ಅಪ್‌ಲೋಡ್ ಮಾಡಿ...' : 'Ask to verify recommended crops or market trends...'}" class="flex-1 px-4 py-3 text-sm border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 bg-white text-slate-900 placeholder-slate-400 font-semibold" />
+          <input type="text" id="input-step7-msg" placeholder="${currentLang === 'kn' ? 'ಬೆಳೆ ಅಥವಾ ಧಾರಣೆ ಬಗ್ಗೆ ಪ್ರಶ್ನಿಸಿ / ಅಪ್‌ಲೋಡ್ ಮಾಡಿ...' : (currentLang === 'hi' ? 'सुझाई गई फसल या मंडी भाव के बारे में पूछें...' : 'Ask to verify recommended crops or market trends...')}" class="flex-1 px-4 py-3 text-sm border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 bg-white text-slate-900 placeholder-slate-400 font-semibold" />
           <button type="submit" id="btn-step7-send" class="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2 cursor-pointer shrink-0 border border-emerald-800">
-            <span>Verify</span>
+            <span>${currentLang === 'kn' ? 'ಪರಿಶೀಲಿಸಿ' : (currentLang === 'hi' ? 'सत्यापित करें' : 'Verify')}</span>
             <i class="fa-solid fa-paper-plane text-xs"></i>
           </button>
         </form>
@@ -7584,7 +7603,26 @@ function bindStep7Listeners(container) {
             executeStep7Verification(final, container);
           }
         };
-        sttInstance.onerror = () => resetStep7Mic();
+        sttInstance.onerror = (err) => {
+          resetStep7Mic();
+          const code = err && err.error ? err.error : 'unknown';
+          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network' || code === 'audio-capture') {
+            const msg = currentLang === 'hi'
+              ? "⚠️ वॉइस इनपुट उपलब्ध नहीं है (माइक्रोफ़ोन/नेटवर्क अनुमति)। कृपया नीचे टाइप करें या माइक अनुमति दें।"
+              : (currentLang === 'kn'
+                ? "⚠️ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ (ಮೈಕ್ರೋಫೋನ್/ನೆಟ್‌ವರ್ಕ್). ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ."
+                : `⚠️ Voice recognition error (${code}). Please allow microphone access or type your question below.`);
+            step7VerificationHistory.push({ sender: 'bot', text: msg, model_name: 'Voice Assistant' });
+            const stream = document.getElementById('step7-dialogue-stream');
+            if (stream) {
+              const row = document.createElement('div');
+              row.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-semibold';
+              row.textContent = msg;
+              stream.appendChild(row);
+              stream.scrollTop = stream.scrollHeight;
+            }
+          }
+        };
         sttInstance.onend = () => resetStep7Mic();
         sttInstance.start();
       } catch (e) {
@@ -9899,12 +9937,15 @@ function bindShellListeners() {
         recognitionInstance.onerror = (err) => {
           console.warn("Speech recognition error:", err);
           resetVoiceBtn();
-          if (err.error === 'not-allowed' || err.error === 'service-not-allowed') {
+          const code = err && err.error ? err.error : '';
+          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'network' || code === 'audio-capture') {
             chatMessagesHistory.push({
               sender: "bot",
               text: currentLang === 'kn'
                 ? "⚠️ ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಧ್ವನಿ ಆಜ್ಞೆಗಳನ್ನು ಬಳಸಲು ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ."
-                : "⚠️ Microphone permission was denied. Please allow microphone access in your browser settings to use voice commands, or type your question below."
+                : (currentLang === 'hi'
+                  ? "⚠️ माइक्रोफ़ोन या वॉइस सेवा उपलब्ध नहीं है। कृपया ब्राउज़र सेटिंग्स में माइक्रोफ़ोन की अनुमति दें या नीचे टाइप करें।"
+                  : `⚠️ Voice assistant unavailable (${code}). Please allow microphone access in browser settings or type below.`)
             });
             renderChatMessages();
           }
