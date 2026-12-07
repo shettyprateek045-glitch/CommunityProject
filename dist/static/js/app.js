@@ -599,11 +599,11 @@ async function ensureAgro3DWidgetLoaded() {
     const link = document.createElement("link");
     link.id = "results3d-widget-css";
     link.rel = "stylesheet";
-    link.href = "/static/results3d/results3d-widget.css?v=73.0";
+    link.href = "/static/results3d/results3d-widget.css?v=76.0";
     document.head.appendChild(link);
   }
   if (!_agro3dModulePromise) {
-    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=73.0");
+    _agro3dModulePromise = import("/static/results3d/results3d-widget.js?v=76.0");
   }
   return await _agro3dModulePromise;
 }
@@ -1996,11 +1996,11 @@ export function renderDashboardShell(container, lang) {
       <div class="max-w-7xl mx-auto flex flex-col gap-2">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="px-3 py-1 rounded-full font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 8</span>
+            <span class="px-3 py-1 rounded-full font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 9</span>
             <span class="font-editorial text-base sm:text-xl truncate" id="step-name-indicator">${t.step_loc}</span>
           </div>
           <div class="hidden sm:flex items-center gap-1.5" id="step-pills-row">
-            ${[1,2,3,4,5,6,7,8].map(s => `<button type="button" data-step="${s}" class="step-btn step-pill-dot w-6 h-6 text-[11px] font-bold flex items-center justify-center cursor-pointer transition ${s === 1 ? 'step-pill-active' : 'step-pill-upcoming'}" title="Step ${s}">${s}</button>`).join('')}
+            ${[1,2,3,4,5,6,7,8,9].map(s => `<button type="button" data-step="${s}" class="step-btn step-pill-dot w-6 h-6 text-[11px] font-bold flex items-center justify-center cursor-pointer transition ${s === 1 ? 'step-pill-active' : 'step-pill-upcoming'}" title="Step ${s}">${s}</button>`).join('')}
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="btn-top-prev" class="px-3.5 py-1.5 font-bold text-xs cursor-pointer transition">
@@ -2012,7 +2012,7 @@ export function renderDashboardShell(container, lang) {
           </div>
         </div>
         <div id="step-progress-track" class="w-full h-1.5">
-          <div id="step-progress-fill" class="h-full" style="width: 12.5%"></div>
+          <div id="step-progress-fill" class="h-full" style="width: 11%"></div>
         </div>
       </div>
     </div>
@@ -2068,6 +2068,7 @@ export function renderDashboardShell(container, lang) {
         <section id="panel-step-6" class="step-panel space-y-6 hidden"></section>
         <section id="panel-step-7" class="step-panel space-y-6 hidden"></section>
         <section id="panel-step-8" class="step-panel space-y-6 hidden"></section>
+        <section id="panel-step-9" class="step-panel space-y-6 hidden"></section>
       </div>
 
       <!-- Stepper Bottom Navigation Bar -->
@@ -2734,30 +2735,8 @@ function renderLocationStepView(container) {
   const t = I18N[currentLang];
 
   container.innerHTML = `
-    <!-- Clean White Theme Container for Step 1 -->
+      <!-- Clean White Theme Container for Step 1 -->
     <div class="space-y-6 text-slate-900">
-      
-      <!-- Editorial Telemetry & Primary Controls Header (Clean White Theme) -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-2">
-        <div class="max-w-2xl space-y-2">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-xs">
-            <i class="fa-solid fa-satellite-dish text-emerald-600 animate-pulse"></i>
-            <span>${t.orbital_telemetry || 'Orbital Telemetry'}</span>
-            <span class="text-slate-300">·</span>
-            <span class="font-mono text-slate-900 font-bold" id="header-loc-coords">${farmContext.lat.toFixed(2)}°N, ${farmContext.lon.toFixed(2)}°E</span>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" id="btn-load-sample-farm" class="px-3.5 py-2 rounded-full bg-white hover:bg-emerald-50 border-2 border-emerald-300 text-[#064e3b] text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer transition">
-            <i class="fa-solid fa-wand-magic-sparkles text-emerald-700"></i>
-            <span>${t.load_sample_plot || 'Load Sample Plot'}</span>
-          </button>
-          <span class="leaf-pill px-3.5 py-2 rounded-full text-xs shadow-xs">
-            ${t.geo_precision_badge || '✨ 3D Geo-Precision Engine'}
-          </span>
-        </div>
-      </div>
 
       <!-- Innovative Orbital Location Search & Quick-Dive Hub (Clean White Card) -->
       <div id="step1-search-bar-card" class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#86efac] shadow-md space-y-4 transition-opacity duration-500">
@@ -3914,25 +3893,6 @@ async function renderWeatherStepView(container) {
         </div>
       </div>
 
-      <!-- Rainfall Comparison: Actual Past 7 Days vs Next 7 Days Forecast -->
-      <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-center">
-        <div class="p-2.5 bg-white rounded-xl border border-blue-100">
-          <span class="text-slate-500 text-[10px] block">Actual Past 7 Days Rain</span>
-          <strong class="text-base text-blue-900">${pastRain.toFixed(1)} mm</strong>
-          <span class="text-[10px] text-slate-400 block">Observed precipitation</span>
-        </div>
-        <div class="p-2.5 bg-white rounded-xl border border-blue-100">
-          <span class="text-slate-500 text-[10px] block">Forecast Next 7 Days Rain</span>
-          <strong class="text-base text-blue-900">${nextRain.toFixed(1)} mm</strong>
-          <span class="text-[10px] text-slate-400 block">Satellite model prediction</span>
-        </div>
-        <div class="p-2.5 bg-white rounded-xl border border-blue-100">
-          <span class="text-slate-500 text-[10px] block">14-Day Cumulative Rain</span>
-          <strong class="text-base text-emerald-800">${(pastRain + nextRain).toFixed(1)} mm</strong>
-          <span class="text-[10px] text-slate-400 block">Soil water balance index</span>
-        </div>
-      </div>
-
       <!-- Sowing Window Advisory Banner -->
       ${sowingAdvice.summary ? `
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
@@ -4560,6 +4520,24 @@ function renderSoilStepView(container) {
         <div id="soil-report-box" class="hidden text-left space-y-3"></div>
       </div>
 
+    </div>
+  `;
+
+  bindSoilStepListeners();
+  syncStep3Soil3DStage(false);
+  setupVoiceInput("input-soil-n", "mic-soil-n");
+  setupVoiceInput("input-soil-p", "mic-soil-p");
+  setupVoiceInput("input-soil-k", "mic-soil-k");
+  setupVoiceInput("input-soil-ph", "mic-soil-ph");
+}
+
+// ============================================================================
+// 9B. Step 4: Interactive Fertilizer Plan Calculator
+// ============================================================================
+export function renderFertilizerStepView(container) {
+  const t = I18N[currentLang] || I18N.en;
+  container.innerHTML = `
+    <div class="space-y-6 text-slate-900">
       <!-- Interactive Fertilizer Plan Calculator Section (Crisp White Card) -->
       <div class="p-6 rounded-3xl bg-white border border-slate-200 space-y-5 text-slate-900 shadow-xl">
         <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
@@ -4587,7 +4565,7 @@ function renderSoilStepView(container) {
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-              Target Crop for Plan <span class="text-[10px] font-bold text-emerald-700">(Auto-binds Step 6 Recommended Crop)</span>
+              Target Crop for Plan <span class="text-[10px] font-bold text-emerald-700">(Auto-binds Recommended Crop)</span>
             </label>
             <select id="select-fert-crop" class="w-full px-3 py-2 text-sm border-2 border-slate-300 rounded-xl bg-white text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 font-semibold">
               ${(() => {
@@ -4618,16 +4596,10 @@ function renderSoilStepView(container) {
           <div class="text-center py-4 text-xs text-slate-500">Specify farm size and click "Calculate Fertilizer Doses" to generate whole-farm commercial bag requirements.</div>
         </div>
       </div>
-
     </div>
   `;
-
-  bindSoilStepListeners();
-  syncStep3Soil3DStage(false);
-  setupVoiceInput("input-soil-n", "mic-soil-n");
-  setupVoiceInput("input-soil-p", "mic-soil-p");
-  setupVoiceInput("input-soil-k", "mic-soil-k");
-  setupVoiceInput("input-soil-ph", "mic-soil-ph");
+  bindFertilizerStepListeners();
+  container.dataset.rendered = "true";
 }
 
 async function syncStep3Soil3DStage(triggerDrop = false) {
@@ -5059,7 +5031,9 @@ function bindSoilStepListeners() {
       }
     };
   }
+}
 
+function bindFertilizerStepListeners() {
   // Fertilizer plan calculator execution
   const doCalculateFertilizer = async () => {
     const sizeInput = document.getElementById("input-fert-size");
@@ -6111,7 +6085,7 @@ async function renderResultsStepView(container) {
     }
 
     if (pBar) pBar.style.width = "100%";
-    if (currentStep === 6) renderResultsStepView(container);
+    if (currentStep === 7) renderResultsStepView(container);
     return;
   }
 
@@ -6827,7 +6801,7 @@ async function mountResults3DViewForStep6(topCrops) {
       backendCrops,
       lang: currentLang,
       onJumpToStep: (stepNum) => navigateToStep(stepNum),
-      onProceedToStep7: () => navigateToStep(7),
+      onProceedToStep7: () => navigateToStep(8),
       onOpenClassicView: () => {
         const details = document.getElementById("step6-classic-details");
         if (details) {
@@ -7259,7 +7233,7 @@ async function renderStep7MarketVerificationView(container) {
 
       <!-- Stepper Footer Action Navigation (Crisp White Theme) -->
       <div class="flex items-center justify-between flex-wrap gap-3 pt-6 border-t border-slate-200">
-        <button type="button" onclick="navigateToStep(6)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
+        <button type="button" onclick="navigateToStep(7)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
           ⬅️ Back to Recommendations
         </button>
         <div class="flex items-center gap-2.5">
@@ -7267,7 +7241,7 @@ async function renderStep7MarketVerificationView(container) {
             <i class="fa-solid fa-print"></i>
             <span>Print Advisory</span>
           </button>
-          <button type="button" onclick="navigateToStep(8)" class="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xs transition flex items-center gap-2 cursor-pointer border border-emerald-800">
+          <button type="button" onclick="navigateToStep(9)" class="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xs transition flex items-center gap-2 cursor-pointer border border-emerald-800">
             <span>AI Verification Agent</span>
             <i class="fa-solid fa-arrow-right"></i>
           </button>
@@ -7388,7 +7362,7 @@ export async function renderStep8AIVerificationView(container) {
       </section>
 
       <div class="flex items-center justify-between pt-4 border-t border-slate-200">
-        <button type="button" onclick="navigateToStep(7)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
+        <button type="button" onclick="navigateToStep(8)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
           ⬅️ Back to Market Prices
         </button>
         <button type="button" onclick="window.print()" class="px-7 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xs transition flex items-center gap-2.5 cursor-pointer border border-emerald-800">
@@ -8288,7 +8262,7 @@ function bindResultsStepListeners() {
 
   const btnGoStep7 = document.getElementById("btn-goto-step-7");
   if (btnGoStep7) {
-    btnGoStep7.onclick = () => navigateToStep(7);
+    btnGoStep7.onclick = () => navigateToStep(8);
   }
 
   // Interactive Step 6 Crop Selector Switcher (recalculates Costs, Inputs & Stores live)
@@ -8520,20 +8494,21 @@ export function navigateToStep(step) {
   const stepTitles = [
     t.step_loc,
     t.step_weather,
-    t.step_soil,
-    t.step_farm,
-    t.step_last_crop,
-    t.step_results,
-    t.step_verify || (currentLang === 'kn' ? '೭. ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : (currentLang === 'hi' ? '7. मंडी भाव' : '7. Market Prices')),
-    t.step_ai_agent || (currentLang === 'kn' ? '೮. AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನೆ' : (currentLang === 'hi' ? '8. AI फसल और बाज़ार सत्यापन' : '8. AI Crop & Market Verification'))
+    currentLang === 'kn' ? '೩. ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ' : (currentLang === 'hi' ? '3. मिट्टी जांच' : '3. Soil Analysis'),
+    currentLang === 'kn' ? '೪. ರಸಗೊಬ್ಬರ ಯೋಜನೆ' : (currentLang === 'hi' ? '4. उर्वरक योजना' : '4. Fertilizer Plan'),
+    currentLang === 'kn' ? '೫. ಜಮೀನು ವಿವರ' : (currentLang === 'hi' ? '5. खेत का विवरण' : '5. Farm Profile'),
+    currentLang === 'kn' ? '೬. ಹಿಂದಿನ ಬೆಳೆ (ಬೆಳೆ ಸರದಿ)' : (currentLang === 'hi' ? '6. पिछली फसल' : '6. Last Crop'),
+    currentLang === 'kn' ? '೭. AI ಬೆಳೆ ಶಿಫಾರಸುಗಳು' : (currentLang === 'hi' ? '7. AI फसल सिफारिशें' : '7. Recommendations'),
+    currentLang === 'kn' ? '೮. ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : (currentLang === 'hi' ? '8. मंडी भाव' : '8. Market Prices'),
+    currentLang === 'kn' ? '೯. AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನೆ' : (currentLang === 'hi' ? '9. AI फसल और बाज़ार सत्यापन' : '9. AI Crop & Market Verification')
   ];
 
   const badge = document.getElementById("step-badge-indicator");
   const name = document.getElementById("step-name-indicator");
-  if (badge) badge.innerText = `STEP ${step} OF 8`;
+  if (badge) badge.innerText = `STEP ${step} OF 9`;
   if (name && stepTitles[step - 1]) name.innerText = stepTitles[step - 1];
   const progressFill = document.getElementById("step-progress-fill");
-  if (progressFill) progressFill.style.width = `${Math.round((step / 8) * 100)}%`;
+  if (progressFill) progressFill.style.width = `${Math.round((step / 9) * 100)}%`;
   document.querySelectorAll(".step-pill-dot").forEach((pill) => {
     const s = parseInt(pill.getAttribute("data-step") || "0", 10);
     pill.classList.remove("step-pill-done", "step-pill-active", "step-pill-upcoming");
@@ -8542,7 +8517,7 @@ export function navigateToStep(step) {
     else pill.classList.add("step-pill-upcoming");
   });
 
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 9; i++) {
     const p = document.getElementById(`panel-step-${i}`);
     if (p) {
       if (i === currentStep) {
@@ -8560,7 +8535,7 @@ export function navigateToStep(step) {
     else prevBtn.classList.add("hidden");
   }
   if (nextBtn) {
-    if (currentStep === 8) nextBtn.classList.add("hidden");
+    if (currentStep === 9) nextBtn.classList.add("hidden");
     else nextBtn.classList.remove("hidden");
   }
 
@@ -8574,11 +8549,12 @@ function renderCurrentStepView() {
   if (currentStep === 1) renderLocationStepView(container);
   else if (currentStep === 2) renderWeatherStepView(container);
   else if (currentStep === 3) renderSoilStepView(container);
-  else if (currentStep === 4) renderFarmStepView(container);
-  else if (currentStep === 5) renderRotationStepView(container);
-  else if (currentStep === 6) renderResultsStepView(container);
-  else if (currentStep === 7) renderStep7MarketVerificationView(container);
-  else if (currentStep === 8) renderStep8AIVerificationView(container);
+  else if (currentStep === 4) renderFertilizerStepView(container);
+  else if (currentStep === 5) renderFarmStepView(container);
+  else if (currentStep === 6) renderRotationStepView(container);
+  else if (currentStep === 7) renderResultsStepView(container);
+  else if (currentStep === 8) renderStep7MarketVerificationView(container);
+  else if (currentStep === 9) renderStep8AIVerificationView(container);
 }
 
 function bindShellListeners() {
@@ -8596,9 +8572,9 @@ function bindShellListeners() {
   const topPrev = document.getElementById("btn-top-prev");
   const topNext = document.getElementById("btn-top-next");
   if (btnPrev) btnPrev.onclick = () => { if (currentStep > 1) navigateToStep(currentStep - 1); };
-  if (btnNext) btnNext.onclick = () => { if (currentStep < 8) navigateToStep(currentStep + 1); };
+  if (btnNext) btnNext.onclick = () => { if (currentStep < 9) navigateToStep(currentStep + 1); };
   if (topPrev) topPrev.onclick = () => { if (currentStep > 1) navigateToStep(currentStep - 1); };
-  if (topNext) topNext.onclick = () => { if (currentStep < 8) navigateToStep(currentStep + 1); };
+  if (topNext) topNext.onclick = () => { if (currentStep < 9) navigateToStep(currentStep + 1); };
 
   window.currentStep = currentStep;
   window.navigateToStep = navigateToStep;
@@ -8953,7 +8929,7 @@ function bindShellListeners() {
       recommendData = null;
       updateFarmTelemetryStrip();
       modalExpert.classList.add("hidden");
-      if (currentStep === 3 || currentStep === 4 || currentStep === 6) renderCurrentStepView();
+      if (currentStep === 3 || currentStep === 4 || currentStep === 5 || currentStep === 7) renderCurrentStepView();
     };
   }
 

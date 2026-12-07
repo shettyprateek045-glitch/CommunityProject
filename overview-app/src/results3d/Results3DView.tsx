@@ -348,30 +348,6 @@ export const Results3DView: React.FC<Results3DViewProps> = ({
           </span>
         </div>
 
-        {/* Left Panel: "Your field today" (Read-Only Summary) */}
-        <aside className="relative min-[901px]:absolute min-[901px]:top-20 min-[901px]:left-5 min-[901px]:w-[290px] z-20 p-3 min-[901px]:p-0">
-          <div className="liquid-glass rounded-[1.25rem] p-4 max-[900px]:backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => setMobileFieldOpen((v) => !v)}
-              aria-expanded={mobileFieldOpen}
-              className="w-full flex items-center justify-between text-left min-[901px]:cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-leaf rounded"
-            >
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.14em] text-leaf font-semibold">{t3d.readOnlySummary}</div>
-                <h2 className="font-heading italic text-2xl text-white leading-tight">{t3d.yourFieldToday}</h2>
-              </div>
-              <span className="min-[901px]:hidden text-white/80">
-                {mobileFieldOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-              </span>
-            </button>
-
-            <div className={`${mobileFieldOpen ? 'block' : 'hidden'} min-[901px]:block mt-3`}>
-              {fieldSummaryRows}
-            </div>
-          </div>
-        </aside>
-
         {/* Right Panel: "Top 3 recommended crops" */}
         <aside className="relative min-[901px]:absolute min-[901px]:top-20 min-[901px]:right-5 min-[901px]:w-[360px] min-[901px]:max-h-[calc(100%-6.5rem)] min-[901px]:overflow-y-auto z-20 p-3 pt-0 min-[901px]:p-0">
           <motion.div
