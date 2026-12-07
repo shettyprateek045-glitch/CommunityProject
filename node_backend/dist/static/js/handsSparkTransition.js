@@ -1,21 +1,22 @@
 /**
- * 2.5-second Single-Point Cluster -> Exact Reference Image Transition (Overview -> Login)
- * Preloads /static/images/hands-spark-art.jpg, samples its bright wireframe/spark pixels,
- * animates ~2,200 single points converging from clusters into the exact image coordinates,
- * and cross-fades into the crisp real image before navigating to /login.
+ * 3.5-second Multi-Cluster Single-Point -> Exact Reference Image Transition (Overview -> Login)
+ * Preloads /static/images/hands-spark-art.jpg, samples ~4,800 bright pixels,
+ * scatters them into 14 distinct point clusters across the canvas, animates
+ * every single point swirling and converging into its exact pixel coordinate
+ * over 3.5s, and cross-fades cleanly into the exact reference photo.
  */
 (function () {
-  var DURATION_MS = 2500;
+  var DURATION_MS = 3500;
   var IMG_SRC = '/static/images/hands-spark-art.jpg';
   var active = false;
   var preloadedImg = new Image();
   preloadedImg.crossOrigin = 'anonymous';
   preloadedImg.src = IMG_SRC;
 
-  function sampleImageParticles(img, drawX, drawY, drawW, drawH) {
+  function sampleImageParticles(img, drawX, drawY, drawW, drawH, viewW, viewH) {
     var off = document.createElement('canvas');
-    var sw = 180;
-    var sh = Math.max(120, Math.round((img.height / img.width) * sw));
+    var sw = 240;
+    var sh = Math.max(160, Math.round((img.height / img.width) * sw));
     off.width = sw;
     off.height = sh;
     var octx = off.getContext('2d');
@@ -30,7 +31,7 @@
         var g = data[idx + 1];
         var b = data[idx + 2];
         var lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (lum > 28) {
+        if (lum > 22) {
           candidates.push({
             tx: drawX + (x / sw) * drawW,
             ty: drawY + (y / sh) * drawH,
@@ -43,30 +44,33 @@
       }
     }
 
-    // Subsample if > 2200 points for 60fps smoothness
-    var step = Math.max(1, Math.floor(candidates.length / 2200));
+    var step = Math.max(1, Math.floor(candidates.length / 4800));
     var pts = [];
-    var clusterCenters = [
-      [drawX + drawW * 0.22, drawY + drawH * 0.72],
-      [drawX + drawW * 0.78, drawY + drawH * 0.28],
-      [drawX + drawW * 0.50, drawY + drawH * 0.50],
-      [drawX + drawW * 0.18, drawY + drawH * 0.25],
-      [drawX + drawW * 0.82, drawY + drawH * 0.75]
-    ];
+
+    // 14 distinct spatial point clusters across the viewport
+    var clusterCenters = [];
+    for (var c = 0; c < 14; c++) {
+      var ang = (c / 14) * Math.PI * 2 + 0.35;
+      var dist = (0.18 + (c % 3) * 0.12) * Math.min(viewW, viewH);
+      clusterCenters.push([
+        viewW * 0.5 + Math.cos(ang) * dist,
+        viewH * 0.5 + Math.sin(ang) * dist
+      ]);
+    }
 
     for (var i = 0; i < candidates.length; i += step) {
-      var c = candidates[i];
+      var cand = candidates[i];
       var cc = clusterCenters[i % clusterCenters.length];
-      var angle = Math.random() * Math.PI * 2;
-      var rad = 20 + Math.random() * Math.max(drawW, drawH) * 0.42;
+      var pAng = Math.random() * Math.PI * 2;
+      var pRad = Math.random() * Math.min(viewW, viewH) * 0.085;
       pts.push({
-        sx: cc[0] + Math.cos(angle) * rad,
-        sy: cc[1] + Math.sin(angle) * rad,
-        tx: c.tx,
-        ty: c.ty,
-        color: 'rgb(' + c.r + ',' + c.g + ',' + c.b + ')',
-        size: c.lum > 180 ? 2.1 : 1.4,
-        delay: Math.random() * 0.22
+        sx: cc[0] + Math.cos(pAng) * pRad,
+        sy: cc[1] + Math.sin(pAng) * pRad,
+        tx: cand.tx,
+        ty: cand.ty,
+        color: 'rgb(' + cand.r + ',' + cand.g + ',' + cand.b + ')',
+        size: cand.lum > 185 ? 2.1 : 1.35,
+        delay: (i % clusterCenters.length) * 0.014 + Math.random() * 0.14
       });
     }
     return pts;
@@ -79,7 +83,7 @@
     var overlay = document.createElement('div');
     overlay.id = 'hands-spark-transition';
     overlay.style.cssText =
-      'position:fixed;inset:0;z-index:99999;background:#04050e;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 160ms ease;';
+      'position:fixed;inset:0;z-index:99999;background:#04050e;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 140ms ease;';
 
     var canvas = document.createElement('canvas');
     canvas.style.cssText = 'width:100%;height:100%;display:block;';
@@ -118,7 +122,7 @@
         w: dw,
         h: dh
       };
-      particles = sampleImageParticles(img, drawBox.x, drawBox.y, drawBox.w, drawBox.h);
+      particles = sampleImageParticles(img, drawBox.x, drawBox.y, drawBox.w, drawBox.h, w, h);
     }
 
     if (preloadedImg.complete && preloadedImg.naturalWidth > 0) {
@@ -139,13 +143,13 @@
       ctx.fillRect(0, 0, w, h);
 
       if (particles && particles.length > 0) {
-        // Points converge from clusters over 0.0 -> 0.62 (0s -> 1.55s)
-        var pointAlpha = 1 - Math.max(0, (t - 0.65) / 0.35);
+        // Points converge from 14 clusters over 0.0 -> 0.68 (0s -> 2.38s)
+        var pointAlpha = 1 - Math.max(0, (t - 0.72) / 0.28);
         if (pointAlpha > 0.01) {
           ctx.globalAlpha = pointAlpha;
           for (var i = 0; i < particles.length; i++) {
             var p = particles[i];
-            var lt = Math.max(0, Math.min(1, (t - p.delay) / 0.54));
+            var lt = Math.max(0, Math.min(1, (t - p.delay) / 0.56));
             var ease = 1 - Math.pow(1 - lt, 3);
             var x = p.sx + (p.tx - p.sx) * ease;
             var y = p.sy + (p.ty - p.sy) * ease;
@@ -155,13 +159,12 @@
           ctx.globalAlpha = 1;
         }
 
-        // Cross-fade into the exact cropped reference photo (1.35s -> 2.15s)
-        var imgAlpha = Math.max(0, Math.min(1, (t - 0.54) / 0.32));
+        // Cross-fade into the exact cropped reference photo (2.05s -> 3.05s)
+        var imgAlpha = Math.max(0, Math.min(1, (t - 0.58) / 0.29));
         if (imgAlpha > 0 && preloadedImg.complete && preloadedImg.naturalWidth > 0) {
           ctx.save();
           ctx.globalAlpha = imgAlpha;
           ctx.drawImage(preloadedImg, drawBox.x, drawBox.y, drawBox.w, drawBox.h);
-          // Soft edge vignette so image blends seamlessly into #04050e
           var vig = ctx.createRadialGradient(
             w * 0.5, h * 0.5, Math.min(drawBox.w, drawBox.h) * 0.36,
             w * 0.5, h * 0.5, Math.max(drawBox.w, drawBox.h) * 0.62

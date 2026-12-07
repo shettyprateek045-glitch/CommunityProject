@@ -1996,11 +1996,11 @@ export function renderDashboardShell(container, lang) {
       <div class="max-w-7xl mx-auto flex flex-col gap-2">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="px-3 py-1 rounded-full font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 7</span>
+            <span class="px-3 py-1 rounded-full font-black text-xs shadow-xs shrink-0" id="step-badge-indicator">STEP 1 OF 8</span>
             <span class="font-editorial text-base sm:text-xl truncate" id="step-name-indicator">${t.step_loc}</span>
           </div>
           <div class="hidden sm:flex items-center gap-1.5" id="step-pills-row">
-            ${[1,2,3,4,5,6,7].map(s => `<button type="button" data-step="${s}" class="step-btn step-pill-dot w-6 h-6 text-[11px] font-bold flex items-center justify-center cursor-pointer transition ${s === 1 ? 'step-pill-active' : 'step-pill-upcoming'}" title="Step ${s}">${s}</button>`).join('')}
+            ${[1,2,3,4,5,6,7,8].map(s => `<button type="button" data-step="${s}" class="step-btn step-pill-dot w-6 h-6 text-[11px] font-bold flex items-center justify-center cursor-pointer transition ${s === 1 ? 'step-pill-active' : 'step-pill-upcoming'}" title="Step ${s}">${s}</button>`).join('')}
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="btn-top-prev" class="px-3.5 py-1.5 font-bold text-xs cursor-pointer transition">
@@ -2012,7 +2012,7 @@ export function renderDashboardShell(container, lang) {
           </div>
         </div>
         <div id="step-progress-track" class="w-full h-1.5">
-          <div id="step-progress-fill" class="h-full" style="width: 14%"></div>
+          <div id="step-progress-fill" class="h-full" style="width: 12.5%"></div>
         </div>
       </div>
     </div>
@@ -2067,6 +2067,7 @@ export function renderDashboardShell(container, lang) {
         <section id="panel-step-5" class="step-panel space-y-6 hidden"></section>
         <section id="panel-step-6" class="step-panel space-y-6 hidden"></section>
         <section id="panel-step-7" class="step-panel space-y-6 hidden"></section>
+        <section id="panel-step-8" class="step-panel space-y-6 hidden"></section>
       </div>
 
       <!-- Stepper Bottom Navigation Bar -->
@@ -3913,36 +3914,6 @@ async function renderWeatherStepView(container) {
         </div>
       </div>
 
-      <!-- 7-Day Micro-Climate Forecast Cards -->
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">7-Day Micro-Climate Forecast</h3>
-          <span class="text-xs text-slate-500 font-medium">Open-Meteo High-Resolution Feed</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 text-xs">
-          ${daily.map((d, idx) => {
-            const isToday = idx === 0;
-            const tMax = Number(d.max_temp !== undefined ? d.max_temp : (d.t_max !== undefined ? d.t_max : 28));
-            const tMin = Number(d.min_temp !== undefined ? d.min_temp : (d.t_min !== undefined ? d.t_min : 19));
-            const rSum = Number(d.rain_sum_mm !== undefined ? d.rain_sum_mm : (d.rain_mm !== undefined ? d.rain_mm : 0));
-            const rProb = Number(d.rain_chance_pct !== undefined ? d.rain_chance_pct : (d.rain_prob !== undefined ? d.rain_prob : 0));
-            return `
-              <div class="p-3 rounded-2xl border ${isToday ? 'bg-emerald-50/70 border-emerald-400 shadow-xs' : 'bg-slate-50 border-slate-200'} text-center space-y-1.5 flex flex-col justify-between">
-                <div>
-                  <span class="text-[11px] font-bold ${isToday ? 'text-emerald-800' : 'text-slate-700'} block truncate">${d.day_name || d.date || 'Day'}</span>
-                  <div class="text-2xl my-1">${d.icon || '⛅'}</div>
-                  <span class="text-[10px] text-slate-500 font-medium block truncate">${d.condition || d.description || 'Mainly clear'}</span>
-                </div>
-                <div class="pt-1.5 border-t border-slate-200/60 text-[11px]">
-                  <div class="font-extrabold text-slate-800">${tMax.toFixed(0)}° / <span class="text-slate-500 font-normal">${tMin.toFixed(0)}°</span></div>
-                  <div class="text-[10px] ${rProb > 30 ? 'text-blue-700 font-bold' : 'text-slate-500'}">💧 ${Math.round(rProb)}% (${rSum.toFixed(1)}mm)</div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-
       <!-- Rainfall Comparison: Actual Past 7 Days vs Next 7 Days Forecast -->
       <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-center">
         <div class="p-2.5 bg-white rounded-xl border border-blue-100">
@@ -4031,72 +4002,6 @@ async function renderWeatherStepView(container) {
           <span class="text-xs text-slate-500 font-semibold">Unified Annual Est: <strong class="text-slate-900" id="step2-annual-rainfall-val">${syncUnifiedAnnualRainfall(weatherData, farmContext.annualRainfallMm || 850)} mm</strong></span>
         </div>
         <div id="weather3d-monthly-mount" class="w-full h-[340px] sm:h-[380px] rounded-2xl overflow-hidden bg-[#031109] border border-emerald-500/30"></div>
-      </div>
-
-      <!-- 5-Year Historical Weather Analysis (2021–2025) -->
-      <div id="card-5yr-weather-analysis" class="space-y-4 pt-5 border-t border-slate-200">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span>📊 ${t.heading_5yr_weather}</span>
-              </h3>
-              ${weather5YrData?.cached ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">⚡ Cached & Instant</span>` : (weather5YrData ? `<span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">🌐 Open-Meteo Archive</span>` : '')}
-            </div>
-            <p class="text-xs text-slate-500 font-medium">${t.subheading_5yr_weather}</p>
-          </div>
-
-          <!-- Chart Selector Tabs -->
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold border border-slate-200 self-start sm:self-auto shadow-2xs">
-            <button type="button" id="tab-5yr-rain" class="px-3 py-1.5 rounded-lg transition ${weather5YrActiveTab === 'rainfall' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
-              ${t.tab_monthly_rainfall}
-            </button>
-            <button type="button" id="tab-5yr-temp" class="px-3 py-1.5 rounded-lg transition ${weather5YrActiveTab === 'temp' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
-              ${t.tab_monthly_temp}
-            </button>
-            <button type="button" id="tab-5yr-comp" class="px-3 py-1.5 rounded-lg transition ${weather5YrActiveTab === 'comparison' ? 'bg-white text-emerald-800 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
-              ${t.tab_5yr_vs_current}
-            </button>
-          </div>
-        </div>
-
-        <!-- Chart Container with Loading/Error states -->
-        <div id="container-5yr-chart-body" class="rounded-2xl border border-slate-200 p-2 sm:p-3 bg-slate-50 min-h-[340px] flex flex-col justify-center">
-          ${weather5YrLoading ? `
-            <div class="py-16 text-center space-y-3">
-              <div class="text-3xl text-emerald-600 animate-spin"><i class="fa-solid fa-spinner"></i></div>
-              <p class="text-xs text-slate-600 font-bold">Fetching 5-year daily climate records from Open-Meteo (2021–2025)...</p>
-              <p class="text-[11px] text-slate-400">Aggregating rainfall totals, temperature variations, and extreme weather events.</p>
-            </div>
-          ` : weather5YrError ? `
-            <div class="py-12 text-center space-y-3 p-4">
-              <div class="text-3xl text-amber-500"><i class="fa-solid fa-triangle-exclamation"></i></div>
-              <p class="text-xs text-slate-700 font-bold">${weather5YrError}</p>
-              <button type="button" id="btn-retry-5yr-fetch" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold shadow-sm hover:bg-emerald-800 transition">
-                <i class="fa-solid fa-rotate-right mr-1"></i> ${t.btn_retry_5yr}
-              </button>
-            </div>
-          ` : `
-            <div id="weather3d-5yr-mount" class="w-full h-[350px] sm:h-[390px] rounded-2xl overflow-hidden bg-[#031109]"></div>
-          `}
-        </div>
-
-        <!-- Auto-Generated Agronomic Insights Under Charts -->
-        ${(weather5YrData && !weather5YrLoading && !weather5YrError) ? `
-          <div class="space-y-2 pt-1">
-            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-              <span>💡 ${t.insights_heading}</span>
-            </h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              ${((currentLang === 'kn' ? (weather5YrData.insights_kn || weather5YrData.insights_en) : weather5YrData.insights_en) || []).map(ins => `
-                <div class="p-3 rounded-2xl bg-white border border-slate-200/80 shadow-2xs text-xs text-slate-800 flex items-start gap-2.5">
-                  <span class="text-base shrink-0">${ins.slice(0, 2)}</span>
-                  <span class="font-medium leading-relaxed">${ins.slice(2).trim()}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
       </div>
 
     </div>
@@ -5686,14 +5591,6 @@ function renderFarmStepView(container) {
             <option value="rainfed" class="bg-white text-slate-900" ${farmContext.irrigation === 'rainfed' ? 'selected' : ''}>Rainfed (ಮಳೆಯಾಶ್ರಿತ)</option>
           </select>
           <p class="text-[11px] text-slate-500">Irrigation method dictates crop water suitability and reduces deficit risks.</p>
-          <div class="pt-1">
-            <label class="block text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-1">Cropping Season</label>
-            <select id="select-farm-season" class="w-full px-3 py-2 text-sm font-bold border-2 border-slate-300 rounded-xl bg-white text-slate-900 focus:border-emerald-600 outline-none">
-              <option value="Kharif" class="bg-white text-slate-900" ${farmContext.season === 'Kharif' ? 'selected' : ''}>Kharif (Monsoon: Jun–Oct)</option>
-              <option value="Rabi" class="bg-white text-slate-900" ${farmContext.season === 'Rabi' ? 'selected' : ''}>Rabi (Winter: Nov–Feb)</option>
-              <option value="Zaid" class="bg-white text-slate-900" ${farmContext.season === 'Zaid' ? 'selected' : ''}>Zaid (Summer: Mar–May)</option>
-            </select>
-          </div>
         </div>
       </div>
     </div>
@@ -7186,16 +7083,11 @@ async function renderStep7MarketVerificationView(container) {
             <span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 shadow-xs">
               STEP 7 • FINAL VERIFICATION
             </span>
-            <span class="text-xs text-slate-500 font-bold">30-Day Price Trajectory & Multi-Modal AI Agent</span>
+            <span class="text-xs text-slate-500 font-bold">30-Day Price Trajectory</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-            ${currentLang === 'kn' ? '30 ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ ಮತ್ತು AI ಪರಿಶೀಲನಾ ಸಹಾಯಕ' : '30-Day Market Prices & AI Verification Agent'}
+            ${currentLang === 'kn' ? '30 ದಿನಗಳ ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : '30-Day Market Prices'}
           </h2>
-          <p class="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-            ${currentLang === 'kn' 
-              ? `ಶಿಫಾರಸು ಮಾಡಿದ ಬೆಳೆಗಳ 1 ತಿಂಗಳ ಹಿಂದಿನ ಬೆಲೆ vs ಇಂದಿನ ಧಾರಣೆಯನ್ನು ಪರಿಶೀಲಿಸಿ, ಮತ್ತು <strong id="step7-provider-inline-text">${(typeof step7LLMStatus !== 'undefined' && step7LLMStatus.provider_name) ? step7LLMStatus.provider_name : 'Configured AI'}</strong> ಪರಿಶೀಲನಾ ಸಹಾಯಕದೊಂದಿಗೆ ಧ್ವನಿ, ಪಠ್ಯ ಅಥವಾ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮೂಲಕ ದೃಢೀಕರಿಸಿ.`
-              : `Analyze factual 30-day Mandi price changes (1 month ago vs. current day) for your Step 6 recommended crops, and verify farm feasibility via text, voice, or photo upload with <strong id="step7-provider-inline-text">${(typeof step7LLMStatus !== 'undefined' && step7LLMStatus.provider_name) ? step7LLMStatus.provider_name : 'our configured AI verification agent'}</strong>.`}
-          </p>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="btn-refresh-step7-prices" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-xs border border-slate-300" title="Refresh market data">
@@ -7293,7 +7185,108 @@ async function renderStep7MarketVerificationView(container) {
         </div>
       </section>
 
-      <!-- SECTION 2: AI Agronomic & Market Verification Agent (Crisp White Card) -->
+      <!-- SECTION 2 (AI Crop & Market Verification Agent) moved to Step 8 -->
+
+      <!-- SECTION 3: 1-Click Whole-Farm Advisory Summary Card (WhatsApp & Print PDF) -->
+      ${(() => {
+        const selCrop = farmContext.selectedCrop || (recommendData && recommendData.top_crops && recommendData.top_crops[0]) || crops[0] || {};
+        const cropLabel = selCrop.display_name || getCropDisplayTitle(selCrop.name || selCrop.crop || 'Finger Millet (Ragi)');
+        const acresVal = Math.max(0.1, Number(farmContext.land_acres || 2.0));
+        const budgetVal = Number(farmContext.budget_inr || 65000);
+        const netProfitVal = Number(selCrop.net_profit_inr || Math.round(acresVal * 28000));
+        const activeRain = farmContext.annualRainfallMm || syncUnifiedAnnualRainfall(weatherData, 850);
+        const fertPlan = computePureFertilizerPlan({
+          soilN: farmContext.soil_n ?? 65,
+          soilP: farmContext.soil_p ?? 32,
+          soilK: farmContext.soil_k ?? 45,
+          soilPh: farmContext.soil_ph ?? 6.5,
+          acres: acresVal,
+          cropName: selCrop.name || selCrop.crop || cropLabel
+        });
+        const topSchemeName = (farmContext.state || 'Karnataka').toLowerCase().includes('karnataka')
+          ? 'PM-KISAN + PMFBY + Raitha Siri + Krishi Bhagya (FRUITS ID)'
+          : 'PM-KISAN + PMFBY + Soil Health Card';
+        const advText = `🌾 *AGROPROFIT AI — COMPLETE FARM ADVISORY*\n` +
+          `📍 Location: ${farmContext.display_name || (farmContext.district + ', ' + farmContext.state)}\n` +
+          `🌱 Top Crop: ${cropLabel}\n` +
+          `🧪 Soil: ${normalizeSoilTypeValue(farmContext.soil_type)} (${farmContext.soilSource || 'SoilGrids'}) · NPK ${fertPlan.soil_npk.n}/${fertPlan.soil_npk.p}/${fertPlan.soil_npk.k}\n` +
+          `📐 Land & Water: ${acresVal.toFixed(1)} ac · ${farmContext.irrigation || 'drip'} (@ 2,500 L/hr/ac) · ${activeRain} mm/yr rain\n` +
+          `🧪 Fertilizer (50kg bags): ${fertPlan.dap_bags} DAP + ${fertPlan.urea_bags} Urea + ${fertPlan.mop_bags} MOP (₹${fertPlan.estimated_total_cost_inr.toLocaleString()})\n` +
+          `💰 Projected Net Profit: ₹${Math.round(netProfitVal).toLocaleString()} (Budget: ₹${budgetVal.toLocaleString()})\n` +
+          `🏛️ Priority Schemes: ${topSchemeName}`;
+        window._latestStep7AdvisoryWhatsApp = advText;
+        return `
+          <section id="step7-advisory-summary-card" class="advisory-print-card p-6 sm:p-8 rounded-3xl bg-[#f0fdf4] border-2 border-emerald-400 shadow-lg space-y-4 text-slate-900">
+            <div class="flex items-center justify-between flex-wrap gap-3 border-b border-emerald-200 pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider">1-Click Farmer Summary</span>
+                <h3 class="text-lg font-black text-[#064e3b] mt-1">Unified Whole-Farm Action Card (${acresVal.toFixed(1)} Acres)</h3>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-step7-wa-advisory" onclick="window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(window._latestStep7AdvisoryWhatsApp || ''), '_blank')" class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer">
+                  <i class="fa-brands fa-whatsapp text-sm"></i> <span>Share Advisory on WhatsApp</span>
+                </button>
+                <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer">
+                  <i class="fa-solid fa-print"></i> <span>Print / Save PDF Advisory</span>
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
+                <span class="text-slate-500 font-bold block text-[10px] uppercase">Selected Crop &amp; Profit</span>
+                <strong class="text-sm font-black text-[#064e3b] block mt-0.5">${cropLabel}</strong>
+                <span class="text-emerald-700 font-bold">Net: ₹${Math.round(netProfitVal).toLocaleString()}</span>
+              </div>
+              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
+                <span class="text-slate-500 font-bold block text-[10px] uppercase">Soil Source &amp; NPK</span>
+                <strong class="text-sm font-black text-slate-900 block mt-0.5">${normalizeSoilTypeValue(farmContext.soil_type)}</strong>
+                <span class="text-slate-600 font-semibold">${farmContext.soilSource || 'SoilGrids'} · N${fertPlan.soil_npk.n} P${fertPlan.soil_npk.p} K${fertPlan.soil_npk.k}</span>
+              </div>
+              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
+                <span class="text-slate-500 font-bold block text-[10px] uppercase">Fertilizer &amp; Irrigation</span>
+                <strong class="text-sm font-black text-slate-900 block mt-0.5">${fertPlan.total_bags} Bags (₹${fertPlan.estimated_total_cost_inr.toLocaleString()})</strong>
+                <span class="text-slate-600 font-semibold">DAP ${fertPlan.dap_bags} · Urea ${fertPlan.urea_bags} · MOP ${fertPlan.mop_bags} · ${farmContext.irrigation || 'drip'}</span>
+              </div>
+              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
+                <span class="text-slate-500 font-bold block text-[10px] uppercase">Priority Govt Schemes</span>
+                <strong class="text-xs font-black text-[#064e3b] block mt-0.5">${topSchemeName}</strong>
+                <span class="text-slate-500">Auto-matched to ${farmContext.state || 'Karnataka'} (${acresVal.toFixed(1)} ac)</span>
+              </div>
+            </div>
+          </section>
+        `;
+      })()}
+
+      <!-- Stepper Footer Action Navigation (Crisp White Theme) -->
+      <div class="flex items-center justify-between flex-wrap gap-3 pt-6 border-t border-slate-200">
+        <button type="button" onclick="navigateToStep(6)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
+          ⬅️ Back to Recommendations
+        </button>
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="window.print()" class="px-5 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-print"></i>
+            <span>Print Advisory</span>
+          </button>
+          <button type="button" onclick="navigateToStep(8)" class="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xs transition flex items-center gap-2 cursor-pointer border border-emerald-800">
+            <span>AI Verification Agent</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  renderStep7ComparisonChart(crops);
+  syncStep7Market3DStage();
+  fetchStep7LLMStatus().then(() => syncStep7Market3DStage());
+  container.dataset.rendered = "true";
+}
+
+export async function renderStep8AIVerificationView(container) {
+  await fetchStep7LLMStatus();
+  container.innerHTML = `
+    <div class="space-y-6">
       <section class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6 text-slate-900">
         <div class="flex items-center justify-between flex-wrap gap-3 border-b border-slate-200 pb-4">
           <div class="flex items-center gap-3">
@@ -7378,24 +7371,15 @@ async function renderStep7MarketVerificationView(container) {
 
         <!-- Verification Input Controls: Photo/Document Upload + Mic + Text Form -->
         <form id="form-step7-verify" class="flex items-center gap-2.5 pt-2">
-          <!-- Hidden File Upload Input -->
           <input type="file" id="input-step7-upload" accept="image/*,.pdf" class="hidden" />
-          
-          <!-- Upload Button -->
           <button type="button" id="btn-step7-choose-upload" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs flex items-center gap-2 transition cursor-pointer shrink-0 shadow-xs" title="Upload Soil Card, Leaf Photo, or Mandi Receipt">
             <i class="fa-solid fa-cloud-arrow-up text-base text-emerald-700"></i>
             <span class="hidden sm:inline">Upload Photo/Doc</span>
           </button>
-
-          <!-- Voice Mic Button -->
           <button type="button" id="btn-step7-mic" class="w-12 h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center transition cursor-pointer shrink-0 shadow-xs" title="Speak your question (English or Kannada)">
             <i class="fa-solid fa-microphone text-base text-emerald-700"></i>
           </button>
-
-          <!-- Text Input -->
           <input type="text" id="input-step7-msg" placeholder="${currentLang === 'kn' ? 'ಬೆಳೆ ಅಥವಾ ಧಾರಣೆ ಬಗ್ಗೆ ಪ್ರಶ್ನಿಸಿ / ಅಪ್‌ಲೋಡ್ ಮಾಡಿ...' : 'Ask to verify recommended crops or market trends...'}" class="flex-1 px-4 py-3 text-sm border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 bg-white text-slate-900 placeholder-slate-400 font-semibold" />
-
-          <!-- Submit Button -->
           <button type="submit" id="btn-step7-send" class="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2 cursor-pointer shrink-0 border border-emerald-800">
             <span>Verify</span>
             <i class="fa-solid fa-paper-plane text-xs"></i>
@@ -7403,94 +7387,19 @@ async function renderStep7MarketVerificationView(container) {
         </form>
       </section>
 
-      <!-- SECTION 3: 1-Click Whole-Farm Advisory Summary Card (WhatsApp & Print PDF) -->
-      ${(() => {
-        const selCrop = farmContext.selectedCrop || (recommendData && recommendData.top_crops && recommendData.top_crops[0]) || crops[0] || {};
-        const cropLabel = selCrop.display_name || getCropDisplayTitle(selCrop.name || selCrop.crop || 'Finger Millet (Ragi)');
-        const acresVal = Math.max(0.1, Number(farmContext.land_acres || 2.0));
-        const budgetVal = Number(farmContext.budget_inr || 65000);
-        const netProfitVal = Number(selCrop.net_profit_inr || Math.round(acresVal * 28000));
-        const activeRain = farmContext.annualRainfallMm || syncUnifiedAnnualRainfall(weatherData, 850);
-        const fertPlan = computePureFertilizerPlan({
-          soilN: farmContext.soil_n ?? 65,
-          soilP: farmContext.soil_p ?? 32,
-          soilK: farmContext.soil_k ?? 45,
-          soilPh: farmContext.soil_ph ?? 6.5,
-          acres: acresVal,
-          cropName: selCrop.name || selCrop.crop || cropLabel
-        });
-        const topSchemeName = (farmContext.state || 'Karnataka').toLowerCase().includes('karnataka')
-          ? 'PM-KISAN + PMFBY + Raitha Siri + Krishi Bhagya (FRUITS ID)'
-          : 'PM-KISAN + PMFBY + Soil Health Card';
-        const advText = `🌾 *AGROPROFIT AI — COMPLETE FARM ADVISORY*\n` +
-          `📍 Location: ${farmContext.display_name || (farmContext.district + ', ' + farmContext.state)}\n` +
-          `🌱 Top Crop: ${cropLabel}\n` +
-          `🧪 Soil: ${normalizeSoilTypeValue(farmContext.soil_type)} (${farmContext.soilSource || 'SoilGrids'}) · NPK ${fertPlan.soil_npk.n}/${fertPlan.soil_npk.p}/${fertPlan.soil_npk.k}\n` +
-          `📐 Land & Water: ${acresVal.toFixed(1)} ac · ${farmContext.irrigation || 'drip'} (@ 2,500 L/hr/ac) · ${activeRain} mm/yr rain\n` +
-          `🧪 Fertilizer (50kg bags): ${fertPlan.dap_bags} DAP + ${fertPlan.urea_bags} Urea + ${fertPlan.mop_bags} MOP (₹${fertPlan.estimated_total_cost_inr.toLocaleString()})\n` +
-          `💰 Projected Net Profit: ₹${Math.round(netProfitVal).toLocaleString()} (Budget: ₹${budgetVal.toLocaleString()})\n` +
-          `🏛️ Priority Schemes: ${topSchemeName}`;
-        window._latestStep7AdvisoryWhatsApp = advText;
-        return `
-          <section id="step7-advisory-summary-card" class="advisory-print-card p-6 sm:p-8 rounded-3xl bg-[#f0fdf4] border-2 border-emerald-400 shadow-lg space-y-4 text-slate-900">
-            <div class="flex items-center justify-between flex-wrap gap-3 border-b border-emerald-200 pb-3">
-              <div>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-black text-[10px] uppercase tracking-wider">1-Click Farmer Summary</span>
-                <h3 class="text-lg font-black text-[#064e3b] mt-1">Unified Whole-Farm Action Card (${acresVal.toFixed(1)} Acres)</h3>
-              </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" id="btn-step7-wa-advisory" onclick="window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(window._latestStep7AdvisoryWhatsApp || ''), '_blank')" class="px-4 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer">
-                  <i class="fa-brands fa-whatsapp text-sm"></i> <span>Share Advisory on WhatsApp</span>
-                </button>
-                <button type="button" onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer">
-                  <i class="fa-solid fa-print"></i> <span>Print / Save PDF Advisory</span>
-                </button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
-                <span class="text-slate-500 font-bold block text-[10px] uppercase">Selected Crop &amp; Profit</span>
-                <strong class="text-sm font-black text-[#064e3b] block mt-0.5">${cropLabel}</strong>
-                <span class="text-emerald-700 font-bold">Net: ₹${Math.round(netProfitVal).toLocaleString()}</span>
-              </div>
-              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
-                <span class="text-slate-500 font-bold block text-[10px] uppercase">Soil Source &amp; NPK</span>
-                <strong class="text-sm font-black text-slate-900 block mt-0.5">${normalizeSoilTypeValue(farmContext.soil_type)}</strong>
-                <span class="text-slate-600 font-semibold">${farmContext.soilSource || 'SoilGrids'} · N${fertPlan.soil_npk.n} P${fertPlan.soil_npk.p} K${fertPlan.soil_npk.k}</span>
-              </div>
-              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
-                <span class="text-slate-500 font-bold block text-[10px] uppercase">Fertilizer &amp; Irrigation</span>
-                <strong class="text-sm font-black text-slate-900 block mt-0.5">${fertPlan.total_bags} Bags (₹${fertPlan.estimated_total_cost_inr.toLocaleString()})</strong>
-                <span class="text-slate-600 font-semibold">DAP ${fertPlan.dap_bags} · Urea ${fertPlan.urea_bags} · MOP ${fertPlan.mop_bags} · ${farmContext.irrigation || 'drip'}</span>
-              </div>
-              <div class="p-3 bg-white rounded-2xl border border-emerald-200">
-                <span class="text-slate-500 font-bold block text-[10px] uppercase">Priority Govt Schemes</span>
-                <strong class="text-xs font-black text-[#064e3b] block mt-0.5">${topSchemeName}</strong>
-                <span class="text-slate-500">Auto-matched to ${farmContext.state || 'Karnataka'} (${acresVal.toFixed(1)} ac)</span>
-              </div>
-            </div>
-          </section>
-        `;
-      })()}
-
-      <!-- Stepper Footer Action Navigation (Crisp White Theme) -->
-      <div class="flex items-center justify-between pt-6 border-t border-slate-200">
-        <button type="button" onclick="navigateToStep(6)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
-          ⬅️ Back to Recommendations
+      <div class="flex items-center justify-between pt-4 border-t border-slate-200">
+        <button type="button" onclick="navigateToStep(7)" class="px-6 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition cursor-pointer shadow-xs">
+          ⬅️ Back to Market Prices
         </button>
         <button type="button" onclick="window.print()" class="px-7 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm shadow-xs transition flex items-center gap-2.5 cursor-pointer border border-emerald-800">
           <i class="fa-solid fa-print"></i>
           <span>Print Advisory</span>
         </button>
       </div>
-
     </div>
   `;
 
   bindStep7Listeners(container);
-  renderStep7ComparisonChart(crops);
-  syncStep7Market3DStage();
-  fetchStep7LLMStatus().then(() => syncStep7Market3DStage());
   container.dataset.rendered = "true";
 }
 
@@ -8615,15 +8524,16 @@ export function navigateToStep(step) {
     t.step_farm,
     t.step_last_crop,
     t.step_results,
-    t.step_verify || (currentLang === 'kn' ? '೭. ಮಾರುಕಟ್ಟೆ ಮತ್ತು AI ಪರಿಶೀಲನೆ' : '7. Market & AI Verification')
+    t.step_verify || (currentLang === 'kn' ? '೭. ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ' : (currentLang === 'hi' ? '7. मंडी भाव' : '7. Market Prices')),
+    t.step_ai_agent || (currentLang === 'kn' ? '೮. AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನೆ' : (currentLang === 'hi' ? '8. AI फसल और बाज़ार सत्यापन' : '8. AI Crop & Market Verification'))
   ];
 
   const badge = document.getElementById("step-badge-indicator");
   const name = document.getElementById("step-name-indicator");
-  if (badge) badge.innerText = `STEP ${step} OF 7`;
+  if (badge) badge.innerText = `STEP ${step} OF 8`;
   if (name && stepTitles[step - 1]) name.innerText = stepTitles[step - 1];
   const progressFill = document.getElementById("step-progress-fill");
-  if (progressFill) progressFill.style.width = `${Math.round((step / 7) * 100)}%`;
+  if (progressFill) progressFill.style.width = `${Math.round((step / 8) * 100)}%`;
   document.querySelectorAll(".step-pill-dot").forEach((pill) => {
     const s = parseInt(pill.getAttribute("data-step") || "0", 10);
     pill.classList.remove("step-pill-done", "step-pill-active", "step-pill-upcoming");
@@ -8632,7 +8542,7 @@ export function navigateToStep(step) {
     else pill.classList.add("step-pill-upcoming");
   });
 
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 8; i++) {
     const p = document.getElementById(`panel-step-${i}`);
     if (p) {
       if (i === currentStep) {
@@ -8650,7 +8560,7 @@ export function navigateToStep(step) {
     else prevBtn.classList.add("hidden");
   }
   if (nextBtn) {
-    if (currentStep === 7) nextBtn.classList.add("hidden");
+    if (currentStep === 8) nextBtn.classList.add("hidden");
     else nextBtn.classList.remove("hidden");
   }
 
@@ -8668,6 +8578,7 @@ function renderCurrentStepView() {
   else if (currentStep === 5) renderRotationStepView(container);
   else if (currentStep === 6) renderResultsStepView(container);
   else if (currentStep === 7) renderStep7MarketVerificationView(container);
+  else if (currentStep === 8) renderStep8AIVerificationView(container);
 }
 
 function bindShellListeners() {
@@ -8685,9 +8596,9 @@ function bindShellListeners() {
   const topPrev = document.getElementById("btn-top-prev");
   const topNext = document.getElementById("btn-top-next");
   if (btnPrev) btnPrev.onclick = () => { if (currentStep > 1) navigateToStep(currentStep - 1); };
-  if (btnNext) btnNext.onclick = () => { if (currentStep < 7) navigateToStep(currentStep + 1); };
+  if (btnNext) btnNext.onclick = () => { if (currentStep < 8) navigateToStep(currentStep + 1); };
   if (topPrev) topPrev.onclick = () => { if (currentStep > 1) navigateToStep(currentStep - 1); };
-  if (topNext) topNext.onclick = () => { if (currentStep < 7) navigateToStep(currentStep + 1); };
+  if (topNext) topNext.onclick = () => { if (currentStep < 8) navigateToStep(currentStep + 1); };
 
   window.currentStep = currentStep;
   window.navigateToStep = navigateToStep;
@@ -10522,8 +10433,13 @@ function bootstrapApp() {
   // Warm 3D module & register offline Service Worker asynchronously right after first paint
   const warmUp = () => {
     try { ensureAgro3DWidgetLoaded(); } catch (_e) {}
+    try {
+      if (isPerformanceMode && typeof prefetchDashboardData === "function") {
+        prefetchDashboardData(farmContext.lat, farmContext.lon);
+      }
+    } catch (_e) {}
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/static/sw.js?v=68.0").catch(() => {});
+      navigator.serviceWorker.register("/static/sw.js?v=75.0").catch(() => {});
     }
   };
   if (typeof window.requestIdleCallback === "function") {
