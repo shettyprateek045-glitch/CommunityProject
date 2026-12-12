@@ -302,10 +302,10 @@ export class Earth3DGlobe {
     const width = (rect.width > 0 ? rect.width : this.container.clientWidth) || 800;
     const height = (rect.height > 0 ? rect.height : this.container.clientHeight) || 520;
 
-    // 1. Scene setup: Clean Pure White Background (whatever black is change to white)
+    // 1. Scene setup: Exact Deep Space Backdrop & Exp2 Fog matching AET/EarthScene3D.tsx
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xffffff);
-    this.scene.fog = null;
+    this.scene.background = new THREE.Color(0x040103);
+    this.scene.fog = new THREE.FogExp2(0x040103, 0.008);
 
     // 2. Camera setup - initial FOV 38 matching EarthScene3D.tsx
     this.camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 160);
