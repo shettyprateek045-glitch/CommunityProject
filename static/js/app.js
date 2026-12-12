@@ -3725,6 +3725,7 @@ function updateFarmTelemetryStrip() {
       };
     }
   }
+  try { window.dispatchEvent(new CustomEvent('agro-state-change')); } catch (_) {}
 }
 
 // ============================================================================
@@ -8578,6 +8579,7 @@ export function navigateToStep(step) {
   }
 
   renderCurrentStepView();
+  try { window.dispatchEvent(new CustomEvent('agro-state-change')); } catch (_) {}
 }
 
 function renderCurrentStepView() {
@@ -10470,4 +10472,35 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", bootstrapApp);
 } else {
   bootstrapApp();
+}
+
+// Read-only Corridor UI Bridge (preserves all existing step content and logic)
+if (typeof window !== "undefined") {
+  window.__agroCorridorBridge = {
+    navigateToStep: (s) => navigateToStep(s),
+    getState: () => {
+      const t = I18N[currentLang] || I18N["en"];
+      const stepTitles = [
+        t.step_loc || (currentLang === "kn" ? "೧. ಸ್ಥಳ" : currentLang === "hi" ? "1. स्थान" : "1. Location"),
+        t.step_weather || (currentLang === "kn" ? "೨. ಹವಾಮಾನ" : currentLang === "hi" ? "2. मौसम" : "2. Weather"),
+        currentLang === "kn" ? "೩. ಮಣ್ಣಿನ ಪರೀಕ್ಷೆ" : currentLang === "hi" ? "3. मिट्टी जांच" : "3. Soil Analysis",
+        currentLang === "kn" ? "೪. ರಸಗೊಬ್ಬರ ಯೋಜನೆ" : currentLang === "hi" ? "4. उर्वरक योजना" : "4. Fertilizer Plan",
+        currentLang === "kn" ? "೫. ಜಮೀನು ವಿವರ" : currentLang === "hi" ? "5. खेत का विवरण" : "5. Farm Profile",
+        currentLang === "kn" ? "೬. ಹಿಂದಿನ ಬೆಳೆ (ಬೆಳೆ ಸರದಿ)" : currentLang === "hi" ? "6. पिछली फसल" : "6. Last Crop",
+        currentLang === "kn" ? "೭. AI ಬೆಳೆ ಶಿಫಾರಸುಗಳು" : currentLang === "hi" ? "7. AI फसल सिफारिशें" : "7. Recommendations",
+        currentLang === "kn" ? "೮. ಮಾರುಕಟ್ಟೆ ಧಾರಣೆ" : currentLang === "hi" ? "8. मंडी भाव" : "8. Market Prices",
+        currentLang === "kn" ? "೯. AI ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಪರಿಶೀಲನೆ" : currentLang === "hi" ? "9. AI फसल और बाज़ार सत्यापन" : "9. AI Crop & Market Verification",
+      ];
+      return {
+        currentStep,
+        currentLang,
+        isPerformanceMode,
+        stepTitles,
+        completeness: computeProfileCompleteness(),
+        farmContext: { ...(farmContext || {}) },
+        top3Crops: Array.isArray(farmContext?.top3Crops) ? farmContext.top3Crops : [],
+        selectedCrop: farmContext?.selectedCrop || "",
+      };
+    },
+  };
 }

@@ -12,7 +12,7 @@
   <link rel="modulepreload" href="/static/js/app.js?v=77.0" fetchpriority="high">
   <link rel="modulepreload" href="/static/results3d/results3d-widget.js?v=76.0">
   <link rel="modulepreload" href="/static/results3d/chunks/vendor-gsap-Cv7Rbbxj.js">
-  <link rel="modulepreload" href="/static/results3d/chunks/vendor-three-Df8q4vYY.js">
+  <link rel="modulepreload" href="/static/results3d/chunks/vendor-three-xGy9RKg0.js">
   <link rel="modulepreload" href="/static/js/earth3d.js?v=54.0">
   <link rel="modulepreload" href="/static/js/leafTransition.js?v=54.0">
   <link rel="preload" href="/static/img/earth_day.jpg" as="image">
@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Caveat+Brush&family=Instrument+Serif:ital@1&family=Patrick+Hand&display=swap" rel="stylesheet">
   
   <!-- Precompiled Zero-JIT Tailwind CSS -->
   <link rel="stylesheet" href="/static/css/tailwind.built.css?v=63.0" />
@@ -51,6 +51,7 @@
 
   <!-- Custom Styles & PWA Manifest with Cache Buster -->
   <link rel="stylesheet" href="/static/css/styles.css?v=57.0" />
+  <link rel="stylesheet" href="/static/corridor/corridor-widget.css?v=1.0" />
   <link rel="manifest" href="/static/manifest.json" />
   <meta name="theme-color" content="#ffffff" />
 
@@ -470,6 +471,69 @@
       border-style: solid;
       pointer-events: none;
     }
+
+    /* Hand-Drawn 3D Corridor Shell Integration & Step 7 Sketch TV Frame */
+    #app.corridor-hidden-shell {
+      pointer-events: none !important;
+    }
+    #app.corridor-hidden-shell > header,
+    #app.corridor-hidden-shell > #stepper-bar-container,
+    #app.corridor-hidden-shell > #sticky-farm-telemetry-strip,
+    #app.corridor-hidden-shell > #dashboard-alerts-banner,
+    #app.corridor-hidden-shell > main,
+    #app.corridor-hidden-shell > footer {
+      display: none !important;
+    }
+    /* Keep modals visible above the Corridor layer when opened from Door 10 */
+    #app > div[id^="modal-"] {
+      pointer-events: auto !important;
+      z-index: 95 !important;
+    }
+    #corridor-root {
+      position: relative;
+      z-index: 70;
+    }
+    .corridor-step-slot {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    /* Distinct Stage-2 views: Input Card hides output-heavy blocks; Output Card hides input bars */
+    .corridor-mode-input #fertilizer-calc-results,
+    .corridor-mode-input #soilgrids-preview-card,
+    .corridor-mode-input #farm3d-stage-mount,
+    .corridor-mode-input #lastcrop3d-stage-mount,
+    .corridor-mode-input #step7-3d-stage-mount,
+    .corridor-mode-input #chart-step7-compare-canvas,
+    .corridor-mode-input #step7-dialogue-stream {
+      display: none !important;
+    }
+    .corridor-mode-output #step1-search-bar-card,
+    .corridor-mode-output #rotation-crop-chips,
+    .corridor-mode-output #form-step7-verify {
+      display: none !important;
+    }
+    .sketch-tv-screen {
+      border: 8px solid #2B2B2B !important;
+      border-radius: 24px !important;
+      box-shadow: 0 14px 32px rgba(43, 43, 43, 0.25), inset 0 0 0 3px #A3E635 !important;
+      position: relative !important;
+    }
+    .sketch-tv-screen::before {
+      content: "📺 FIELD MONITOR";
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      z-index: 30;
+      background: #A3E635;
+      color: #12261A;
+      font-family: "Patrick Hand", sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1.5px solid #2B2B2B;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="text-slate-800 min-h-screen font-sans flex flex-col antialiased relative">
@@ -530,5 +594,23 @@
 
   <!-- Client Application Script (Pure TypeScript/JavaScript bundle) -->
   <script type="module" src="/static/js/app.js?v=77.0"></script>
+
+  <!-- Hand-Drawn 3D Corridor Mount Point -->
+  <div id="corridor-root"></div>
+  <script type="module">
+    import '/static/corridor/corridor-widget.js';
+    const tryMount = () => {
+      if (typeof window.mountAgroProfitCorridor === 'function') {
+        window.mountAgroProfitCorridor(document.getElementById('corridor-root'));
+      } else {
+        setTimeout(tryMount, 50);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', tryMount);
+    } else {
+      tryMount();
+    }
+  </script>
 </body>
 </html>
