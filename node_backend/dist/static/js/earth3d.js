@@ -365,17 +365,17 @@ export class Earth3DGlobe {
     procNightTex.wrapS = THREE.RepeatWrapping;
     procNightTex.wrapT = THREE.ClampToEdgeWrapping;
 
-    // B. Photorealistic Earth Surface with Day/Night Terminator Shader
+    // B. Photorealistic Earth Surface with Day/Night Terminator Shader (matching AET/EarthScene3D.tsx)
     const earthGeo = new THREE.SphereGeometry(1.0, 96, 96);
     const earthMat = new THREE.MeshPhysicalMaterial({
       map: procDayTex,
-      roughness: 0.95,
-      metalness: 0.0,
-      clearcoat: 0.0,
-      clearcoatRoughness: 1.0,
+      roughness: 1.0,
+      metalness: 0.04,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.48,
       emissiveMap: procNightTex,
       emissive: new THREE.Color('#ffbe73'),
-      emissiveIntensity: 0.95,
+      emissiveIntensity: 1.15,
       transparent: false,
     });
 
@@ -412,13 +412,14 @@ export class Earth3DGlobe {
     this.earthMesh = new THREE.Mesh(earthGeo, earthMat);
     this.earthGroup.add(this.earthMesh);
 
-    // Asynchronously upgrade to high-res NASA maps if available
+    // Asynchronously upgrade to high-res NASA maps matching AET/EarthScene3D.tsx
     const textureLoader = new THREE.TextureLoader();
     textureLoader.load(
       this.options.dayTextureUrl,
       (loadedDay) => {
         loadedDay.wrapS = THREE.RepeatWrapping;
         loadedDay.wrapT = THREE.ClampToEdgeWrapping;
+        if ('colorSpace' in loadedDay) loadedDay.colorSpace = THREE.SRGBColorSpace;
         if (this.earthMesh && this.earthMesh.material) {
           this.earthMesh.material.map = loadedDay;
           this.earthMesh.material.needsUpdate = true;
@@ -427,11 +428,49 @@ export class Earth3DGlobe {
       undefined,
       () => {}
     );
+    if (this.options.lightsTextureUrl) {
+      textureLoader.load(
+        this.options.lightsTextureUrl,
+        (loadedLights) => {
+          loadedLights.wrapS = THREE.RepeatWrapping;
+          loadedLights.wrapT = THREE.ClampToEdgeWrapping;
+          if (this.earthMesh && this.earthMesh.material) {
+            this.earthMesh.material.emissiveMap = loadedLights;
+            this.earthMesh.material.needsUpdate = true;
+          }
+        },
+        undefined,
+        () => {}
+      );
+    }
 
-    // C. (Cloud layer removed as requested: clean clear Earth surface)
+    // C. Natural Drifting Satellite Cloud Layer (1.012) with alphaMap from AET/EarthScene3D.tsx
     this.cloudMesh = null;
+    if (this.options.cloudsTextureUrl) {
+      textureLoader.load(
+        this.options.cloudsTextureUrl,
+        (loadedClouds) => {
+          loadedClouds.wrapS = THREE.RepeatWrapping;
+          loadedClouds.wrapT = THREE.ClampToEdgeWrapping;
+          const cloudGeo = new THREE.SphereGeometry(1.012, 80, 80);
+          const cloudMat = new THREE.MeshStandardMaterial({
+            map: loadedClouds,
+            alphaMap: loadedClouds,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false,
+            roughness: 0.94,
+            metalness: 0,
+          });
+          this.cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+          this.earthGroup.add(this.cloudMesh);
+        },
+        undefined,
+        () => {}
+      );
+    }
 
-    // D. Inner Rayleigh Sunlit Limb Scattering Shell (Radius: 1.032) from EarthScene3D.tsx
+    // D. Inner Rayleigh Sunlit Limb Scattering Shell (Radius: 1.032) from AET/EarthScene3D.tsx
     const innerAtmosGeo = new THREE.SphereGeometry(1.032, 64, 64);
     const innerAtmosMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -459,12 +498,15 @@ export class Earth3DGlobe {
         varying vec3 vViewDir;
         varying vec3 vWorldNormal;
         void main() {
-          float fresnel = pow(1.0 - max(dot(vNormalView, vViewDir), 0.0), 5.5);
+          float fresnel = pow(1.0 - max(dot(vNormalView, vViewDir), 0.0), 3.6);
           float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
-          float daySide = smoothstep(-0.2, 0.45, sunDot);
-          vec3 skyBlue = vec3(0.24, 0.60, 1.0);
-          float alpha = fresnel * (0.05 + daySide * 0.38);
-          gl_FragColor = vec4(skyBlue, clamp(alpha, 0.0, 0.45));
+          float daySide = smoothstep(-0.35, 0.55, sunDot);
+          float twilightBand = exp(-pow((sunDot + 0.06) * 4.5, 2.0));
+          vec3 skyBlue = vec3(0.28, 0.64, 1.0);
+          vec3 twilightRose = vec3(0.85, 0.36, 0.58);
+          vec3 col = mix(skyBlue, twilightRose, twilightBand * 0.32);
+          float alpha = fresnel * (0.14 + daySide * 0.68);
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
         }
       `,
     });
