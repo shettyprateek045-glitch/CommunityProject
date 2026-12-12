@@ -646,9 +646,9 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
           </div>
         )}
 
-        {/* Door 10: 4 Hanging Tool Cards on the Wire */}
+        {/* Door 10: All Top-Nav Tools + Model Card & Test Cases Hanging Cards on the Wire */}
         {doorId === 10 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4">
             {[
               {
                 btnId: 'btn-open-leaf-scanner',
@@ -678,16 +678,36 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
                 icon: '🔬',
                 badge: 'CORE',
               },
+              {
+                href: '/model-card',
+                title: 'ML Model Card',
+                desc: 'Dataset metrics, 5-fold CV, macro-F1, confusion matrix & baseline.',
+                icon: '📊',
+                badge: 'CORE',
+              },
+              {
+                href: '/test-cases',
+                title: '10 Test Cases',
+                desc: '10 realistic agronomic benchmark scenarios runnable in 1 click.',
+                icon: '🧪',
+                badge: 'CORE',
+              },
             ].map((tool, idx) => (
               <motion.button
-                key={tool.btnId}
+                key={tool.title}
                 type="button"
                 animate={{
                   rotate: [idx % 2 === 0 ? -1 : 1, idx % 2 === 0 ? 1 : -1, idx % 2 === 0 ? -1 : 1],
                 }}
                 transition={{ duration: 4.5 + idx * 0.5, repeat: Infinity, ease: 'easeInOut' }}
                 whileHover={{ scale: 1.03, rotate: 0 }}
-                onClick={() => triggerNavButton(tool.btnId)}
+                onClick={() => {
+                  if (tool.href) {
+                    window.location.href = tool.href;
+                  } else if (tool.btnId) {
+                    triggerNavButton(tool.btnId);
+                  }
+                }}
                 style={{ transformOrigin: 'top center' }}
                 className="relative p-5 rounded-xl border-2 border-[#2B2B2B] bg-[#FAF8F0] hover:bg-white text-left shadow-lg cursor-pointer flex flex-col justify-between gap-3 text-[#12261A] min-h-[190px]"
               >
@@ -712,7 +732,9 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
                     {tool.desc}
                   </p>
                 </div>
-                <span className="text-xs font-bold text-[#166534] underline">Open Tool →</span>
+                <span className="text-xs font-bold text-[#166534] underline">
+                  {tool.href ? 'Open Page →' : 'Open Tool →'}
+                </span>
               </motion.button>
             ))}
           </div>
