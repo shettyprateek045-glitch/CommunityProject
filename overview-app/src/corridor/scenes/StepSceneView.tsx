@@ -238,14 +238,27 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
 
       if (activeMode !== 'input' && activeMode !== 'output') return;
 
-      // Find the container whose children represent the step's distinct cards/sections
-      let blocks = Array.from(panel.children) as HTMLElement[];
-      if (blocks.length === 1 && blocks[0].children.length >= 2) {
-        blocks = Array.from(blocks[0].children) as HTMLElement[];
+      // Find the container whose *visible* children represent the step's distinct cards/sections
+      const getNonEmptyChildren = (el: Element) =>
+        (Array.from(el.children) as HTMLElement[]).filter(
+          (c) =>
+            !c.classList.contains('hidden') &&
+            !c.hasAttribute('hidden') &&
+            ((c.textContent && c.textContent.trim().length > 0) || c.querySelector('canvas, input, select, table, svg'))
+        );
+
+      let blocks = getNonEmptyChildren(panel);
+      // Drill down if wrapped in a single outer container (up to 2 levels, e.g. Step 1 wrapper -> search/earth card)
+      for (let depth = 0; depth < 2 && blocks.length === 1; depth++) {
+        const inner = getNonEmptyChildren(blocks[0]);
+        if (inner.length >= 2) {
+          blocks = inner;
+          break;
+        }
+        if (inner.length === 1) blocks = inner;
       }
       if (blocks.length < 2) return;
 
-      // Keep any sticky/header title at index 0? If >= 3 blocks and block 0 is a tiny header, split remaining blocks
       const splitIdx = blocks.length >= 3 ? Math.max(1, Math.floor(blocks.length / 2)) : 1;
 
       blocks.forEach((el, idx) => {
@@ -259,6 +272,13 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
     };
 
     applySplit();
+    // Trigger resize so WebGL / Chart.js / Leaflet recalculate dimensions after un-hiding
+    if (activeMode !== null) {
+      try {
+        window.dispatchEvent(new Event('resize'));
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      } catch {}
+    }
     const mo = new MutationObserver(() => applySplit());
     mo.observe(panel, { childList: true, subtree: false });
     return () => {

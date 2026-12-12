@@ -543,7 +543,9 @@ export const CorridorApp: React.FC = () => {
                     <button
                       key={door.id}
                       type="button"
-                      onFocus={() => walkToDoor(door)}
+                      onKeyUp={(e) => {
+                        if (e.key === 'Tab') walkToDoor(door);
+                      }}
                       onClick={() => {
                         if (isFocusedHere) {
                           openDoor(door);

@@ -474,6 +474,8 @@
 
     /* Hand-Drawn 3D Corridor Shell Integration & Step 7 Sketch TV Frame */
     #app.corridor-hidden-shell {
+      position: relative !important;
+      z-index: 95 !important;
       pointer-events: none !important;
     }
     #app.corridor-hidden-shell > header,
@@ -484,10 +486,11 @@
     #app.corridor-hidden-shell > footer {
       display: none !important;
     }
-    /* Keep modals visible above the Corridor layer when opened from Door 10 */
-    #app > div[id^="modal-"] {
+    /* Keep modals visible above the Corridor layer when opened from Door 10 or any Step */
+    #app > div[id^="modal-"],
+    #app div[id^="modal-"] {
       pointer-events: auto !important;
-      z-index: 95 !important;
+      z-index: 96 !important;
     }
     #corridor-root {
       position: relative;
@@ -507,7 +510,6 @@
     .corridor-mode-input #step7-dialogue-stream {
       display: none !important;
     }
-    .corridor-mode-output #step1-search-bar-card,
     .corridor-mode-output #rotation-crop-chips,
     .corridor-mode-output #form-step7-verify {
       display: none !important;
