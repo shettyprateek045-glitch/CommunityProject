@@ -175,12 +175,15 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
   bridgeState,
 }) => {
   const slotRef = useRef<HTMLDivElement>(null);
-  // Stage 1: null -> Show small hanging cards on the wire first; 'input' | 'output' | 'all' -> Focused Stage 2
-  const [activeMode, setActiveMode] = useState<'input' | 'output' | 'all' | null>(null);
+  const isSinglePageDoor = doorId === 6 || doorId === 8;
+  // Stage 1: null -> Show small hanging cards on the wire first; 'all' -> Single page directly for Doors 6 & 8
+  const [activeMode, setActiveMode] = useState<'input' | 'output' | 'all' | null>(
+    isSinglePageDoor ? 'all' : null
+  );
 
-  // Reset to Stage 1 (small hanging cards first) whenever entering a new door
+  // Reset stage whenever entering a new door
   useEffect(() => {
-    setActiveMode(null);
+    setActiveMode(doorId === 6 || doorId === 8 ? 'all' : null);
   }, [doorId]);
 
   useEffect(() => {
@@ -516,7 +519,7 @@ export const StepSceneView: React.FC<StepSceneViewProps> = ({
             </h2>
           </div>
 
-          {doorId <= 9 && activeMode !== null && (
+          {doorId <= 9 && !isSinglePageDoor && activeMode !== null && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
